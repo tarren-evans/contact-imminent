@@ -1028,9 +1028,60 @@ let ciSynthMasterGain=null,audioCtx=null,audioReady=false,audioEnabled=true,last
 // v0.6.2 TACTICAL SCORE // beat-first score + tactile UI transients
 let musicOnlyMuted=!masterMuted&&localStorage.getItem('ci-audio-music-only-muted')==='1';let musicMode='off',musicNoiseBuffer=null,lastHoverTone=0;
 const audioLevels={music:Number(localStorage.getItem('ci-audio-music')??70)/100,ui:Number(localStorage.getItem('ci-audio-ui')??80)/100,sfx:Number(localStorage.getItem('ci-audio-sfx')??85)/100};let synthGain=1;
-const musicTracks=['assets/audio/screen-tearing-loop.ogg','assets/audio/mission-background-loop.ogg'];
-let musicTrackIndex=0;
-const backgroundMusic=new Audio(musicTracks[0]),backgroundMusicB=new Audio(musicTracks[1]);
+/* CI 147 AUDIO EXPANSION // CONTEXTUAL SOUNDTRACK CATALOG */
+const musicTracks=[
+ 'assets/audio/screen-tearing-loop.ogg',
+ 'assets/audio/mission-background-loop.ogg',
+ 'assets/audio/music/title-screen-signature.ogg',
+ 'assets/audio/music/global-picture.ogg',
+ 'assets/audio/music/silent-watch.ogg',
+ 'assets/audio/music/persistent-contact.ogg'
+];
+
+const CI_MUSIC_PLAYLISTS=Object.freeze({
+ title:Object.freeze([2]),
+ strategic:Object.freeze([3]),
+ campaign:Object.freeze([4,1]),
+ arcade:Object.freeze([5,0]),
+ training:Object.freeze([4,1])
+});
+
+let ciMusicContext='title';
+let ciMusicContextRevision=0;
+let ciMusicContextDirty=false;
+
+function ciMusicContextNeedsTrack(){
+ return !ciMusicContextPlaylist().includes(musicTrackIndex);
+}
+
+function ciMusicContextTarget(){
+ return ciMusicContextNeedsTrack()
+  ?ciMusicContextPlaylist()[0]
+  :musicTrackIndex;
+}
+
+function ciSelectMusicContext(context){
+ if(!Object.prototype.hasOwnProperty.call(CI_MUSIC_PLAYLISTS,context))return false;
+ if(ciMusicContext===context)return false;
+ ciMusicContext=context;
+ ciMusicContextRevision++;
+ ciMusicContextDirty=true;
+ ciMusicRetryAfter=0;
+ ciMusicQueueReconcile('context-'+context);
+ return true;
+}
+
+function ciMusicContextPlaylist(context=ciMusicContext){
+ return CI_MUSIC_PLAYLISTS[context]||CI_MUSIC_PLAYLISTS.title;
+}
+
+function ciMusicNextTrack(index=musicTrackIndex,context=ciMusicContext){
+ const playlist=ciMusicContextPlaylist(context);
+ const position=playlist.indexOf(index);
+ return playlist[(position+1)%playlist.length];
+}
+let musicTrackIndex=2;
+const backgroundMusic=new Audio(musicTracks[2]),backgroundMusicB=new Audio(musicTracks[3]);
 let ciMusicActive=backgroundMusic,ciMusicStandby=backgroundMusicB,ciCrossfadeTimer=null,ciCrossfadeInterval=null,ciCrossfading=false,ciMusicPlayPending=false,ciMusicLastAttempt=0,ciMusicUnlocked=false,ciAudioBackgrounded=false,ciAudioContextWasRunning=false;
 [backgroundMusic,backgroundMusicB].forEach(a=>{a.loop=false;a.preload='auto';a.playsInline=true});
 
@@ -1049,58 +1100,295 @@ function ciLoadTrack(player,index){
  if(!player.src.endsWith(wanted)){player.src=wanted;player.load()}
  player.dataset.ciTrackIndex=String(index);
 }
+/* CI 147 AUDIO EXPANSION // ASYNC PLAYBACK OWNERSHIP */
+let ciMusicOperation=null;
+let ciMusicOperationSerial=0;
+let ciMusicRetryAfter=0;
+let ciMusicReconcileQueued=false;
+
+function ciMusicPlaybackAllowed(){
+ return ciMusicShouldPlay()&&!ciAudioBackgrounded&&!document.hidden;
+}
+
+function ciMusicOwns(op){
+ return ciMusicOperation===op
+  &&op.revision===ciMusicContextRevision;
+}
+
+function ciMusicCancelOperation(){
+ ciMusicOperationSerial++;
+ ciMusicOperation=null;
+ ciMusicPlayPending=false;
+ ciCrossfading=false;
+ ciCancelCrossfadeSchedule();
+ ciStopCrossfadeInterval();
+ ciMusicStandby.pause();
+ ciMusicStandby.volume=0;
+ ciApplyMusicVolumes();
+}
+
+function ciMusicStopPlayback(){
+ ciMusicCancelOperation();
+ backgroundMusic.pause();
+ backgroundMusicB.pause();
+}
+
+function ciMusicQueueReconcile(reason){
+ if(ciMusicReconcileQueued)return;
+ ciMusicReconcileQueued=true;
+ Promise.resolve().then(()=>{
+  ciMusicReconcileQueued=false;
+  ciMusicRecover(reason);
+ });
+}
+
 function ciScheduleCrossfade(){
  ciCancelCrossfadeSchedule();
- if(ciCrossfading||ciAudioBackgrounded||document.hidden||!ciMusicShouldPlay())return;
+ if(ciMusicOperation||!ciMusicPlaybackAllowed())return;
  const a=ciMusicActive;
- if(!isFinite(a.duration)||a.duration<=0){a.addEventListener('loadedmetadata',ciScheduleCrossfade,{once:true});return}
+ if(a.paused||a.ended)return;
+ if(!Number.isFinite(a.duration)||a.duration<=0)return;
+ const revision=ciMusicContextRevision;
  const remaining=a.duration-a.currentTime;
- const delay=Math.max(0,(remaining-8)*1000);
- ciCrossfadeTimer=setTimeout(()=>ciTransitionToNext('scheduled'),delay);
+ const delay=Math.max(
+  0,
+  (remaining-8)*1000,
+  ciMusicRetryAfter-performance.now()
+ );
+ ciCrossfadeTimer=setTimeout(()=>{
+  ciCrossfadeTimer=null;
+  if(a!==ciMusicActive||revision!==ciMusicContextRevision)return;
+  ciTransitionToNext('scheduled');
+ },delay);
 }
-function ciTransitionToNext(reason='ended'){
- if(ciCrossfading||ciAudioBackgrounded||document.hidden||!ciMusicShouldPlay())return;
- ciCrossfading=true;ciCancelCrossfadeSchedule();ciStopCrossfadeInterval();
+
+function ciMusicFailOperation(op,error){
+ if(!ciMusicOwns(op))return;
+ ciMusicRetryAfter=performance.now()+1800;
+ ciMusicCancelOperation();
+ rec('MUSIC_OPERATION_BLOCKED',op.reason+' // '+String(error||''));
+ if(!ciMusicActive.paused&&!ciMusicContextNeedsTrack()){
+  ciScheduleCrossfade();
+ }
+}
+
+function ciTransitionToNext(reason='ended',requestedIndex=null){
+ if(ciMusicOperation||!ciMusicPlaybackAllowed()||!ciMusicUnlocked)return;
+ if(performance.now()<ciMusicRetryAfter)return;
+
  const from=ciMusicActive,to=ciMusicStandby;
- const nextIndex=(musicTrackIndex+1)%musicTracks.length;
- ciLoadTrack(to,nextIndex);
- try{to.currentTime=0}catch(_){}
- to.volume=0;to.muted=masterMuted||musicOnlyMuted;
- let settled=false,transitionInterval=null;
- const fail=(e)=>{if(settled)return;settled=true;if(!ciCrossfading||ciCrossfadeInterval!==transitionInterval)return;ciStopCrossfadeInterval();ciCrossfading=false;to.pause();to.volume=0;ciApplyMusicVolumes();rec('MUSIC_TRANSITION_BLOCKED',reason+' // '+String(e||''));ciScheduleCrossfade()};
- const p=to.play();if(p&&p.then)p.then(()=>{if(ciAudioBackgrounded||document.hidden||!ciMusicShouldPlay()||(!ciCrossfading&&to!==ciMusicActive))to.pause()}).catch(fail);
- const started=performance.now(),fadeMs=8000;
- transitionInterval=ciCrossfadeInterval=setInterval(()=>{
-   if(settled||ciCrossfadeInterval!==transitionInterval)return;if(ciAudioBackgrounded||document.hidden||!ciMusicShouldPlay()){settled=true;ciStopCrossfadeInterval();ciCrossfading=false;to.pause();to.volume=0;ciApplyMusicVolumes();return}const q=Math.min(1,(performance.now()-started)/fadeMs),target=ciMusicTargetVolume();
-   const fadeOut=Math.cos(q*Math.PI*.5),fadeIn=Math.sin(q*Math.PI*.5);from.volume=target*fadeOut;to.volume=target*fadeIn;
-   if(q>=1){
-     ciStopCrossfadeInterval();settled=true;
-     from.pause();try{from.currentTime=0}catch(_){}
-     musicTrackIndex=nextIndex;ciMusicActive=to;ciMusicStandby=from;ciCrossfading=false;
-     ciApplyMusicVolumes();ciScheduleCrossfade();
-     rec('MUSIC_TRACK_CHANGE',musicTrackIndex+' // '+reason);
+ const nextIndex=requestedIndex===null
+  ?ciMusicNextTrack()
+  :requestedIndex;
+
+ if(!ciMusicContextPlaylist().includes(nextIndex))return;
+
+ const op={
+  serial:++ciMusicOperationSerial,
+  revision:ciMusicContextRevision,
+  reason,
+  from,
+  to,
+  nextIndex
+ };
+
+ ciMusicOperation=op;
+ ciMusicPlayPending=true;
+ ciCrossfading=true;
+ ciCancelCrossfadeSchedule();
+ ciStopCrossfadeInterval();
+
+ try{
+  ciLoadTrack(to,nextIndex);
+  try{to.currentTime=0}catch(_){}
+  to.volume=0;
+  to.muted=masterMuted||musicOnlyMuted;
+
+  const playback=to.play();
+
+  Promise.resolve(playback).then(()=>{
+   if(!ciMusicOwns(op))return;
+
+   ciMusicPlayPending=false;
+
+   if(!ciMusicPlaybackAllowed()){
+    ciMusicStopPlayback();
+    return;
    }
- },50);
+
+   if(to.paused||to.ended){
+    ciMusicFailOperation(op,'incoming player unavailable');
+    return;
+   }
+
+   const finish=()=>{
+    if(!ciMusicOwns(op))return;
+
+    ciStopCrossfadeInterval();
+    from.pause();
+    try{from.currentTime=0}catch(_){}
+
+    musicTrackIndex=nextIndex;
+    ciMusicActive=to;
+    ciMusicStandby=from;
+    ciMusicOperation=null;
+    ciMusicPlayPending=false;
+    ciCrossfading=false;
+    ciMusicContextDirty=false;
+    ciMusicRetryAfter=0;
+
+    ciApplyMusicVolumes();
+    ciScheduleCrossfade();
+
+    rec('MUSIC_TRACK_CHANGE',nextIndex+' // '+reason);
+   };
+
+   if(from.paused||from.ended){
+    finish();
+    return;
+   }
+
+   const started=performance.now();
+   const fadeMs=8000;
+
+   ciCrossfadeInterval=setInterval(()=>{
+    if(!ciMusicOwns(op))return;
+
+    if(!ciMusicPlaybackAllowed()){
+     ciMusicStopPlayback();
+     return;
+    }
+
+    if(to.paused||to.ended){
+     ciMusicFailOperation(op,'incoming playback interrupted');
+     return;
+    }
+
+    const q=Math.min(1,(performance.now()-started)/fadeMs);
+    const target=ciMusicTargetVolume();
+
+    from.volume=target*Math.cos(q*Math.PI*.5);
+    to.volume=target*Math.sin(q*Math.PI*.5);
+
+    if(q>=1||from.ended)finish();
+   },50);
+
+  }).catch(error=>ciMusicFailOperation(op,error));
+
+ }catch(error){
+  ciMusicFailOperation(op,error);
+ }
 }
+
 function ciHandleEnded(player){
- if(player!==ciMusicActive||ciCrossfading)return;
+ if(player!==ciMusicActive||ciMusicOperation)return;
  ciTransitionToNext('ended-fallback');
 }
-[backgroundMusic,backgroundMusicB].forEach(a=>a.addEventListener('ended',()=>ciHandleEnded(a)));
+
+[backgroundMusic,backgroundMusicB].forEach(a=>{
+ a.addEventListener('ended',()=>ciHandleEnded(a));
+ a.addEventListener('loadedmetadata',()=>{
+  if(a===ciMusicActive&&!ciMusicOperation){
+   ciScheduleCrossfade();
+  }
+ });
+});
 
 function ensureMusicGain(){return}
-function applyMusicLevel(){ciApplyMusicVolumes()}
-function ciMusicRecover(reason='state'){
- if(ciAudioBackgrounded||document.hidden||!ciMusicShouldPlay()||!ciMusicUnlocked||ciCrossfading)return;
- applyMusicLevel();
- if(!ciMusicActive.paused&&!ciMusicActive.ended)return;
- const now=performance.now();if(ciMusicPlayPending||now-ciMusicLastAttempt<250)return;
- ciMusicLastAttempt=now;
+
+function applyMusicLevel(){
+ ciApplyMusicVolumes();
+ if(!ciMusicShouldPlay())ciMusicStopPlayback();
+}
+
+function ciMusicRecover(reason='state',allowLocked=false){
+ if(!ciMusicPlaybackAllowed()){
+  ciMusicStopPlayback();
+  return;
+ }
+
+ if(!ciMusicUnlocked&&!allowLocked)return;
+
+ if(ciMusicOperation&&!ciMusicOwns(ciMusicOperation)){
+  ciMusicCancelOperation();
+ }
+
+ if(ciMusicOperation)return;
+
+ if(performance.now()<ciMusicRetryAfter)return;
+
+ ciApplyMusicVolumes();
+
+ if(ciMusicContextNeedsTrack()){
+  if(!ciMusicActive.paused&&!ciMusicActive.ended){
+   ciTransitionToNext('context-'+ciMusicContext,ciMusicContextTarget());
+   return;
+  }
+
+  musicTrackIndex=ciMusicContextTarget();
+  ciLoadTrack(ciMusicActive,musicTrackIndex);
+  try{ciMusicActive.currentTime=0}catch(_){}
+ }
+
+ if(!ciMusicActive.paused&&!ciMusicActive.ended){
+  ciMusicContextDirty=false;
+  if(!ciCrossfadeTimer)ciScheduleCrossfade();
+  return;
+ }
+
+ if(ciMusicActive.ended){
+  musicTrackIndex=ciMusicNextTrack();
+  ciLoadTrack(ciMusicActive,musicTrackIndex);
+  try{ciMusicActive.currentTime=0}catch(_){}
+ }
+
+ const player=ciMusicActive;
+
+ const op={
+  serial:++ciMusicOperationSerial,
+  revision:ciMusicContextRevision,
+  reason,
+  player
+ };
+
+ ciMusicOperation=op;
+ ciMusicPlayPending=true;
+ ciMusicLastAttempt=performance.now();
+
  try{
-   ciLoadTrack(ciMusicActive,musicTrackIndex);
-   const p=ciMusicActive.play();
-   if(p&&p.then){ciMusicPlayPending=true;p.then(()=>{ciMusicPlayPending=false;if(ciAudioBackgrounded||document.hidden||!ciMusicShouldPlay()){ciMusicActive.pause();return}ciScheduleCrossfade();rec('MUSIC_RECOVER','playing // '+reason)}).catch(e=>{ciMusicPlayPending=false;rec('MUSIC_PLAY_BLOCKED',reason+' // '+String(e))})}
- }catch(e){ciMusicPlayPending=false;rec('MUSIC_RECOVER_FAIL',reason+' // '+String(e))}
+  ciLoadTrack(player,musicTrackIndex);
+
+  const playback=player.play();
+
+  Promise.resolve(playback).then(()=>{
+   if(!ciMusicOwns(op))return;
+
+   ciMusicOperation=null;
+   ciMusicPlayPending=false;
+
+   if(!ciMusicPlaybackAllowed()){
+    ciMusicStopPlayback();
+    return;
+   }
+
+   if(player!==ciMusicActive||player.paused||player.ended){
+    ciMusicRetryAfter=performance.now()+1800;
+    return;
+   }
+
+   ciMusicUnlocked=true;
+   ciMusicContextDirty=false;
+   ciMusicRetryAfter=0;
+   ciApplyMusicVolumes();
+   ciScheduleCrossfade();
+
+   rec('MUSIC_RECOVER','playing // '+reason);
+
+  }).catch(error=>ciMusicFailOperation(op,error));
+
+ }catch(error){
+  ciMusicFailOperation(op,error);
+ }
 }
 function ciMusicLifecycleRecover(reason){if(!ciMusicShouldPlay())return;ensureMusicGain();applyMusicLevel();ciMusicRecover(reason)}
 [backgroundMusic,backgroundMusicB].forEach(a=>{
@@ -1108,8 +1396,1534 @@ function ciMusicLifecycleRecover(reason){if(!ciMusicShouldPlay())return;ensureMu
  a.addEventListener('suspend',()=>{if(a===ciMusicActive&&ciMusicShouldPlay()&&a.paused)rec('MUSIC_SUSPEND','paused while active')});
  a.addEventListener('error',()=>rec('MUSIC_MEDIA_ERROR',String(a.error?.code||'unknown')));
 });
-const missionFailAudio=new Audio('assets/audio/mission-fail.wav'),missionSuccessAudio=new Audio('assets/audio/mission-success.wav');const studioCorruptionAudio=new Audio('assets/audio/studio-corruption-transition.ogg'),kineticInterceptAudio=[new Audio('assets/audio/kinetic-combined-03.ogg'),new Audio('assets/audio/kinetic-combined-04.ogg')];const interceptImpact=new Audio('assets/audio/intercept-impact.wav'),ewoAudio=new Audio('assets/audio/ewo-sweep.wav'),clearRadio=[new Audio('assets/audio/radio-clear-user-01.wav'),new Audio('assets/audio/radio-clear-user-02.wav'),new Audio('assets/audio/radio-clear-user-03.wav'),new Audio('assets/audio/radio-clear-user-04.wav'),new Audio('assets/audio/radio-clear-user-05.wav'),new Audio('assets/audio/radio-clear-user-06.wav'),new Audio('assets/audio/radio-clear-user-07.wav'),new Audio('assets/audio/radio-clear-user-08.wav')];[studioCorruptionAudio,...kineticInterceptAudio,interceptImpact,ewoAudio,missionFailAudio,missionSuccessAudio,...clearRadio].forEach(a=>a.preload='auto');function playAsset(a,vol=1,bus='sfx'){if(masterMuted||ciAudioBackgrounded||document.hidden)return;try{a._ciBaseVol=vol;a._ciBus=bus;a.currentTime=0;a.volume=Math.max(0,Math.min(1,vol*audioLevels[bus]*(masterMuted?0:1)));const p=a.play();if(p&&p.then)p.then(()=>{if(masterMuted||ciAudioBackgrounded||document.hidden)a.pause()}).catch(()=>{})}catch(e){rec('AUDIO_ASSET_FAIL',String(e))}}
-function applyAudioSettings(){if(ciSynthMasterGain&&audioCtx){ciSynthMasterGain.gain.cancelScheduledValues(audioCtx.currentTime);ciSynthMasterGain.gain.setValueAtTime(masterMuted?0:1,audioCtx.currentTime)}applyMusicLevel();[studioCorruptionAudio,...kineticInterceptAudio,interceptImpact,ewoAudio,missionFailAudio,missionSuccessAudio,...clearRadio].forEach(a=>{if(a._ciBaseVol!=null){a.volume=Math.max(0,Math.min(1,a._ciBaseVol*audioLevels[a._ciBus||'sfx']*(masterMuted?0:1)))}});ciUpdateAudioControls();[['musicSlider','musicValue','music'],['uiSlider','uiValue','ui'],['sfxSlider','sfxValue','sfx']].forEach(([sid,vid,k])=>{const sl=$('#'+sid),v=$('#'+vid);if(sl)sl.value=Math.round(audioLevels[k]*100);if(v)v.textContent=Math.round(audioLevels[k]*100)+'%'})}
+
+/* CI 147 RADIO ENGINE // INDEPENDENT TRANSMISSION CONTROLLER */
+const CI_RADIO_ROOT='assets/audio/radio/';
+const CI_RADIO_PROFILES=Object.freeze(['TACTICAL','CLEAR','OFF']);
+const CI_RADIO_PRIORITY=Object.freeze({
+ critical:100,
+ threat:80,
+ objective:60,
+ normal:40,
+ routine:20
+});
+const CI_RADIO_QUEUE_LIMIT=12;
+const CI_RADIO_PLAY_TIMEOUT=5000;
+const CI_RADIO_CATALOG_TIMEOUT=5000;
+
+function ciRadioReadPreference(key,fallback){
+ try{return localStorage.getItem(key)??fallback;}
+ catch(_){return fallback;}
+}
+
+let ciRadioProfile=ciRadioReadPreference(
+ 'ci-radio-profile','TACTICAL'
+);
+if(!CI_RADIO_PROFILES.includes(ciRadioProfile)){
+ ciRadioProfile='TACTICAL';
+}
+
+let ciRadioVolume=Number(ciRadioReadPreference(
+ 'ci-radio-volume','0.8'
+));
+if(!Number.isFinite(ciRadioVolume))ciRadioVolume=.8;
+ciRadioVolume=Math.max(0,Math.min(1,ciRadioVolume));
+
+/* CI 147 RADIO TRAFFIC // SELECTIVE COMMUNICATIONS */
+
+const CI_RADIO_TRAFFIC_MODES=Object.freeze([
+ 'MINIMAL','BALANCED','FULL'
+]);
+
+let ciRadioTraffic=ciRadioReadPreference(
+ 'ci-radio-traffic','BALANCED'
+);
+
+if(!CI_RADIO_TRAFFIC_MODES.includes(ciRadioTraffic)){
+ ciRadioTraffic='BALANCED';
+}
+
+const CI_RADIO_TRAFFIC_RULES=Object.freeze({
+ movement:Object.freeze({chance:.25,cooldown:15000}),
+ arrival:Object.freeze({chance:.30,cooldown:15000}),
+ surveillance:Object.freeze({chance:.20,cooldown:25000}),
+ acquisition:Object.freeze({chance:.35,cooldown:12000}),
+ correct:Object.freeze({chance:.30,cooldown:10000}),
+ error:Object.freeze({chance:.75,cooldown:5000}),
+ collectionStart:Object.freeze({chance:.25,cooldown:15000}),
+ collectionComplete:Object.freeze({chance:.50,cooldown:10000}),
+ intelReceived:Object.freeze({chance:.60,cooldown:10000}),
+ orbit:Object.freeze({chance:.25,cooldown:20000}),
+ indicators:Object.freeze({chance:.40,cooldown:15000}),
+ classification:Object.freeze({chance:.40,cooldown:15000}),
+ collectionPoint:Object.freeze({chance:.30,cooldown:15000})
+});
+
+const CI_RADIO_TRAFFIC_WINDOW=30000;
+const CI_RADIO_TRAFFIC_LIMIT=3;
+const CI_RADIO_TRAFFIC_SHARED_GAP=5000;
+
+let ciRadioTrafficStarts=[];
+const ciRadioTrafficLast=new Map();
+let ciRadioTrafficLastRoutine=null;
+
+function ciRadioTrafficClass(id){
+ if(typeof id!=='string')return null;
+
+ if(/^MOV-0[1-8]$/.test(id))return 'movement';
+ if(/^ARR-0[1-4]$/.test(id))return 'arrival';
+
+ if(/^(?:NEU|FRD|ENY|IRR)-0[1-4]$/.test(id)){
+  return 'correct';
+ }
+
+ if(/^ERR-0[1-6]$/.test(id))return 'error';
+
+ switch(id){
+  case 'ISR-01':return 'collectionStart';
+  case 'ISR-02':return 'collectionComplete';
+  case 'ISR-03':return 'intelReceived';
+  case 'ISR-05':return 'acquisition';
+  case 'ISR-06':return 'surveillance';
+  case 'ISR-07':return 'indicators';
+  case 'ISR-08':return 'classification';
+  case 'ISR-11':
+  case 'ISR-12':return 'orbit';
+  case 'ISR-13':return 'collectionPoint';
+  default:return null;
+ }
+}
+
+function ciRadioTrafficRoutine(id){
+ const group=ciRadioTrafficClass(id);
+ return group!==null&&group!=='error';
+}
+
+function ciRadioTrafficPrune(now){
+ ciRadioTrafficStarts=ciRadioTrafficStarts.filter(
+  time=>now-time<CI_RADIO_TRAFFIC_WINDOW
+ );
+}
+
+function ciRadioTrafficPermitted(id,now,admission=false){
+ if(ciRadioTraffic==='FULL')return true;
+
+ const group=ciRadioTrafficClass(id);
+
+ if(group===null)return true;
+
+ const routine=group!=='error';
+
+ if(ciRadioTraffic==='MINIMAL'){
+  return !routine;
+ }
+
+ const rule=CI_RADIO_TRAFFIC_RULES[group];
+ const last=ciRadioTrafficLast.get(group);
+
+ if(last!==undefined&&now-last<rule.cooldown){
+  return false;
+ }
+
+ if(routine){
+  ciRadioTrafficPrune(now);
+
+  if(ciRadioTrafficStarts.length>=CI_RADIO_TRAFFIC_LIMIT){
+   return false;
+  }
+
+  if(ciRadioTrafficLastRoutine!==null&&
+     now-ciRadioTrafficLastRoutine<CI_RADIO_TRAFFIC_SHARED_GAP){
+   return false;
+  }
+
+  if(admission){
+   if(ciRadioActive)return false;
+   if(ciRadioQueue.length)return false;
+  }
+ }
+
+ if(admission&&Math.random()>=rule.chance){
+  return false;
+ }
+
+ return true;
+}
+
+function ciRadioTrafficRecordStart(id,now){
+ const group=ciRadioTrafficClass(id);
+ if(group===null)return;
+
+ ciRadioTrafficLast.set(group,now);
+
+ if(ciRadioTrafficRoutine(id)){
+  ciRadioTrafficPrune(now);
+  ciRadioTrafficStarts.push(now);
+  ciRadioTrafficLastRoutine=now;
+ }
+}
+
+function ciRadioSetTraffic(mode){
+ if(!CI_RADIO_TRAFFIC_MODES.includes(mode)){
+  return false;
+ }
+
+ if(ciRadioTraffic===mode)return true;
+
+ ciRadioTraffic=mode;
+
+ ciRadioQueue=ciRadioQueue.filter(
+  item=>!ciRadioTrafficRoutine(item.id)
+ );
+
+ if(mode==='MINIMAL'&&ciRadioActive&&
+    ciRadioTrafficRoutine(ciRadioActive.id)){
+  ciRadioCancelActive();
+ }
+
+ try{
+  localStorage.setItem('ci-radio-traffic',mode);
+ }catch(_){}
+
+ if(ciRadioQueue.length)ciRadioSchedulePump();
+
+ return true;
+}
+
+/* END CI 147 RADIO TRAFFIC */
+
+let ciRadioCatalog=null;
+let ciRadioCatalogPromise=null;
+let ciRadioQueue=[];
+let ciRadioActive=null;
+let ciRadioSerial=0;
+let ciRadioLastPlayed=new Map();
+let ciRadioPumpPending=false;
+
+const ciRadioVoice=new Audio();
+const ciRadioOpening=new Audio(
+ CI_RADIO_ROOT+'effects/radio-squelch-open.ogg'
+);
+const ciRadioClosing=new Audio(
+ CI_RADIO_ROOT+'effects/radio-squelch-close.ogg'
+);
+const ciRadioStatic=new Audio(
+ CI_RADIO_ROOT+'effects/radio-static-loop.ogg'
+);
+const ciRadioPlayers=[
+ ciRadioVoice,ciRadioOpening,
+ ciRadioClosing,ciRadioStatic
+];
+
+ciRadioPlayers.forEach(player=>{
+ player.preload='auto';
+ player.loop=false;
+ player.playsInline=true;
+});
+
+function ciRadioAllowed(){
+ return !masterMuted &&
+ !ciAudioBackgrounded &&
+ !document.hidden &&
+ ciRadioProfile!=='OFF' &&
+ ciRadioVolume>0;
+}
+
+function ciRadioApplyVolume(){
+ const gain=Math.max(0,Math.min(1,ciRadioVolume));
+ ciRadioPlayers.forEach(player=>{
+  player.volume=gain;
+  player.muted=masterMuted;
+ });
+}
+
+function ciRadioResetPlayer(player){
+ try{player.pause();}catch(_){}
+ try{player.currentTime=0;}catch(_){}
+}
+
+function ciRadioOwns(op){
+ return ciRadioActive===op && !op.cancelled;
+}
+
+function ciRadioLoadCatalog(){
+ if(ciRadioCatalog)return Promise.resolve(ciRadioCatalog);
+ if(ciRadioCatalogPromise)return ciRadioCatalogPromise;
+
+ let catalogTimer=null;
+
+ const request=Promise.resolve().then(()=>{
+  return fetch(CI_RADIO_ROOT+'radio-assets.json');
+ }).then(response=>{
+  if(!response.ok)throw new Error('radio catalog unavailable');
+  return response.json();
+ });
+
+ const timeout=new Promise((_,reject)=>{
+  catalogTimer=setTimeout(()=>{
+   reject(new Error('radio catalog timeout'));
+  },CI_RADIO_CATALOG_TIMEOUT);
+ });
+
+ ciRadioCatalogPromise=Promise.race([
+  request,timeout
+ ]).then(data=>{
+  if(data.SchemaVersion!==1 ||
+     data.VoiceCount!==116 ||
+     data.EffectCount!==3 ||
+     !data.Voices ||
+     Object.keys(data.Voices).length!==116){
+   throw new Error('invalid radio catalog');
+  }
+
+  Object.entries(data.Voices).forEach(([id,entry])=>{
+   if(!/^[A-Z]{2,3}-\d{2}$/.test(id) ||
+      !entry ||
+      typeof entry.Path!=='string' ||
+      !/^voice\/[a-z]{2,3}-\d{2}\.ogg$/.test(entry.Path) ||
+      !Number.isFinite(Number(entry.Duration_s)) ||
+      Number(entry.Duration_s)<=0){
+    throw new Error('invalid radio cue '+id);
+   }
+  });
+
+  ciRadioCatalog=data;
+  return data;
+ }).finally(()=>{
+  clearTimeout(catalogTimer);
+  ciRadioCatalogPromise=null;
+ });
+
+ return ciRadioCatalogPromise;
+}
+
+function ciRadioCancelActive(){
+ const op=ciRadioActive;
+ ciRadioActive=null;
+
+ if(op){
+  op.cancelled=true;
+  Array.from(op.cancelHandlers).forEach(cancel=>{
+   try{cancel();}catch(_){}
+  });
+  op.cancelHandlers.clear();
+ }
+
+ ciRadioPlayers.forEach(ciRadioResetPlayer);
+}
+
+function ciRadioStop(clearQueue=true){
+ if(clearQueue)ciRadioQueue=[];
+ ciRadioCancelActive();
+}
+
+function ciRadioSetProfile(profile){
+ if(!CI_RADIO_PROFILES.includes(profile))return false;
+ if(ciRadioProfile===profile)return true;
+
+ ciRadioStop(true);
+ ciRadioProfile=profile;
+
+ try{localStorage.setItem('ci-radio-profile',profile);}
+ catch(_){}
+
+ return true;
+}
+
+function ciRadioSetVolume(value){
+ const number=Number(value);
+ if(!Number.isFinite(number))return false;
+
+ ciRadioVolume=Math.max(0,Math.min(1,number));
+
+ try{
+  localStorage.setItem(
+   'ci-radio-volume',String(ciRadioVolume)
+  );
+ }catch(_){}
+
+ ciRadioApplyVolume();
+
+ if(ciRadioVolume===0)ciRadioStop(true);
+
+ return true;
+}
+
+function ciRadioPlayClip(op,player,maxDuration,onStarted=null){
+ return new Promise((resolve,reject)=>{
+  if(!ciRadioOwns(op)||!ciRadioAllowed()){
+   reject(new Error('radio cancelled'));
+   return;
+  }
+
+  let settled=false;
+  let playTimer=null;
+  let endTimer=null;
+
+  const finish=(error=null)=>{
+   if(settled)return;
+   settled=true;
+
+   clearTimeout(playTimer);
+   clearTimeout(endTimer);
+
+   player.removeEventListener('ended',onEnded);
+   player.removeEventListener('error',onError);
+   op.cancelHandlers.delete(onCancel);
+
+   if(error)reject(error);
+   else resolve();
+  };
+
+  const onEnded=()=>finish();
+  const onError=()=>finish(new Error('radio media error'));
+  const onCancel=()=>finish(new Error('radio cancelled'));
+
+  op.cancelHandlers.add(onCancel);
+
+  player.addEventListener('ended',onEnded);
+  player.addEventListener('error',onError);
+
+  playTimer=setTimeout(()=>{
+   finish(new Error('radio playback start timeout'));
+  },CI_RADIO_PLAY_TIMEOUT);
+
+  try{
+   ciRadioResetPlayer(player);
+   ciRadioApplyVolume();
+
+   Promise.resolve(player.play()).then(()=>{
+    if(settled)return;
+
+    if(!ciRadioOwns(op)||!ciRadioAllowed()){
+     finish(new Error('radio ownership lost'));
+     return;
+    }
+
+    clearTimeout(playTimer);
+
+    if(typeof onStarted==='function'){
+     onStarted();
+    }
+
+    endTimer=setTimeout(()=>{
+     finish(new Error('radio playback completion timeout'));
+    },maxDuration);
+
+   }).catch(error=>finish(error));
+
+  }catch(error){finish(error);}
+ });
+}
+
+async function ciRadioTransmit(op,entry){
+ const tactical=op.profile==='TACTICAL';
+
+ const stillAllowed=()=>{
+  return ciRadioOwns(op)&&ciRadioAllowed();
+ };
+
+ const optionalEffect=async(player,duration)=>{
+  try{
+   await ciRadioPlayClip(op,player,duration);
+  }catch(error){
+   if(!stillAllowed())throw error;
+
+   ciRadioResetPlayer(player);
+   rec('RADIO_EFFECT_ERROR',String(error));
+  }
+ };
+
+ if(tactical){
+  await optionalEffect(ciRadioOpening,1000);
+ }
+
+ if(!stillAllowed()){
+  throw new Error('radio cancelled');
+ }
+
+ ciRadioVoice.src=CI_RADIO_ROOT+entry.Path;
+ ciRadioVoice.load();
+
+ let cancelStatic=null;
+
+ const voiceStarted=()=>{
+  if(!stillAllowed())return;
+
+  const voiceStartTime=performance.now();
+  ciRadioLastPlayed.set(op.id,voiceStartTime);
+  ciRadioTrafficRecordStart(op.id,voiceStartTime);
+
+  if(!tactical)return;
+
+  const existingHandlers=new Set(op.cancelHandlers);
+
+  const staticPlayback=ciRadioPlayClip(
+   op,ciRadioStatic,14000
+  );
+
+  cancelStatic=Array.from(op.cancelHandlers).find(
+   handler=>!existingHandlers.has(handler)
+  )||null;
+
+  staticPlayback.catch(()=>{
+   if(ciRadioOwns(op)){
+    ciRadioResetPlayer(ciRadioStatic);
+   }
+  });
+ };
+
+ try{
+  await ciRadioPlayClip(
+   op,ciRadioVoice,
+   Math.ceil(Number(entry.Duration_s)*1000)+2000,
+   voiceStarted
+  );
+ }finally{
+  if(ciRadioOwns(op)){
+   if(cancelStatic)cancelStatic();
+   ciRadioResetPlayer(ciRadioStatic);
+  }
+ }
+
+ if(tactical&&stillAllowed()){
+  await optionalEffect(ciRadioClosing,1000);
+ }
+}
+
+function ciRadioSchedulePump(){
+ if(ciRadioPumpPending)return;
+
+ ciRadioPumpPending=true;
+
+ Promise.resolve().then(()=>{
+  ciRadioPumpPending=false;
+  ciRadioPump();
+ });
+}
+
+async function ciRadioPump(){
+ if(ciRadioActive)return;
+
+ if(!ciRadioAllowed()){
+  ciRadioStop(true);
+  return;
+ }
+
+ const now=performance.now();
+
+ ciRadioQueue=ciRadioQueue.filter(item=>item.expires>now);
+ ciRadioQueue.sort((a,b)=>{
+  return b.priority-a.priority||a.serial-b.serial;
+ });
+
+ const item=ciRadioQueue.shift();
+ if(!item)return;
+
+ const op={
+  serial:item.serial,
+  id:item.id,
+  profile:ciRadioProfile,
+  cancelled:false,
+  cancelHandlers:new Set()
+ };
+
+ ciRadioActive=op;
+
+ try{
+  const catalog=await ciRadioLoadCatalog();
+
+  if(!ciRadioOwns(op)||!ciRadioAllowed())return;
+  if(item.expires<=performance.now())return;
+  if(!ciRadioTrafficPermitted(item.id,performance.now(),false))return;
+
+  if(!Object.prototype.hasOwnProperty.call(
+   catalog.Voices,item.id
+  )){
+   throw new Error('unknown radio cue '+item.id);
+  }
+
+  await ciRadioTransmit(op,catalog.Voices[item.id]);
+
+ }catch(error){
+  if(ciRadioOwns(op)){
+   rec('RADIO_PLAYBACK_ERROR',item.id+' // '+String(error));
+  }
+ }finally{
+  if(ciRadioOwns(op)){
+   ciRadioCancelActive();
+   ciRadioSchedulePump();
+  }
+ }
+}
+
+function ciRadioEnqueue(id,options={}){
+ if(!ciRadioAllowed())return false;
+
+ if(typeof id!=='string' ||
+    !/^[A-Z]{2,3}-\d{2}$/.test(id))return false;
+
+ if(ciRadioCatalog &&
+    !Object.prototype.hasOwnProperty.call(
+     ciRadioCatalog.Voices,id
+    ))return false;
+
+ const now=performance.now();
+
+ ciRadioQueue=ciRadioQueue.filter(
+  queued=>queued.expires>now
+ );
+
+ if(ciRadioActive?.id===id ||
+    ciRadioQueue.some(item=>item.id===id)){
+  return false;
+ }
+
+ const cooldown=Number.isFinite(options.cooldownMs)
+  ?Math.max(0,options.cooldownMs):2500;
+
+ const last=ciRadioLastPlayed.get(id);
+
+ if(last!==undefined&&now-last<cooldown)return false;
+
+ const priority=Number.isFinite(options.priority)
+  ?Math.max(0,Math.min(100,options.priority))
+  :CI_RADIO_PRIORITY.normal;
+
+ const ttl=Number.isFinite(options.ttlMs)
+  ?Math.max(1000,options.ttlMs)
+  :priority>=80?20000:priority<=20?4000:10000;
+
+ if(!ciRadioTrafficPermitted(id,now,true))return false;
+ const item={
+  id,
+  priority,
+  serial:++ciRadioSerial,
+  expires:now+ttl
+ };
+
+ ciRadioQueue.push(item);
+
+ ciRadioQueue.sort((a,b)=>{
+  return b.priority-a.priority||a.serial-b.serial;
+ });
+
+ ciRadioQueue=ciRadioQueue.slice(0,CI_RADIO_QUEUE_LIMIT);
+
+ if(!ciRadioQueue.includes(item))return false;
+
+ ciRadioSchedulePump();
+
+ return true;
+}
+
+/* END CI 147 RADIO ENGINE */
+
+/* CI 147 CAMPAIGN RADIO // OBJECTIVE VERIFIED COMMUNICATIONS */
+const CI_RADIO_CAMPAIGN_CUES=Object.freeze({
+ 'KES-01':'01',
+ 'KES-02':'01',
+ 'VAN-01':'02',
+ 'VAN-02':'02',
+ 'VER-01':'03',
+ 'VER-02':'03',
+ 'VER-03':'03',
+ 'MIR-01':'04',
+ 'MIR-02':'04',
+ 'MIR-03':'04',
+ 'TEM-01':'05',
+ 'POL-01':'06'
+});
+
+let ciRadioCampaignState={
+ routes:new Set(),
+ actionable:0,
+ indicators:new Set(),
+ corroborated:new Set(),
+ assessment:false,
+ outcome:false
+};
+
+function ciRadioCampaignReset(){
+ ciRadioCampaignState={
+  routes:new Set(),
+  actionable:0,
+  indicators:new Set(),
+  corroborated:new Set(),
+  assessment:false,
+  outcome:false
+ };
+}
+
+function ciRadioCampaignEmit(id,priority=60,result=false){
+ if(!Object.prototype.hasOwnProperty.call(
+  CI_RADIO_CAMPAIGN_CUES,id
+ ))return false;
+
+ const region=CI_RADIO_CAMPAIGN_CUES[id];
+
+ if(!new RegExp('^'+region+'-0[1-5]$').test(
+  campaignMission||''
+ ))return false;
+
+ if(!result&&(!running||campaignFinished||window.CP_PAUSED))
+  return false;
+
+ if(!ciRadioAllowed())return false;
+
+ return ciRadioEnqueue(id,{
+  priority,
+  cooldownMs:result?0:3500,
+  ttlMs:result?15000:8000
+ });
+}
+
+function ciRadioCampaignAssociation(count){
+ if(!/^02-0[1-5]$/.test(campaignMission||''))return false;
+ if(!Number.isInteger(count)||count<1)return false;
+ return ciRadioCampaignEmit(
+  count===1?'VAN-01':'VAN-02'
+ );
+}
+
+function ciRadioCampaignRoute(id){
+ if(!running||campaignFinished||window.CP_PAUSED||
+    !/^03-0[1-5]$/.test(campaignMission||'')||!id)
+  return false;
+
+ const seen=ciRadioCampaignState.routes;
+ if(seen.has(id))return false;
+
+ const cue=seen.size===0?'VER-01':'VER-02';
+ seen.add(id);
+
+ return ciRadioCampaignEmit(cue);
+}
+
+function ciRadioCampaignActionable(count){
+ if(!running||campaignFinished||window.CP_PAUSED||
+    campaignMission!=='03-05')return false;
+
+ if(!Number.isInteger(count)||count<0)return false;
+ if(count<=ciRadioCampaignState.actionable)return false;
+
+ ciRadioCampaignState.actionable=count;
+ return ciRadioCampaignEmit('VER-03');
+}
+
+function ciRadioCampaignMirage(kind,id){
+ if(!running||campaignFinished||window.CP_PAUSED||
+    !/^04-0[1-5]$/.test(campaignMission||'')||!id)
+  return false;
+
+ if(kind==='indicator'&&!/^04-0[45]$/.test(campaignMission))
+  return false;
+
+ if(kind==='corroborated'&&!/^04-0[3-5]$/.test(campaignMission))
+  return false;
+
+ const seen=kind==='indicator'?
+  ciRadioCampaignState.indicators:
+  kind==='corroborated'?
+  ciRadioCampaignState.corroborated:null;
+
+ if(!seen||seen.has(id))return false;
+
+ seen.add(id);
+
+ return ciRadioCampaignEmit(
+  kind==='indicator'?'MIR-01':'MIR-02'
+ );
+}
+
+function ciRadioCampaignAssessment(){
+ if(campaignMission!=='04-05'||
+    !running||campaignFinished||window.CP_PAUSED||
+    ciRadioCampaignState.assessment)return false;
+
+ ciRadioCampaignState.assessment=true;
+ return ciRadioCampaignEmit('MIR-03',80);
+}
+
+function ciRadioCampaignOutcome(pass){
+ if(pass!==true||!campaignFinished||running||
+    ciRadioCampaignState.outcome)return false;
+
+ const region=String(campaignMission||'').slice(0,2);
+ const cue={
+  '01':'KES-01',
+  '05':'TEM-01',
+  '06':'POL-01'
+ }[region];
+
+ if(!cue)return false;
+
+ ciRadioCampaignState.outcome=true;
+ return ciRadioCampaignEmit(cue,80,true);
+}
+/* END CI 147 CAMPAIGN RADIO */
+
+/* CI 147 MISSION RADIO // VERIFIED OPERATION LIFECYCLE */
+const CI_RADIO_MISSION_CUES=Object.freeze([
+ 'MSN-03','MSN-05','MSN-06','MSN-07',
+ 'MSN-08','MSN-09','MSN-10','MSN-11',
+ 'MSN-12','MSN-13','MSN-14'
+]);
+
+let ciRadioMissionState=new Set();
+let ciRadioMissionVictoryCursor=0;let ciRadioArcadeEndCursor=0;
+
+function ciRadioMissionReset(){
+ ciRadioMissionState.clear();
+}
+
+function ciRadioMissionEmit(id,priority=80){
+ if(!CI_RADIO_MISSION_CUES.includes(id))return false;
+ return ciRadioEnqueue(id,{
+  priority,
+  cooldownMs:0,
+  ttlMs:20000
+ });
+}
+
+function ciRadioMissionOnce(key,id,priority=80){
+ if(ciRadioMissionState.has(key))return false;
+ ciRadioMissionState.add(key);
+ return ciRadioMissionEmit(id,priority);
+}
+
+function ciRadioMissionStandby(){
+ if(running||campaignMission==='RETRO')return false;
+ return ciRadioMissionOnce('standby','MSN-03',60);
+}
+
+function ciRadioMissionCollection(){
+ if(!running||campaignFinished||window.CP_PAUSED)return false;
+ return ciRadioMissionOnce('collection','MSN-05',60);
+}
+
+function ciRadioMissionPrimary(){
+ if(!running||campaignFinished||campaignMission!=='04-05')return false;
+ return ciRadioMissionOnce('primary','MSN-06',80);
+}
+
+function ciRadioMissionOutcome(pass){
+ if(typeof pass!=='boolean'||running||!campaignFinished)return false;
+ if(!/^0[1-6]-0[1-5]$/.test(campaignMission||''))return false;
+ if(ciRadioMissionState.has('terminal'))return false;
+ ciRadioMissionState.add('terminal');
+
+ // Discard queued routine traffic from the completed operation.
+ ciRadioRetainTerminalTraffic();
+
+ if(!pass)return ciRadioMissionEmit('MSN-10',100);
+
+ if(/-05$/.test(campaignMission)){
+  return ciRadioMissionEmit('MSN-14',100);
+ }
+
+ const cues=['MSN-07','MSN-08','MSN-09'];
+ const id=cues[ciRadioMissionVictoryCursor%cues.length];
+ const accepted=ciRadioMissionEmit(id,100);
+ if(accepted)ciRadioMissionVictoryCursor++;
+ return accepted;
+}
+
+function ciRadioMissionArcadeEnd(){
+ if(campaignMission!=='ARCADE'||!campaignFinished)return false;
+ if(ciRadioMissionState.has('terminal'))return false;
+ ciRadioMissionState.add('terminal');
+ ciRadioStop(true);
+ const id=ciRadioArcadeEndCursor%2===0?"MSN-11":"MSN-13";const accepted=ciRadioMissionEmit(id,100);if(accepted)ciRadioArcadeEndCursor++;return accepted;
+}
+
+function ciRadioMissionAbort(){
+ if(!window.CP_PAUSED||!running||campaignFinished)return false;
+ if(ciRadioMissionState.has('terminal'))return false;
+ ciRadioMissionState.add('terminal');
+ ciRadioStop(true);
+ return ciRadioMissionEmit('MSN-12',100);
+}
+/* END CI 147 MISSION RADIO */
+
+/* CI 147 RADIO TRANSITIONS // OPERATION BOUNDARIES */
+
+function ciRadioTransitionProtected(id){
+ return typeof id==='string'&&
+  /^(?:MSN-(?:0[789]|1[0-4])|KES-01|TEM-01|POL-01|HGR-0[1-9]|CMD-(?:0[1-9]|1[01]))$/.test(id);
+}
+
+function ciRadioRetainTerminalTraffic(){
+ ciRadioQueue=ciRadioQueue.filter(entry=>
+  ciRadioTransitionProtected(entry.id)
+ );
+
+ if(ciRadioActive&&
+    !ciRadioTransitionProtected(ciRadioActive.id)){
+  ciRadioCancelActive();
+ }
+
+ if(ciRadioQueue.length)ciRadioSchedulePump();
+}
+
+/* END CI 147 RADIO TRANSITIONS */
+
+/* CI 147 RADIO OBSERVATION // VERIFIED SENSOR COVERAGE */
+
+let ciRadioObservationState=new WeakMap();
+
+function ciRadioObservationReset(){
+ ciRadioObservationState=new WeakMap();
+}
+
+function ciRadioObserveContact(t,observed,now){
+ if(!t||!t.intel)return;
+ if(!running||campaignFinished||window.CP_PAUSED)return;
+ if(campaignMission==='RETRO')return;
+
+ if(!observed||t.done||(t.maritime&&!t.discovered)){
+  ciRadioObservationState.delete(t);
+  return;
+ }
+
+ if(!Number.isFinite(now))return;
+
+ let state=ciRadioObservationState.get(t);
+
+ if(!state||now<state.last||now-state.last>1000){
+  state={
+   since:now,
+   last:now,
+   surveillance:false
+  };
+
+  ciRadioObservationState.set(t,state);
+  ciRadioEvent('isrContactAcquired');
+  return;
+ }
+
+ state.last=now;
+
+ if(!state.surveillance&&now-state.since>=5000){
+  state.surveillance=true;
+  ciRadioEvent('isrSurveillance');
+ }
+}
+
+function ciRadioCollectionNetworkComplete(nodes,nais,limit){
+ if(!Array.isArray(nodes)||!Array.isArray(nais))return false;
+ if(!Number.isInteger(limit)||limit<3)return false;
+ if(nodes.length!==limit||!nais.length)return false;
+
+ const covered=new Set();
+
+ for(const nai of nais){
+  if(!Array.isArray(nai.nodes))continue;
+  for(const node of nai.nodes){
+   if(node)covered.add(node.id);
+  }
+ }
+
+ return nodes.every(node=>node&&covered.has(node.id));
+}
+
+/* END CI 147 RADIO OBSERVATION */
+
+/* CI 147 HANGAR RADIO // PERMANENT AUTHORIZATION */
+
+const CI_RADIO_HANGAR_CUES=Object.freeze([
+ 'HGR-01','HGR-02','HGR-03','HGR-04','HGR-05',
+ 'HGR-06','HGR-07','HGR-08','HGR-09','HGR-10'
+]);
+
+const CI_RADIO_HANGAR_REWARDS=Object.freeze({
+ 'hangar:ISR-02 // OVERWATCH':{
+  asset:'WIDE',intro:'HGR-01',specific:'HGR-03'
+ },
+ 'hangar:ISR-03 // SPECTRE':{
+  asset:'RAPID',intro:'HGR-02',specific:'HGR-04'
+ },
+ 'hangar:ISR-04 // SENTINEL':{
+  asset:'ORBIT',intro:'HGR-02',specific:'HGR-05'
+ },
+ 'hangar:ISR-05 // PHANTOM':{
+  asset:'HARDENED',intro:'HGR-01',specific:'HGR-06'
+ },
+ 'hangar:ISR-69 // TarTak Wraith':{
+  asset:'WRAITH',intro:'HGR-07',specific:'HGR-08'
+ }
+});
+
+const ciRadioHangarPublished=new Set();
+let ciRadioHangarOperational=false;
+
+function ciRadioHangarReset(){
+ ciRadioHangarOperational=false;
+}
+
+function ciRadioHangarEmit(id,priority=80){
+ if(devAccessActive())return false;
+ if(!CI_RADIO_HANGAR_CUES.includes(id))return false;
+
+ return ciRadioEnqueue(id,{
+  priority,
+  cooldownMs:0,
+  ttlMs:30000
+ });
+}
+
+function ciRadioHangarUnlocks(unlocks){
+ if(devAccessActive()||!Array.isArray(unlocks))return 0;
+
+ const state=progressionNoticeState(false);
+ let accepted=0;
+
+ for(const key of new Set(unlocks)){
+  if(!Object.prototype.hasOwnProperty.call(
+   CI_RADIO_HANGAR_REWARDS,key
+  ))continue;
+
+  if(ciRadioHangarPublished.has(key))continue;
+
+  const config=CI_RADIO_HANGAR_REWARDS[key];
+
+  if(!ciISRCapabilityEarned(config.asset))continue;
+  if(!state.seen.includes(key)||!state.unread.includes(key))continue;
+
+  // Consume only a verified live authorization.
+  // Muted announcements must not replay later.
+  ciRadioHangarPublished.add(key);
+
+  if(config.asset==='WRAITH'){
+   if(ciRadioHangarEmit('HGR-09',90))accepted++;
+   if(ciRadioHangarEmit('HGR-08',90))accepted++;
+   if(ciRadioHangarEmit('HGR-07',60))accepted++;
+  }else{
+   if(ciRadioHangarEmit(config.specific,80))accepted++;
+   if(ciRadioHangarEmit(config.intro,60))accepted++;
+  }
+ }
+
+ return accepted;
+}
+
+function ciRadioHangarDeployment(){
+ if(devAccessActive()||!running||campaignFinished)return false;
+ if(window.CP_PAUSED||campaignMission==='RETRO')return false;
+ if(ciRadioHangarOperational)return false;
+ if(ciOperationalISRAsset().key!=='WRAITH')return false;
+ if(!ciISRCapabilityEarned('WRAITH'))return false;
+
+ ciRadioHangarOperational=true;
+
+ return ciRadioHangarEmit('HGR-10',80);
+}
+
+/* END CI 147 HANGAR RADIO */
+
+/* CI 147 COMMENDATION RADIO // VERIFIED OPERATOR AWARDS */
+
+const CI_RADIO_COMMAND_CUES=Object.freeze([
+ 'CMD-01','CMD-02','CMD-03','CMD-04','CMD-05',
+ 'CMD-06','CMD-07','CMD-08','CMD-09','CMD-10','CMD-11'
+]);
+
+const CI_RADIO_COMMAND_SPECIFIC=Object.freeze({
+ 'precision-operator':'CMD-07',
+ 'distinguished-service':'CMD-08',
+ 'spectrum-dominance':'CMD-09',
+ 'wraith-operator':'CMD-10',
+ 'order-of-the-vanguard':'CMD-11'
+});
+
+const ciRadioCommandPublished=new Set();
+let ciRadioCommandGenericCursor=0;
+
+function ciRadioCommandEmit(id,priority=80){
+ if(!ciCommendationEligible())return false;
+ if(!CI_RADIO_COMMAND_CUES.includes(id))return false;
+
+ return ciRadioEnqueue(id,{
+  priority,
+  cooldownMs:0,
+  ttlMs:30000
+ });
+}
+
+function ciRadioCommandAwards(ids){
+ if(!ciCommendationEligible()||!Array.isArray(ids))return 0;
+
+ const state=ciCommendationRead();
+ const specific=[];
+ let ribbon=false;
+ let distinguished=false;
+ let general=false;
+ let accepted=0;
+ let verified=0;
+
+ for(const id of new Set(ids)){
+  if(ciRadioCommandPublished.has(id))continue;
+
+  const award=CI_COMMENDATIONS.find(a=>a.id===id);
+
+  if(!award)continue;
+  if(!state.earned.includes(id))continue;
+  if(!state.unread.includes(id))continue;
+
+  // Session-only publication state.
+  // Muted awards are not replayed later.
+  ciRadioCommandPublished.add(id);
+  verified++;
+
+  if(Object.prototype.hasOwnProperty.call(
+   CI_RADIO_COMMAND_SPECIFIC,id
+  )){
+   specific.push(CI_RADIO_COMMAND_SPECIFIC[id]);if(award.kind==='distinguished')distinguished=true;
+  }else if(award.kind==='ribbon'){
+   ribbon=true;
+  }else if(award.kind==='distinguished'){
+   distinguished=true;
+  }else{
+   general=true;
+  }
+ }
+
+ if(!verified)return 0;
+
+ // Highest distinctions first.
+ specific.sort((a,b)=>Number(b.slice(4))-Number(a.slice(4)));
+
+ for(const cue of specific){
+  const priority=cue==='CMD-11'?95:
+   cue==='CMD-07'?80:90;
+
+  if(ciRadioCommandEmit(cue,priority))accepted++;
+ }
+
+ if(distinguished){
+  if(ciRadioCommandEmit('CMD-04',85))accepted++;
+ }
+
+ if(ribbon){
+  if(ciRadioCommandEmit('CMD-03',80))accepted++;
+ }
+
+ if(general){
+  const variants=['CMD-01','CMD-02','CMD-05'];
+  const cue=variants[
+   ciRadioCommandGenericCursor%variants.length
+  ];
+
+  if(ciRadioCommandEmit(cue,70)){
+   accepted++;
+   ciRadioCommandGenericCursor++;
+  }
+ }
+
+ if(ciRadioCommandEmit('CMD-06',40))accepted++;
+
+ return accepted;
+}
+
+/* END CI 147 COMMENDATION RADIO */
+
+
+/* CI 147 OPERATIONAL RADIO // EVENT DISPATCH */
+const CI_RADIO_EVENT_GROUPS=Object.freeze({
+ movement:Object.freeze({
+  ids:Object.freeze(['MOV-01','MOV-02','MOV-03','MOV-04','MOV-05','MOV-06','MOV-07','MOV-08']),
+  priority:20,cooldown:4000,ttl:4000
+ }),
+ arrival:Object.freeze({
+  ids:Object.freeze(['ARR-01','ARR-02','ARR-03','ARR-04']),
+  priority:40,cooldown:4000,ttl:6000
+ }),
+ prepare:Object.freeze({
+  ids:Object.freeze(['MSN-01']),
+  priority:60,cooldown:0,ttl:10000
+ }),
+ commence:Object.freeze({
+  ids:Object.freeze(['MSN-04']),
+  priority:60,cooldown:0,ttl:10000
+ }),
+ isrCollectionStart:Object.freeze({
+  ids:Object.freeze(['ISR-01']),
+  priority:20,cooldown:2500,ttl:2500
+ }),
+ isrCollectionComplete:Object.freeze({
+  ids:Object.freeze(['ISR-02']),
+  priority:40,cooldown:3000,ttl:5000
+ }),
+ isrIntelReceived:Object.freeze({
+  ids:Object.freeze(['ISR-03']),
+  priority:60,cooldown:3000,ttl:6000
+ }),
+ isrIntelAvailable:Object.freeze({
+  ids:Object.freeze(['ISR-04']),
+  priority:60,cooldown:3000,ttl:7000
+ }),
+ isrContactAcquired:Object.freeze({
+  ids:Object.freeze(['ISR-05']),
+  priority:20,cooldown:8000,ttl:3000
+ }),
+ isrSurveillance:Object.freeze({
+  ids:Object.freeze(['ISR-06']),
+  priority:20,cooldown:12000,ttl:3000
+ }),
+ isrIndicators:Object.freeze({
+  ids:Object.freeze(['ISR-07']),
+  priority:40,cooldown:6000,ttl:5000
+ }),
+ isrClassification:Object.freeze({
+  ids:Object.freeze(['ISR-08']),
+  priority:40,cooldown:3000,ttl:5000
+ }),
+ isrFusionActive:Object.freeze({
+  ids:Object.freeze(['ISR-09']),
+  priority:60,cooldown:3000,ttl:7000
+ }),
+ isrFusionEnded:Object.freeze({
+  ids:Object.freeze(['ISR-10']),
+  priority:60,cooldown:3000,ttl:6000
+ }),
+ isrOrbitEntry:Object.freeze({
+  ids:Object.freeze(['ISR-11']),
+  priority:20,cooldown:5000,ttl:3000
+ }),
+ isrOrbitExit:Object.freeze({
+  ids:Object.freeze(['ISR-12']),
+  priority:40,cooldown:5000,ttl:5000
+ }),
+ isrCollectionPoint:Object.freeze({
+  ids:Object.freeze(['ISR-13']),
+  priority:40,cooldown:3000,ttl:5000
+ }),
+ isrCollectionPlan:Object.freeze({
+  ids:Object.freeze(['ISR-14']),
+  priority:60,cooldown:3000,ttl:6000
+ }),
+ isrCollectionNetwork:Object.freeze({
+  ids:Object.freeze(['ISR-15']),
+  priority:60,cooldown:5000,ttl:6000
+ }),
+ isrOperational:Object.freeze({
+  ids:Object.freeze(['ISR-16']),
+  priority:40,cooldown:0,ttl:7000
+ }),
+ training:Object.freeze({
+  ids:Object.freeze(['MSN-02']),
+  priority:60,cooldown:0,ttl:10000
+ })
+});
+
+const ciRadioEventLast=new Map();
+const ciRadioEventCursor=new Map();
+
+function ciRadioResetOperation(){ciRadioObservationReset();ciRadioHangarReset();ciRadioMissionReset();
+ ciRadioCampaignReset();
+ ciRadioStop(true);
+ ciRadioEventLast.clear();
+ ciRadioLastPlayed.clear();
+}
+
+function ciRadioEvent(group){
+ if(!Object.prototype.hasOwnProperty.call(
+  CI_RADIO_EVENT_GROUPS,group
+ ))return false;
+
+ if(!ciRadioAllowed())return false;
+
+ if((group==='movement'||group==='arrival')&&
+    (!running||window.CP_PAUSED))return false;
+
+ if(group.startsWith("isr")&&group!=="isrCollectionPlan"&&(!running||campaignFinished||window.CP_PAUSED))return false;
+ const config=CI_RADIO_EVENT_GROUPS[group];
+ const now=performance.now();
+ const last=ciRadioEventLast.get(group);
+
+ if(last!==undefined&&now-last<config.cooldown){
+  return false;
+ }
+
+ const cursor=ciRadioEventCursor.get(group)||0;
+ const id=config.ids[cursor%config.ids.length];
+
+ const accepted=ciRadioEnqueue(id,{
+  priority:config.priority,
+  cooldownMs:config.cooldown,
+  ttlMs:config.ttl
+ });
+
+ if(!accepted)return false;
+
+ ciRadioEventLast.set(group,now);
+ ciRadioEventCursor.set(group,(cursor+1)%config.ids.length);
+ return true;
+}
+/* END CI 147 OPERATIONAL RADIO */
+
+/* CI 147 THREAT RADIO // STATE TRANSITIONS */
+const CI_RADIO_THREAT_CUES=Object.freeze({
+ escalation:Object.freeze(['THR-01','THR-02','THR-03','THR-07','THR-10']),
+ integrity:'THR-04',
+ compromise:'THR-05',
+ critical:'THR-06',
+ contacts:'THR-08',
+ deterioration:'THR-09'
+});
+
+let ciRadioThreatCursor=0;
+let ciRadioThreatState=null;
+
+function ciRadioThreatReset(){
+ ciRadioThreatState=null;
+}
+
+function ciRadioThreatEmit(id,priority=80){
+ return ciRadioEnqueue(id,{
+  priority,
+  cooldownMs:15000,
+  ttlMs:10000
+ });
+}
+
+function ciRadioThreatTick(level,health,comp,contacts){
+ if(!running||campaignFinished||window.CP_PAUSED)return;
+ if(!campaignMission||campaignMission==='RETRO'||campaignMission==='TUTORIAL')return;
+ if(![level,health,comp,contacts].every(Number.isFinite))return;
+
+ if(!ciRadioThreatState){
+  ciRadioThreatState={
+   level,
+   integrity:false,
+   critical:false,
+   compromise:false,
+   deterioration:false,
+   contacts:false
+  };
+ }
+
+ const s=ciRadioThreatState;
+ const allowed=ciRadioAllowed();
+
+ if(campaignMission==='ARCADE'&&level>s.level){
+  if(allowed){
+   const ids=CI_RADIO_THREAT_CUES.escalation;
+   const id=ids[ciRadioThreatCursor%ids.length];
+   if(ciRadioThreatEmit(id))ciRadioThreatCursor++;
+  }
+ }
+ s.level=level;
+
+ if(health>=85)s.integrity=false;
+ if(health>=50)s.critical=false;
+
+ if(health<40&&!s.critical){
+  s.critical=true;
+  s.integrity=true;
+  if(allowed)ciRadioThreatEmit(CI_RADIO_THREAT_CUES.critical,100);
+ }else if(health<80&&!s.integrity){
+  s.integrity=true;
+  if(allowed)ciRadioThreatEmit(CI_RADIO_THREAT_CUES.integrity);
+ }
+
+ const monitorComp=cpThreatMission();
+
+ if(monitorComp){
+  if(comp<=25)s.compromise=false;
+  if(comp<=40)s.deterioration=false;
+
+  if(comp>=50&&!s.deterioration){
+   s.deterioration=true;
+   s.compromise=true;
+   if(allowed)ciRadioThreatEmit(CI_RADIO_THREAT_CUES.deterioration);
+  }else if(comp>=30&&!s.compromise){
+   s.compromise=true;
+   if(allowed)ciRadioThreatEmit(CI_RADIO_THREAT_CUES.compromise);
+  }
+ }
+
+ if(contacts<=1)s.contacts=false;
+
+ if(contacts>=3&&!s.contacts){
+  s.contacts=true;
+  if(allowed)ciRadioThreatEmit(CI_RADIO_THREAT_CUES.contacts,60);
+ }
+}
+/* END CI 147 THREAT RADIO */
+
+/* CI 147 EW RADIO // VERIFIED SYSTEM STATES */
+const CI_RADIO_EW_GROUPS=Object.freeze({
+ attack:Object.freeze({
+  ids:Object.freeze(['EW-01','EW-02']),
+  priority:100
+ }),
+ degradation:Object.freeze({
+  ids:Object.freeze(['EW-03','EW-04']),
+  priority:80
+ }),
+ recovery:Object.freeze({
+  ids:Object.freeze(['EW-05','EW-06','EW-07']),
+  priority:80
+ }),
+ immunity:Object.freeze({
+  ids:Object.freeze(['EW-08','EW-09']),
+  priority:100
+ })
+});
+
+const ciRadioEWCursor=new Map();
+
+function ciRadioEWEvent(group){
+ if(!running||campaignFinished||window.CP_PAUSED)return false;
+ if(campaignMission!=='ARCADE'||!ciRadioAllowed())return false;
+
+ if(!Object.prototype.hasOwnProperty.call(
+  CI_RADIO_EW_GROUPS,group
+ ))return false;
+
+ if(group==='immunity'){
+  if(isrCapability!=='WRAITH')return false;
+ }else if(isrCapability==='WRAITH'){
+  return false;
+ }
+
+ const config=CI_RADIO_EW_GROUPS[group];
+ const cursor=ciRadioEWCursor.get(group)||0;
+ const id=config.ids[cursor%config.ids.length];
+
+ const accepted=ciRadioEnqueue(id,{
+  priority:config.priority,
+  cooldownMs:2500,
+  ttlMs:group==='degradation'?5000:10000
+ });
+
+ if(accepted)ciRadioEWCursor.set(group,cursor+1);
+
+ return accepted;
+}
+/* END CI 147 EW RADIO */
+
+
+
+/* CI 147 DISPOSITION RADIO // VERIFIED ASSESSMENTS */
+const CI_RADIO_DISPOSITION_GROUPS=Object.freeze({
+ NEUTRAL:Object.freeze(['NEU-01','NEU-02','NEU-03','NEU-04']),
+ FRIENDLY:Object.freeze(['FRD-01','FRD-02','FRD-03','FRD-04']),
+ HOSTILE:Object.freeze(['ENY-01','ENY-02','ENY-03','ENY-04']),
+ IRREGULAR:Object.freeze(['IRR-01','IRR-02','IRR-03','IRR-04'])
+});
+
+const CI_RADIO_ASSESSMENT_ERRORS=Object.freeze([
+ 'ERR-01','ERR-02','ERR-03',
+ 'ERR-04','ERR-05','ERR-06'
+]);
+
+function ciRadioDisposition(type,ok,before,after){
+ if(!ciRadioAllowed()||!running||
+    campaignFinished||window.CP_PAUSED)return false;
+
+ if(ok!==true&&ok!==false)return false;
+
+ const key=ok?'disposition-correct':'disposition-error';
+ const cursorKey=ok?'disposition-'+type:key;
+ const now=performance.now();
+ const cooldown=ok?2000:2500;
+ const last=ciRadioEventLast.get(key);
+
+ if(last!==undefined&&now-last<cooldown)return false;
+
+ let ids;
+
+ if(ok){
+  if(!Object.prototype.hasOwnProperty.call(
+   CI_RADIO_DISPOSITION_GROUPS,type
+  ))return false;
+
+  ids=CI_RADIO_DISPOSITION_GROUPS[type];
+ }else{
+  ids=CI_RADIO_ASSESSMENT_ERRORS;
+ }
+
+ const cursor=ciRadioEventCursor.get(cursorKey)||0;
+ let selected=-1;
+
+ for(let offset=0;offset<ids.length;offset++){
+  const index=(cursor+offset)%ids.length;
+  const id=ids[index];
+
+  if(id==='ERR-05'&&!(
+   Number.isFinite(before)&&
+   Number.isFinite(after)&&after<before
+  ))continue;
+
+  selected=index;
+  break;
+ }
+
+ if(selected<0)return false;
+
+ const accepted=ciRadioEnqueue(ids[selected],{
+  priority:ok?40:60,
+  cooldownMs:cooldown,
+  ttlMs:ok?6000:10000
+ });
+
+ if(!accepted)return false;
+
+ ciRadioEventLast.set(key,now);
+ ciRadioEventCursor.set(
+  cursorKey,(selected+1)%ids.length
+ );
+
+ return true;
+}
+/* END CI 147 DISPOSITION RADIO */
+
+const missionFailAudio=new Audio('assets/audio/mission-fail.wav'),missionSuccessAudio=new Audio('assets/audio/mission-success.wav');const studioCorruptionAudio=new Audio('assets/audio/studio-corruption-transition.ogg'),kineticInterceptAudio=[new Audio('assets/audio/kinetic-combined-03.ogg'),new Audio('assets/audio/kinetic-combined-04.ogg')];const interceptImpact=new Audio('assets/audio/intercept-impact.wav'),ewoAudio=new Audio('assets/audio/ewo-sweep.wav'),clearRadio=[new Audio('assets/audio/radio-clear-user-01.wav'),new Audio('assets/audio/radio-clear-user-02.wav'),new Audio('assets/audio/radio-clear-user-03.wav'),new Audio('assets/audio/radio-clear-user-04.wav'),new Audio('assets/audio/radio-clear-user-05.wav'),new Audio('assets/audio/radio-clear-user-06.wav'),new Audio('assets/audio/radio-clear-user-07.wav'),new Audio('assets/audio/radio-clear-user-08.wav')];[studioCorruptionAudio,...kineticInterceptAudio,interceptImpact,ewoAudio,missionFailAudio,missionSuccessAudio,...clearRadio].forEach(a=>a.preload='auto');function playAsset(a,vol=1,bus='sfx'){if(masterMuted||ciAudioBackgrounded||document.hidden)return;if(clearRadio.includes(a))return;try{a._ciBaseVol=vol;a._ciBus=bus;a.currentTime=0;a.volume=Math.max(0,Math.min(1,vol*audioLevels[bus]*(masterMuted?0:1)));const p=a.play();if(p&&p.then)p.then(()=>{if(masterMuted||ciAudioBackgrounded||document.hidden)a.pause()}).catch(()=>{})}catch(e){rec('AUDIO_ASSET_FAIL',String(e))}}
+/* CI 147 RADIO SETTINGS // LOCAL PREFERENCES */
+function ciRefreshRadioSettings(){
+ const slider=$('#radioSlider');
+ const value=$('#radioValue');
+ const profile=$('#radioProfileSelect');
+ const percent=Math.round(ciRadioVolume*100);
+ if(slider)slider.value=String(percent);
+ if(value)value.textContent=percent+'%';
+ if(profile)profile.value=ciRadioProfile;
+ const traffic=$('#radioTrafficSelect');
+ if(traffic)traffic.value=ciRadioTraffic;
+}
+function ciBindRadioSettings(){
+ const traffic=$('#radioTrafficSelect');
+
+ if(traffic&&!traffic.dataset.ciRadioTrafficBound){
+  traffic.dataset.ciRadioTrafficBound='1';
+
+  traffic.addEventListener('change',e=>{
+   ciRadioSetTraffic(e.target.value);
+   ciRefreshRadioSettings();
+  });
+ }
+ const slider=$('#radioSlider');
+ const profile=$('#radioProfileSelect');
+ if(slider&&!slider.dataset.ciRadioBound){
+  slider.dataset.ciRadioBound='1';
+  slider.addEventListener('input',e=>{
+   ciRadioSetVolume(Number(e.target.value)/100);
+   ciRefreshRadioSettings();
+  });
+ }
+ if(profile&&!profile.dataset.ciRadioBound){
+  profile.dataset.ciRadioBound='1';
+  profile.addEventListener('change',e=>{
+   ciRadioSetProfile(e.target.value);
+   ciRefreshRadioSettings();
+  });
+ }
+ ciRefreshRadioSettings();
+}
+/* END CI 147 RADIO SETTINGS */
+function applyAudioSettings(){if(ciSynthMasterGain&&audioCtx){ciSynthMasterGain.gain.cancelScheduledValues(audioCtx.currentTime);ciSynthMasterGain.gain.setValueAtTime(masterMuted?0:1,audioCtx.currentTime)}applyMusicLevel();[studioCorruptionAudio,...kineticInterceptAudio,interceptImpact,ewoAudio,missionFailAudio,missionSuccessAudio,...clearRadio].forEach(a=>{if(a._ciBaseVol!=null){a.volume=Math.max(0,Math.min(1,a._ciBaseVol*audioLevels[a._ciBus||'sfx']*(masterMuted?0:1)))}});ciUpdateAudioControls();ciRefreshRadioSettings();[['musicSlider','musicValue','music'],['uiSlider','uiValue','ui'],['sfxSlider','sfxValue','sfx']].forEach(([sid,vid,k])=>{const sl=$('#'+sid),v=$('#'+vid);if(sl)sl.value=Math.round(audioLevels[k]*100);if(v)v.textContent=Math.round(audioLevels[k]*100)+'%'})}
 function ciUpdateAudioControls(){
  const state=masterMuted?'off':musicOnlyMuted?'sfx':'on';
  const label=masterMuted?'AUDIO OFF':musicOnlyMuted?'SFX ONLY':'AUDIO ON';
@@ -1124,14 +2938,9 @@ function ciCycleAudioMode(){
  localStorage.setItem('ci-audio-muted',masterMuted?'1':'0');
  localStorage.setItem('ci-audio-mute-explicit','1');
  localStorage.setItem('ci-audio-music-only-muted',musicOnlyMuted?'1':'0');
- if(masterMuted||musicOnlyMuted){
-  ciCancelCrossfadeSchedule();
-  ciStopCrossfadeInterval();
-  ciCrossfading=false;
-  [backgroundMusic,backgroundMusicB].forEach(a=>{a.muted=true;a.pause()});
-  ciMusicStandby.volume=0;
- }
+ if(masterMuted||musicOnlyMuted){ciMusicStopPlayback();}
  if(masterMuted){
+  ciRadioStop(true);
   [...ciOneShotAudio,...ciTransientAudio].forEach(a=>{try{a.pause();a.currentTime=0}catch(_){}});
   ciTransientAudio.clear();
  }
@@ -1272,13 +3081,13 @@ function ciRefreshOperationalISRIdentity(force=false){
 function applyVisualSettings(){const root=document.documentElement;root.style.setProperty('--ci-grid-color',visualSettings.gridColor);root.style.setProperty('--ci-grid-opacity',String(visualSettings.gridOpacity));root.style.setProperty('--ci-grid-weight',String(visualSettings.gridWeight));document.querySelectorAll('#geometricGrid .geoHex').forEach(h=>{h.style.stroke=visualSettings.gridColor;h.style.strokeOpacity=String(visualSettings.gridOpacity);h.style.strokeWidth=String(visualSettings.gridWeight)});const asset=$('#asset'),sensor=$('#sensor'),label=$('#alabel');if(asset)asset.style.color=visualSettings.isrColor;if(sensor)sensor.style.color=visualSettings.isrColor;if(label)label.style.fill=visualSettings.isrColor;ciRefreshOperationalISRIdentity(true);const go=$('#gridOpacitySlider'),gov=$('#gridOpacityValue'),gw=$('#gridWeightSlider'),gwv=$('#gridWeightValue'),gc=$('#gridColorSelect'),ic=$('#isrColorSelect'),is=$('#isrSymbolSelect');if(go)go.value=Math.round(visualSettings.gridOpacity*100);if(gov)gov.textContent=Math.round(visualSettings.gridOpacity*100)+'%';if(gw)gw.value=visualSettings.gridWeight;if(gwv)gwv.textContent=visualSettings.gridWeight.toFixed(2);if(gc)gc.value=visualSettings.gridColor;if(ic)ic.value=visualSettings.isrColor;if(is)is.value=visualSettings.isrSymbol}
 function saveVisualSetting(k,v){if(k==='gridOpacity'){visualSettings[k]=Number(v)/100;localStorage.setItem('ci-grid-opacity',String(Math.round(Number(v))))}else if(k==='gridWeight'){visualSettings[k]=Number(v);localStorage.setItem('ci-grid-weight',String(v))}else{visualSettings[k]=v;localStorage.setItem(k==='gridColor'?'ci-grid-color':k==='isrColor'?'ci-isr-color':'ci-isr-symbol',v)}applyVisualSettings()}
 function makeNoiseBuffer(){if(!audioCtx)return null;const len=Math.max(1,Math.floor(audioCtx.sampleRate*2)),b=audioCtx.createBuffer(1,len,audioCtx.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1);return b}
-function audioUnlock(){if(!audioEnabled||ciAudioBackgrounded||document.hidden)return;try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(!ciSynthMasterGain){ciSynthMasterGain=audioCtx.createGain();ciSynthMasterGain.gain.value=masterMuted?0:1;ciSynthMasterGain.connect(audioCtx.destination)}if(audioCtx.state==='suspended')audioCtx.resume().then(()=>{if(ciAudioBackgrounded||document.hidden)return audioCtx.suspend()}).catch(()=>{});audioReady=true;ciMusicUnlocked=true;if(!musicNoiseBuffer)musicNoiseBuffer=makeNoiseBuffer();musicSetMode((running&&!window.CP_MENU)?'mission':'menu');ciMusicRecover('user-gesture')}catch(e){rec('AUDIO_FAIL',String(e));audioEnabled=false}}
+function audioUnlock(){if(!audioEnabled||ciAudioBackgrounded||document.hidden)return;try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(!ciSynthMasterGain){ciSynthMasterGain=audioCtx.createGain();ciSynthMasterGain.gain.value=masterMuted?0:1;ciSynthMasterGain.connect(audioCtx.destination)}if(audioCtx.state==='suspended')audioCtx.resume().then(()=>{if(ciAudioBackgrounded||document.hidden)return audioCtx.suspend()}).catch(()=>{});audioReady=true;ciMusicUnlocked=true;if(!musicNoiseBuffer)musicNoiseBuffer=makeNoiseBuffer();if(musicMode==='off')musicMode='menu';ciMusicRetryAfter=0;ciMusicRecover('user-gesture')}catch(e){rec('AUDIO_FAIL',String(e));audioEnabled=false}}
 function routeGain(vol,t,dur,dest=null,attack=.003){const g=audioCtx.createGain();vol*=synthGain;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,vol),t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+dur);g.connect(dest||ciSynthMasterGain||audioCtx.destination);return g}
 function tone(freq=220,dur=.06,vol=.018,type='sine',delay=0,endFreq=null,dest=null){if(masterMuted||ciAudioBackgrounded||document.hidden||!audioEnabled||!audioReady||!audioCtx)return;const t=audioCtx.currentTime+delay,o=audioCtx.createOscillator(),g=routeGain(vol,t,dur,dest);o.type=type;o.frequency.setValueAtTime(freq,t);if(endFreq)o.frequency.exponentialRampToValueAtTime(Math.max(20,endFreq),t+dur);o.connect(g);o.start(t);o.stop(t+dur+.03)}
 function noiseBurst(dur=.045,vol=.009,cutoff=1100,delay=0,filterType='bandpass',q=1.2,dest=null){if(masterMuted||ciAudioBackgrounded||document.hidden||!audioReady||!audioCtx||!musicNoiseBuffer)return;const t=audioCtx.currentTime+delay,n=audioCtx.createBufferSource(),f=audioCtx.createBiquadFilter(),g=routeGain(vol,t,dur,dest);n.buffer=musicNoiseBuffer;f.type=filterType;f.frequency.value=cutoff;f.Q.value=q;n.connect(f);f.connect(g);n.start(t);n.stop(t+dur+.02)}
 function uiTick(){noiseBurst(.018,.022,2350,0,'highpass',.7);noiseBurst(.010,.010,4200,.004,'bandpass',2.2)}
 function uiClack(){noiseBurst(.038,.034,1450,0,'bandpass',1.4);noiseBurst(.025,.020,420,0,'lowpass',.8);tone(72,.038,.012,'triangle',.004,55)}
-const studioKeySamples=[1,2,3,4,5,6,7,8,9].map(n=>new Audio(`assets/audio/studio-key-${n}.ogg`)),studioEnterSample=new Audio('assets/audio/studio-enter.ogg');[...studioKeySamples,studioEnterSample].forEach(a=>{a.preload='auto';a.playsInline=true});const ciOneShotAudio=[missionFailAudio,missionSuccessAudio,studioCorruptionAudio,...kineticInterceptAudio,interceptImpact,ewoAudio,...clearRadio,...studioKeySamples,studioEnterSample],ciTransientAudio=new Set();function ciPauseAudioForBackground(reason='background'){ciCommendationSuspendArcadeClock();if(ciAudioBackgrounded)return;ciAudioBackgrounded=true;ciAudioContextWasRunning=!!audioCtx&&audioCtx.state==='running';ciCancelCrossfadeSchedule();ciStopCrossfadeInterval();ciCrossfading=false;ciMusicPlayPending=false;[backgroundMusic,backgroundMusicB,...ciOneShotAudio,...ciTransientAudio].forEach(a=>{try{a.pause()}catch(_){}});ciMusicActive.volume=ciMusicTargetVolume();ciMusicStandby.volume=0;ciTransientAudio.clear();if(ciAudioContextWasRunning&&audioCtx)audioCtx.suspend().catch(()=>{});rec('AUDIO_BACKGROUND_PAUSE',reason)}function ciResumeAudioFromBackground(reason='foreground'){ciCommendationResetArcadeClock();if(document.hidden||!ciAudioBackgrounded)return;ciAudioBackgrounded=false;if(ciAudioContextWasRunning&&audioCtx?.state==='suspended')audioCtx.resume().then(()=>{if(ciAudioBackgrounded||document.hidden)return audioCtx.suspend()}).catch(()=>{});ciAudioContextWasRunning=false;ciMusicLifecycleRecover(reason)}document.addEventListener('visibilitychange',()=>{if(document.hidden)ciPauseAudioForBackground('visibility');else ciResumeAudioFromBackground('visibility')});window.addEventListener('pagehide',()=>ciPauseAudioForBackground('pagehide'));window.addEventListener('pageshow',()=>ciResumeAudioFromBackground('pageshow'));window.addEventListener('focus',()=>{if(!document.hidden)ciResumeAudioFromBackground('focus')});setInterval(()=>{if(!document.hidden&&!ciAudioBackgrounded&&ciMusicShouldPlay()&&!ciCrossfading&&ciMusicActive.paused)ciMusicRecover('watchdog')},1800);function studioTypeClack(index=0,kind='key'){if(masterMuted||ciAudioBackgrounded||document.hidden)return;const src=kind==='enter'?studioEnterSample:studioKeySamples[Math.abs(index-1)%studioKeySamples.length];try{const a=src.cloneNode();a.volume=Math.max(0,Math.min(1,(kind==='enter'?.34:.28)*audioLevels.ui));a.playbackRate=1;ciTransientAudio.add(a);a.addEventListener('ended',()=>ciTransientAudio.delete(a),{once:true});const p=a.play();if(p&&p.then)p.then(()=>{if(masterMuted||ciAudioBackgrounded||document.hidden)a.pause()}).catch(()=>{})}catch(e){rec('STUDIO_KEY_FAIL',String(e))}}
+const studioKeySamples=[1,2,3,4,5,6,7,8,9].map(n=>new Audio(`assets/audio/studio-key-${n}.ogg`)),studioEnterSample=new Audio('assets/audio/studio-enter.ogg');[...studioKeySamples,studioEnterSample].forEach(a=>{a.preload='auto';a.playsInline=true});const ciOneShotAudio=[missionFailAudio,missionSuccessAudio,studioCorruptionAudio,...kineticInterceptAudio,interceptImpact,ewoAudio,...clearRadio,...studioKeySamples,studioEnterSample],ciTransientAudio=new Set();function ciPauseAudioForBackground(reason='background'){ciCommendationSuspendArcadeClock();if(ciAudioBackgrounded)return;ciAudioBackgrounded=true;ciRadioStop(true);ciAudioContextWasRunning=!!audioCtx&&audioCtx.state==='running';ciMusicStopPlayback();[backgroundMusic,backgroundMusicB,...ciOneShotAudio,...ciTransientAudio].forEach(a=>{try{a.pause()}catch(_){}});ciMusicActive.volume=ciMusicTargetVolume();ciMusicStandby.volume=0;ciTransientAudio.clear();if(ciAudioContextWasRunning&&audioCtx)audioCtx.suspend().catch(()=>{});rec('AUDIO_BACKGROUND_PAUSE',reason)}function ciResumeAudioFromBackground(reason='foreground'){ciCommendationResetArcadeClock();if(document.hidden||!ciAudioBackgrounded)return;ciAudioBackgrounded=false;if(ciAudioContextWasRunning&&audioCtx?.state==='suspended')audioCtx.resume().then(()=>{if(ciAudioBackgrounded||document.hidden)return audioCtx.suspend()}).catch(()=>{});ciAudioContextWasRunning=false;ciMusicLifecycleRecover(reason)}document.addEventListener('visibilitychange',()=>{if(document.hidden)ciPauseAudioForBackground('visibility');else ciResumeAudioFromBackground('visibility')});window.addEventListener('pagehide',()=>ciPauseAudioForBackground('pagehide'));window.addEventListener('pageshow',()=>ciResumeAudioFromBackground('pageshow'));window.addEventListener('focus',()=>{if(!document.hidden)ciResumeAudioFromBackground('focus')});setInterval(()=>{if(!document.hidden&&!ciAudioBackgrounded&&ciMusicShouldPlay())ciMusicRecover('watchdog')},1800);function studioTypeClack(index=0,kind='key'){if(masterMuted||ciAudioBackgrounded||document.hidden)return;const src=kind==='enter'?studioEnterSample:studioKeySamples[Math.abs(index-1)%studioKeySamples.length];try{const a=src.cloneNode();a.volume=Math.max(0,Math.min(1,(kind==='enter'?.34:.28)*audioLevels.ui));a.playbackRate=1;ciTransientAudio.add(a);a.addEventListener('ended',()=>ciTransientAudio.delete(a),{once:true});const p=a.play();if(p&&p.then)p.then(()=>{if(masterMuted||ciAudioBackgrounded||document.hidden)a.pause()}).catch(()=>{})}catch(e){rec('STUDIO_KEY_FAIL',String(e))}}
 function studioKeyGlitch(lockup,index=0,strong=false){if(!lockup)return;const copy=lockup.querySelector('.studio-type-copy'),band=lockup.querySelector('.studio-glitch-band');if(!copy)return;const dir=index%2?-1:1;copy.style.transition='none';copy.style.opacity=strong?'.38':'.62';copy.style.transform=`translateX(${dir*(strong?8:3)}px) skewX(${dir*(strong?-2:-.7)}deg)`;copy.style.filter=strong?'contrast(1.8) brightness(1.35)':'contrast(1.35)';copy.style.textShadow=`${-dir*(strong?7:3)}px 0 rgba(74,91,58,.9),${dir*(strong?4:2)}px 0 rgba(242,241,237,.28)`;if(band){band.style.opacity=strong?'.9':'.5';band.style.top=`${28+(index*13)%48}%`;band.style.transform=`translateX(${dir*(strong?12:5)}px)`}setTimeout(()=>{copy.style.opacity='1';copy.style.transform='translateX(0) skewX(0)';copy.style.filter='none';copy.style.textShadow='none';if(band){band.style.opacity='0';band.style.transform='translateX(0)'}},strong?145:72)}
 function studioPreTypeGlitch(el,lockup){
  if(!el||!lockup)return;
@@ -1337,13 +3146,23 @@ function sound(kind){if(!audioReady||masterMuted)return;const uiKinds=kind==='ho
  }}
 function musicSetMode(mode){
  musicMode=mode;
- if(mode==='off'){ciCancelCrossfadeSchedule();if(ciCrossfadeInterval){clearInterval(ciCrossfadeInterval);ciCrossfadeInterval=null}ciCrossfading=false;[backgroundMusic,backgroundMusicB].forEach(a=>a.pause());return}
- ensureMusicGain();applyMusicLevel();ciMusicRecover('mode-'+mode);
+ if(!ciMusicShouldPlay()){
+  ciMusicStopPlayback();
+  return;
+ }
+ ensureMusicGain();
+ applyMusicLevel();
+ ciMusicRecover('mode-'+mode);
 }
-function ciPrimeBootAudio(){musicMode='menu';applyMusicLevel();if(ciAudioBackgrounded||document.hidden||!ciMusicShouldPlay())return;try{ciMusicActive.load();const p=ciMusicActive.play();if(p&&p.then){ciMusicPlayPending=true;p.then(()=>{ciMusicPlayPending=false;ciMusicUnlocked=true;if(ciAudioBackgrounded||document.hidden||!ciMusicShouldPlay()){ciMusicActive.pause();return}ciScheduleCrossfade();rec('MUSIC_BOOT','playing during loader')}).catch(e=>{ciMusicPlayPending=false;rec('MUSIC_BOOT_BLOCKED',String(e))})}}catch(e){rec('MUSIC_BOOT_FAIL',String(e))}}
+
+function ciPrimeBootAudio(){
+ musicMode='menu';
+ applyMusicLevel();
+ ciMusicRecover('boot',true);
+}
 function installMenuButtonAudio(){document.querySelectorAll('button').forEach(btn=>{if(btn.dataset.audioUi)return;btn.dataset.audioUi='1';btn.addEventListener('mouseenter',()=>{if(btn.disabled||!audioReady)return;const n=performance.now();if(n-lastHoverTone<45)return;lastHoverTone=n;sound('hover')});btn.addEventListener('pointerdown',()=>{audioUnlock();if(!btn.disabled){setTimeout(()=>sound('click'),0)}},{capture:true})})}
 installMenuButtonAudio();
-document.addEventListener('pointerdown',audioUnlock,{capture:true});document.addEventListener('touchstart',audioUnlock,{capture:true,passive:true});document.addEventListener('keydown',audioUnlock,{capture:true});function point(e){let p=$('#map').createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform($('#map').getScreenCTM().inverse())}function valid(p){return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)}function stopCollect(){if(ct)clearTimeout(ct);if(ci)clearInterval(ci);ct=ci=null;if(col)col.collecting=false;col=null;pct=0}function acquire(){if(verdantTrafficSel){verdantTrafficSel=null;updateSpotReport(null,false)}if(mirageSiteSel||mirageTrafficSel){mirageSiteSel=null;mirageTrafficSel=null;updateSpotReport(null,false)}C.isr++;tutorialAdvance('acquire');rec('ISR_CLICK',`mode=${A.mode} pos=${A.x.toFixed(1)},${A.y.toFixed(1)}`);stopCollect();sel=null;A.controlSelected=true;stallLogged=false;log('ISR CONTROL // ACQUIRED');sound('acquire');ui(true)}function cpHeadingDelta(from,to){return((to-from+540)%360)-180}function order(p){C.orders++;tutorialAdvance('order');rec('ORDER',valid(p)?`to=${p.x.toFixed(1)},${p.y.toFixed(1)}`:'INVALID');if(!valid(p)){A.controlSelected=false;return}A.dest=campaignMission==='RETRO'?{x:Math.max(125,Math.min(775,p.x)),y:Math.max(125,Math.min(525,p.y))}:{x:Math.max(55,Math.min(845,p.x)),y:Math.max(45,Math.min(605,p.y))};A.controlSelected=false;const wasLoiter=A.mode==='LOITER'&&valid(A.loiterCenter);if(wasLoiter){const targetHeading=H(A.dest.x-A.x,A.dest.y-A.y),exitDelta=cpHeadingDelta(A.heading,targetHeading);A.mode='LOITER_EXIT';A.exitStarted=performance.now();A.exitUntil=A.exitStarted+4000;A.exitTurnCommitted=Math.abs(exitDelta)>=120;A.exitTurnDir=A.exitTurnCommitted?(Math.abs(exitDelta)>=179?(A.loiterDir||1):(exitDelta>=0?1:-1)):0;rec('LOITER_EXIT',`heading=${A.heading.toFixed(1)} target=${targetHeading.toFixed(1)} delta=${exitDelta.toFixed(1)}${A.exitTurnCommitted?' committed='+(A.exitTurnDir>0?'RIGHT':'LEFT'):''}`)}else{A.loiterCenter=null;A.heading=H(A.dest.x-A.x,A.dest.y-A.y);A.mode='ENROUTE'}A.lastMove=performance.now();stallLogged=false;log('ISR ORDER // DESTINATION SET');sound('order')}function makeBlue(id,x,y){let b={id,x,y,exposure:0,degraded:false},g=document.createElementNS(NS,'g');{const k=activeOA==='VERDANT'?cpVerdantSymbolAspect():1;g.setAttribute('transform',`translate(${x} ${y}) scale(${k} 1)`);}g.innerHTML=`<circle r="24" fill="#0d1418" stroke="#4da3ff" stroke-width="2"/><path d="M-10 -10H10V10H-10ZM-5 -5H5V5H-5Z" fill="none" stroke="#4da3ff" stroke-width="2"/><text x="31" y="4" font-size="11" fill="#4da3ff">${id}</text><g class="blue-health" transform="translate(-25 31)"><rect class="blue-health-bg" x="0" y="0" width="50" height="5" rx="1"/><rect class="blue-health-fill" x="0" y="0" width="50" height="5" rx="1"/><text class="blue-health-text" x="25" y="15" text-anchor="middle">100%</text></g>`;$('#blueSites').append(g);b.el=g;b.circle=g.querySelector('circle');b.icon=g.querySelector('path');b.label=g.querySelector(':scope > text');b.healthFill=g.querySelector('.blue-health-fill');b.healthText=g.querySelector('.blue-health-text');g.style.pointerEvents='all';g.addEventListener('pointerdown',e=>{if(!supplyRepairMode||!b.degraded)return;e.preventDefault();e.stopPropagation();reconstituteSite(b)});B.push(b)}function initBlue(){$('#blueSites').textContent='';B=[];
+document.addEventListener('pointerdown',audioUnlock,{capture:true});document.addEventListener('touchstart',audioUnlock,{capture:true,passive:true});document.addEventListener('keydown',audioUnlock,{capture:true});function point(e){let p=$('#map').createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform($('#map').getScreenCTM().inverse())}function valid(p){return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)}function stopCollect(){if(ct)clearTimeout(ct);if(ci)clearInterval(ci);ct=ci=null;if(col)col.collecting=false;col=null;pct=0}function acquire(){if(verdantTrafficSel){verdantTrafficSel=null;updateSpotReport(null,false)}if(mirageSiteSel||mirageTrafficSel){mirageSiteSel=null;mirageTrafficSel=null;updateSpotReport(null,false)}C.isr++;tutorialAdvance('acquire');rec('ISR_CLICK',`mode=${A.mode} pos=${A.x.toFixed(1)},${A.y.toFixed(1)}`);stopCollect();sel=null;A.controlSelected=true;stallLogged=false;log('ISR CONTROL // ACQUIRED');sound('acquire');ui(true)}function cpHeadingDelta(from,to){return((to-from+540)%360)-180}function order(p){C.orders++;tutorialAdvance('order');rec('ORDER',valid(p)?`to=${p.x.toFixed(1)},${p.y.toFixed(1)}`:'INVALID');if(!valid(p)){A.controlSelected=false;return}A.dest=campaignMission==='RETRO'?{x:Math.max(125,Math.min(775,p.x)),y:Math.max(125,Math.min(525,p.y))}:{x:Math.max(55,Math.min(845,p.x)),y:Math.max(45,Math.min(605,p.y))};A.controlSelected=false;const wasLoiter=A.mode==='LOITER'&&valid(A.loiterCenter);if(wasLoiter){const targetHeading=H(A.dest.x-A.x,A.dest.y-A.y),exitDelta=cpHeadingDelta(A.heading,targetHeading);A.mode='LOITER_EXIT';A.exitStarted=performance.now();A.exitUntil=A.exitStarted+4000;A.exitTurnCommitted=Math.abs(exitDelta)>=120;A.exitTurnDir=A.exitTurnCommitted?(Math.abs(exitDelta)>=179?(A.loiterDir||1):(exitDelta>=0?1:-1)):0;rec('LOITER_EXIT',`heading=${A.heading.toFixed(1)} target=${targetHeading.toFixed(1)} delta=${exitDelta.toFixed(1)}${A.exitTurnCommitted?' committed='+(A.exitTurnDir>0?'RIGHT':'LEFT'):''}`)}else{A.loiterCenter=null;A.heading=H(A.dest.x-A.x,A.dest.y-A.y);A.mode='ENROUTE'}A.lastMove=performance.now();stallLogged=false;log('ISR ORDER // DESTINATION SET');sound('order');ciRadioEvent('movement')}function makeBlue(id,x,y){let b={id,x,y,exposure:0,degraded:false},g=document.createElementNS(NS,'g');{const k=activeOA==='VERDANT'?cpVerdantSymbolAspect():1;g.setAttribute('transform',`translate(${x} ${y}) scale(${k} 1)`);}g.innerHTML=`<circle r="24" fill="#0d1418" stroke="#4da3ff" stroke-width="2"/><path d="M-10 -10H10V10H-10ZM-5 -5H5V5H-5Z" fill="none" stroke="#4da3ff" stroke-width="2"/><text x="31" y="4" font-size="11" fill="#4da3ff">${id}</text><g class="blue-health" transform="translate(-25 31)"><rect class="blue-health-bg" x="0" y="0" width="50" height="5" rx="1"/><rect class="blue-health-fill" x="0" y="0" width="50" height="5" rx="1"/><text class="blue-health-text" x="25" y="15" text-anchor="middle">100%</text></g>`;$('#blueSites').append(g);b.el=g;b.circle=g.querySelector('circle');b.icon=g.querySelector('path');b.label=g.querySelector(':scope > text');b.healthFill=g.querySelector('.blue-health-fill');b.healthText=g.querySelector('.blue-health-text');g.style.pointerEvents='all';g.addEventListener('pointerdown',e=>{if(!supplyRepairMode||!b.degraded)return;e.preventDefault();e.stopPropagation();reconstituteSite(b)});B.push(b)}function initBlue(){$('#blueSites').textContent='';B=[];
 const sites=campaignMission==='RETRO'?[{id:'BLU-BASE',x:705,y:485},{id:'BLU-C2',x:600,y:170},{id:'BLU-LOG',x:300,y:310}]:((activeOA==='VERDANT'&&/^03-/.test(campaignMission||''))||(activeOA==='MIRAGE'&&/^04-/.test(campaignMission||'')))?[]:activeOA==='VANTAGE'&&window.CP_VANTAGE_MAP?window.CP_VANTAGE_MAP.blufor:[{id:'BLU-FOB',x:705,y:485},{id:'BLU-C2',x:600,y:170},{id:'BLU-LOG',x:300,y:310},{id:'BLU-AIR',x:775,y:285},{id:'BLU-AOB',x:425,y:205}];
 sites.forEach(s=>makeBlue(s.id,s.x,s.y));B.forEach(b=>{b.exposure=0;b.degraded=false;cpRenderBlueSite(b)})}
 function cpNotice(title,detail,kind='intel'){
@@ -1389,7 +3208,7 @@ function passivePlace(p){
  const n={id:passiveNextId++,x:Math.max(55,Math.min(845,p.x)),y:Math.max(55,Math.min(590,p.y))};passiveCredits-=cost;passiveNodes.push(n);passiveDeployMode=false;
  const rg=document.createElementNS(NS,'g');rg.setAttribute('transform','translate('+n.x+' '+n.y+') scale('+(activeOA==='VERDANT'?cpVerdantSymbolAspect():1)+' 1)');rg.setAttribute('class','passive-range-layer');rg.innerHTML=`<circle class="passive-range" r="${PASSIVE_RADIUS}"/>`;$('#passiveRanges').append(rg);n.rangeEl=rg;
  const g=document.createElementNS(NS,'g');g.setAttribute('transform','translate('+n.x+' '+n.y+') scale('+(activeOA==='VERDANT'?cpVerdantSymbolAspect():1)+' 1)');g.setAttribute('class','passive-node');g.innerHTML=`<circle class="passive-core" r="13"/><path class="passive-mark" d="M-7 0H7M0-7V7M-5-5L5 5M5-5L-5 5"/><text x="18" y="4">PSR-${String(n.id).padStart(2,'0')}</text>`;
- $('#passiveSensors').append(g);n.el=g;rebuildNAIs();tutorialAdvance('passive');log('PASSIVE ISR // PSR-'+String(n.id).padStart(2,'0')+' DEPLOYED');cpNotice('PASSIVE ISR DEPLOYED','COLLECTION FOOTPRINT ACTIVE','intel');sound('order');ui(true);return true
+ $('#passiveSensors').append(g);n.el=g;rebuildNAIs();tutorialAdvance('passive');log('PASSIVE ISR // PSR-'+String(n.id).padStart(2,'0')+' DEPLOYED');cpNotice('PASSIVE ISR DEPLOYED','COLLECTION FOOTPRINT ACTIVE','intel');sound('order');ciRadioEvent(ciRadioCollectionNetworkComplete(passiveNodes,passiveNAIs,PASSIVE_MAX)?'isrCollectionNetwork':'isrCollectionPoint');ui(true);return true
 }
 function ewoSweep(){
  if(!passiveEnabled()||!running)return;
@@ -1596,13 +3415,13 @@ function ensureRing(t){
         t.ring=null;
     }
 }
-function cpTouchRadius(map=$('#map'),targetPx=22){const ctm=map?.getScreenCTM(),scale=ctm?Math.hypot(ctm.a,ctm.b):1;return Math.max(1,targetPx/(scale||1))}function draw(t){if(t.done){t.el.setAttribute('visibility','hidden');renderLKP(t);ensureRing(t);return}let inside=cpMapRadialDistance(A,t)<=cpEffectiveISRRadius(),knownLost=!!(t.intel&&t.intel.observations>0&&!t.intel.wasObserved&&!passiveCovered(t)),undiscovered=!!(t.maritime&&!t.discovered);t.el.setAttribute('visibility',knownLost||undiscovered?'hidden':'visible');renderLKP(t);{const k=activeOA==='VERDANT'?cpVerdantSymbolAspect():1;t.el.setAttribute('transform',`translate(${t.x} ${t.y}) scale(${k} 1)`);}let c=color(t);const campaignTraffic=activeOA==='TEMPEST'&&/^05-0[1-5]$/.test(campaignMission||'');t.c.setAttribute('r',sel===t?(campaignTraffic?'25':'22'):(campaignTraffic?'20':'17'));if(campaignTraffic&&t.hit)t.hit.setAttribute('r',String(cpTouchRadius()));t.c.setAttribute('stroke',c);const symbolPath=t.type==='CYBER'?'M0 -11L9 -5L9 5L0 11L-9 5L-9 -5ZM-5 0H5M0 -6V6':(t.stationary?'M-9 -9H9V9H-9Z':'M0 -8L8 0L0 8L-8 0Z');if(t.d.getAttribute('d')!==symbolPath)t.d.setAttribute('d',symbolPath);t.d.setAttribute('transform',campaignTraffic?'scale(1.25)':'');t.d.setAttribute('stroke',c);t.tx.setAttribute('fill',c);t.v.setAttribute('stroke',c);t.v.setAttribute('x2',t.vx*13);t.v.setAttribute('y2',t.vy*13);t.tx.textContent=designation(t)+' // '+(t.type==='UNKNOWN'&&t.naiSince?'NAI COLLECTING '+t.naiPct+'%':t.collecting?'COLLECTING '+pct+'%':t.type==='UNKNOWN'?(t.priorityNAISince?'PRIORITY NAI // AUTO COLLECTION '+t.priorityNAIPct+'%':naiForTrack(t)?'NAI // AUTO COLLECTION':passiveCovered(t)?(inside?'PASSIVE CUE // IN RANGE':'PASSIVE CUE'):(inside?'IN RANGE':'UNKNOWN')):t.type);ensureRing(t)}function pulse(k){let c=k==='CYBER'?'#c65cff':k==='HOSTILE'?'#ff5b55':k==='IRREGULAR'?'#d8a83e':k==='NEUTRAL'?'#55d66b':'#4da3ff';$('#sr').setAttribute('stroke',c);$('#sf').setAttribute('fill',c);$('#sr').setAttribute('stroke-width','5');$('#sf').setAttribute('fill-opacity','.13');setTimeout(()=>{$('#sr').setAttribute('stroke','currentColor');$('#sf').setAttribute('fill','currentColor');$('#sr').setAttribute('stroke-width','2.4');$('#sf').setAttribute('fill-opacity','.025')},850)}function naiClassify(t){if(!t||t.done||t.type!=='UNKNOWN'||(t.maritime&&!t.discovered))return;t.naiSince=0;t.naiPct=100;t.naiDerived=true;t.type=t.truth;cpTempestRecordEvidence(t,'NAI COLLECTION');cpPolarisRecordEvidence(t,'NAI COLLECTION');score+=25;if(campaignMission==='01-01'||campaignMission==='01-02')campaignIds++;if(campaignMission==='01-02'&&t.stationary)campaignStationaryAssessed++;if(campaignMission==='01-03'&&t.proxSite&&!t.proxAssessed){t.proxAssessed=true;campaignProximityAssessed++;}pulse(t.type);ensureRing(t);log('NAI CLASSIFIED // '+designation(t)+' // '+t.type);cpNotice('NAI AUTO COLLECTION',designation(t)+' // '+t.type,'intel');sound('classify');if(campaignMission==='01-02')cpCheck0102();if(campaignMission==='01-03')cpCheck0103();ui(true)}
+function cpTouchRadius(map=$('#map'),targetPx=22){const ctm=map?.getScreenCTM(),scale=ctm?Math.hypot(ctm.a,ctm.b):1;return Math.max(1,targetPx/(scale||1))}function draw(t){if(t.done){t.el.setAttribute('visibility','hidden');renderLKP(t);ensureRing(t);return}let inside=cpMapRadialDistance(A,t)<=cpEffectiveISRRadius(),knownLost=!!(t.intel&&t.intel.observations>0&&!t.intel.wasObserved&&!passiveCovered(t)),undiscovered=!!(t.maritime&&!t.discovered);t.el.setAttribute('visibility',knownLost||undiscovered?'hidden':'visible');renderLKP(t);{const k=activeOA==='VERDANT'?cpVerdantSymbolAspect():1;t.el.setAttribute('transform',`translate(${t.x} ${t.y}) scale(${k} 1)`);}let c=color(t);const campaignTraffic=activeOA==='TEMPEST'&&/^05-0[1-5]$/.test(campaignMission||'');t.c.setAttribute('r',sel===t?(campaignTraffic?'25':'22'):(campaignTraffic?'20':'17'));if(campaignTraffic&&t.hit)t.hit.setAttribute('r',String(cpTouchRadius()));t.c.setAttribute('stroke',c);const symbolPath=t.type==='CYBER'?'M0 -11L9 -5L9 5L0 11L-9 5L-9 -5ZM-5 0H5M0 -6V6':(t.stationary?'M-9 -9H9V9H-9Z':'M0 -8L8 0L0 8L-8 0Z');if(t.d.getAttribute('d')!==symbolPath)t.d.setAttribute('d',symbolPath);t.d.setAttribute('transform',campaignTraffic?'scale(1.25)':'');t.d.setAttribute('stroke',c);t.tx.setAttribute('fill',c);t.v.setAttribute('stroke',c);t.v.setAttribute('x2',t.vx*13);t.v.setAttribute('y2',t.vy*13);t.tx.textContent=designation(t)+' // '+(t.type==='UNKNOWN'&&t.naiSince?'NAI COLLECTING '+t.naiPct+'%':t.collecting?'COLLECTING '+pct+'%':t.type==='UNKNOWN'?(t.priorityNAISince?'PRIORITY NAI // AUTO COLLECTION '+t.priorityNAIPct+'%':naiForTrack(t)?'NAI // AUTO COLLECTION':passiveCovered(t)?(inside?'PASSIVE CUE // IN RANGE':'PASSIVE CUE'):(inside?'IN RANGE':'UNKNOWN')):t.type);ensureRing(t)}function pulse(k){let c=k==='CYBER'?'#c65cff':k==='HOSTILE'?'#ff5b55':k==='IRREGULAR'?'#d8a83e':k==='NEUTRAL'?'#55d66b':'#4da3ff';$('#sr').setAttribute('stroke',c);$('#sf').setAttribute('fill',c);$('#sr').setAttribute('stroke-width','5');$('#sf').setAttribute('fill-opacity','.13');setTimeout(()=>{$('#sr').setAttribute('stroke','currentColor');$('#sf').setAttribute('fill','currentColor');$('#sr').setAttribute('stroke-width','2.4');$('#sf').setAttribute('fill-opacity','.025')},850)}function naiClassify(t){if(!t||t.done||t.type!=='UNKNOWN'||(t.maritime&&!t.discovered))return;t.naiSince=0;t.naiPct=100;t.naiDerived=true;t.type=t.truth;cpTempestRecordEvidence(t,'NAI COLLECTION');cpPolarisRecordEvidence(t,'NAI COLLECTION');score+=25;if(campaignMission==='01-01'||campaignMission==='01-02')campaignIds++;if(campaignMission==='01-02'&&t.stationary)campaignStationaryAssessed++;if(campaignMission==='01-03'&&t.proxSite&&!t.proxAssessed){t.proxAssessed=true;campaignProximityAssessed++;}pulse(t.type);ensureRing(t);log('NAI CLASSIFIED // '+designation(t)+' // '+t.type);cpNotice('NAI AUTO COLLECTION',designation(t)+' // '+t.type,'intel');sound('classify');ciRadioEvent('isrClassification');if(campaignMission==='01-02')cpCheck0102();if(campaignMission==='01-03')cpCheck0103();ui(true)}
 function naiTick(now){if(!passiveEnabled()||!passiveNAIs.length)return;T.forEach(t=>{if(t.done||t.type!=='UNKNOWN'||t.collecting){t.naiSince=0;t.naiPct=0;return}const z=naiForTrack(t);if(!z){t.naiSince=0;t.naiPct=0;return}if(!t.naiSince){t.naiSince=now;t.naiPct=0;log('NAI-'+String(z.id).padStart(2,'0')+' // AUTO COLLECTION // '+t.id)}t.naiPct=Math.min(99,Math.floor((now-t.naiSince)*100/NAI_COLLECT_MS));if(now-t.naiSince>=NAI_COLLECT_MS)naiClassify(t)})}
 const PRIORITY_NAI_COLLECT_MS=NAI_COLLECT_MS;
 function cpCommittedPriorityNAIPoints(){const saved=readGlobalNAIs()[activeOA];return saved?.committed&&Array.isArray(saved.points)&&saved.points.length>=3?saved.points.map(p=>({x:p.x*900,y:p.y*650})):[];}
 function cpPointInPoly(x,y,pts){let inside=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j],cross=((a.y>y)!==(b.y>y))&&(x<(b.x-a.x)*(y-a.y)/((b.y-a.y)||1e-9)+a.x);if(cross)inside=!inside;}return inside;}
 function cpPriorityNAICovered(t){const pts=cpCommittedPriorityNAIPoints();return pts.length>=3&&cpPointInPoly(t.x,t.y,pts);}
-function cpPriorityNAIClassify(t){if(!t||t.done||t.type!=='UNKNOWN'||(t.maritime&&!t.discovered))return;t.priorityNAISince=0;t.priorityNAIPct=100;t.priorityNAICued=false;t.priorityNAIObserved=true;t.naiDerived=true;t.type=t.truth;cpTempestRecordEvidence(t,'NAI COLLECTION');score+=25;if(campaignMission==='01-01'||campaignMission==='01-02')campaignIds++;if(campaignMission==='01-02'&&t.stationary)campaignStationaryAssessed++;if(campaignMission==='01-03'&&t.proxSite&&!t.proxAssessed){t.proxAssessed=true;campaignProximityAssessed++;}pulse(t.type);ensureRing(t);log('PRIORITY NAI CLASSIFIED // '+designation(t)+' // '+t.type);cpNotice('PRIORITY NAI AUTO COLLECTION',designation(t)+' // '+t.type,'intel');sound('classify');if(campaignMission==='01-02')cpCheck0102();if(campaignMission==='01-03')cpCheck0103();ui(true);}
+function cpPriorityNAIClassify(t){if(!t||t.done||t.type!=='UNKNOWN'||(t.maritime&&!t.discovered))return;t.priorityNAISince=0;t.priorityNAIPct=100;t.priorityNAICued=false;t.priorityNAIObserved=true;t.naiDerived=true;t.type=t.truth;cpTempestRecordEvidence(t,'NAI COLLECTION');score+=25;if(campaignMission==='01-01'||campaignMission==='01-02')campaignIds++;if(campaignMission==='01-02'&&t.stationary)campaignStationaryAssessed++;if(campaignMission==='01-03'&&t.proxSite&&!t.proxAssessed){t.proxAssessed=true;campaignProximityAssessed++;}pulse(t.type);ensureRing(t);log('PRIORITY NAI CLASSIFIED // '+designation(t)+' // '+t.type);cpNotice('PRIORITY NAI AUTO COLLECTION',designation(t)+' // '+t.type,'intel');sound('classify');ciRadioEvent('isrClassification');if(campaignMission==='01-02')cpCheck0102();if(campaignMission==='01-03')cpCheck0103();ui(true);}
 function cpPriorityNAITick(now){const pts=cpCommittedPriorityNAIPoints();T.forEach(t=>{if(t.done||t.type!=='UNKNOWN'||t.collecting||pts.length<3||!cpPointInPoly(t.x,t.y,pts)){t.priorityNAISince=0;t.priorityNAIPct=0;return;}if(!t.priorityNAISince){t.priorityNAISince=now;t.priorityNAIPct=0;log('PRIORITY NAI // AUTO COLLECTION // '+t.id);}t.priorityNAIPct=Math.min(99,Math.floor((now-t.priorityNAISince)*100/PRIORITY_NAI_COLLECT_MS));if(now-t.priorityNAISince>=PRIORITY_NAI_COLLECT_MS)cpPriorityNAIClassify(t);});}
 function cpCyberActive(){return campaignMission==='ARCADE'&&cyberDegradedUntil>performance.now()}
 function cpCyberPulse(t){const layer=$('#decisionFeedback');if(!layer||!t)return;const p=document.createElementNS(NS,'circle');p.setAttribute('class','cyber-compromise-pulse');p.setAttribute('cx',t.x);p.setAttribute('cy',t.y);p.setAttribute('r','18');layer.appendChild(p);setTimeout(()=>p.remove(),1100)}
@@ -1611,32 +3430,32 @@ function cpCyberTrigger(t){
  normalizeISRCapability();
  if(isrCapability==='WRAITH'){
     cpNotice('CYBER/EW ATTACK DEFEATED','SYSTEM INTEGRITY MAINTAINED // NO DEGRADATION','friendly');
-    log('ISR-69 // TarTak Wraith // CYBER/EW ATTACK DEFEATED');
+    log('ISR-69 // TarTak Wraith // CYBER/EW ATTACK DEFEATED');ciRadioEWEvent('immunity');
     return;
  }
  if(cpCyberActive()){cpNotice('CYBER/EW SIGNATURE','THREAT NODE EXPOSED // SYSTEM DEGRADATION ALREADY ACTIVE','intel');return;}
- sound('cyberAttack');
- cyberDegradedUntil=performance.now()+10000;cyberRecoverNotice=true;cyberNextGlitch=0;document.body.classList.add('cyber-compromised');cpCyberPulse(t);cpCyberGlitchBurst(true);setTimeout(()=>cpCyberActive()&&cpCyberGlitchBurst(true),110);setTimeout(()=>cpCyberActive()&&cpCyberGlitchBurst(true),260);banner('CYBER/EW COMPROMISE',1400);cpNotice('COLLECTION SYSTEM COMPROMISED','ISR SYSTEMS // DEGRADED // 10 SEC','hostile');if(isrCapability==='HARDENED'){
+ sound('cyberAttack');ciRadioEWEvent('attack');
+ cyberDegradedUntil=performance.now()+10000;cyberRecoverNotice=true;cyberNextGlitch=0;document.body.classList.add('cyber-compromised');cpCyberPulse(t);cpCyberGlitchBurst(true);setTimeout(()=>cpCyberActive()&&cpCyberGlitchBurst(true),110);setTimeout(()=>cpCyberActive()&&cpCyberGlitchBurst(true),260);banner('CYBER/EW COMPROMISE',1400);cpNotice('COLLECTION SYSTEM COMPROMISED','ISR SYSTEMS // DEGRADED // 10 SEC','hostile');ciRadioEWEvent('degradation');if(isrCapability==='HARDENED'){
     log('CYBER/EW COMPROMISE // ISR RADIUS -25% // COLLECTION -50% // MOVEMENT -10%');
 }else{
     log('CYBER/EW COMPROMISE // ISR RADIUS -40% // COLLECTION -50% // MOVEMENT -20%');
 }
 }
 function cpCyberClear(reason='ISR SYSTEMS // RESTORED'){
- const was=cyberDegradedUntil>0;cyberDegradedUntil=0;cyberRecoverNotice=false;cyberNextGlitch=0;document.body.classList.remove('cyber-compromised');document.querySelectorAll('.cyber-glitch-fragment').forEach(n=>n.remove());if(was){cpNotice('CYBER/EW RECOVERY',reason,'friendly');log('CYBER/EW // '+reason)}
+ const was=cyberDegradedUntil>0;cyberDegradedUntil=0;cyberRecoverNotice=false;cyberNextGlitch=0;document.body.classList.remove('cyber-compromised');document.querySelectorAll('.cyber-glitch-fragment').forEach(n=>n.remove());if(was){cpNotice('CYBER/EW RECOVERY',reason,'friendly');log('CYBER/EW // '+reason);ciRadioEWEvent('recovery')}
 }
 function cpCyberReset(){cyberDegradedUntil=0;cyberRecoverNotice=false;cyberNextGlitch=0;document.body.classList.remove('cyber-compromised');document.querySelectorAll('.cyber-glitch-fragment').forEach(n=>n.remove())}
 function cpCyberGlitchBurst(strong=false){if(!cpCyberActive())return;const host=document.body,count=strong?9:3+Math.floor(Math.random()*4);for(let i=0;i<count;i++){const n=document.createElement('i');n.className='cyber-glitch-fragment'+(strong?' strong':'');n.style.left=(Math.random()*92)+'vw';n.style.top=(Math.random()*92)+'vh';n.style.width=(8+Math.random()*(strong?35:22))+'vw';n.style.height=(2+Math.random()*(strong?10:5))+'px';n.style.setProperty('--gx',((Math.random()-.5)*(strong?42:22)).toFixed(0)+'px');n.style.setProperty('--gy',((Math.random()-.5)*(strong?12:6)).toFixed(0)+'px');host.appendChild(n);setTimeout(()=>n.remove(),90+Math.random()*(strong?210:130));}}
 function cpCyberTick(){const now=performance.now();if(cyberRecoverNotice&&cyberDegradedUntil&&now>=cyberDegradedUntil){cpCyberClear('ISR SYSTEMS // AUTOMATIC RECOVERY COMPLETE');return}if(cpCyberActive()&&now>=cyberNextGlitch){cpCyberGlitchBurst(false);cyberNextGlitch=now+180+Math.random()*620;}}
 function verdantTrafficCollect(){
  const m=verdantTrafficSel;if(!running||!m||m.type!=='UNKNOWN'||!m.inCoverage||m.collecting)return;
- stopCollect();m.collecting=true;col=m;const started=performance.now(),base=m.collectMs||0;
- ci=setInterval(()=>{if(!m.inCoverage){m.collecting=false;clearInterval(ci);ci=null;col=null;verdantTrafficSpot();ui(true);return;}m.collectMs=Math.min(VERDANT_TRAFFIC_COLLECT_MS,base+(performance.now()-started));pct=Math.floor(m.collectMs/VERDANT_TRAFFIC_COLLECT_MS*100);verdantTrafficSpot();ui(true);if(m.collectMs>=VERDANT_TRAFFIC_COLLECT_MS){clearInterval(ci);ci=null;col=null;m.collecting=false;m.type=m.truth;m.collectMs=VERDANT_TRAFFIC_COLLECT_MS;score+=25;pulse(m.type);log('CLASSIFIED // '+m.id+' // '+m.type);sound('classify');verdantTrafficRender();verdantTrafficSpot();verdantMissionProgress();ui(true);}},80);
+ stopCollect();m.collecting=true;col=m;ciRadioMissionCollection();ciRadioEvent('isrCollectionStart');const started=performance.now(),base=m.collectMs||0;
+ ci=setInterval(()=>{if(!m.inCoverage){m.collecting=false;clearInterval(ci);ci=null;col=null;verdantTrafficSpot();ui(true);return;}m.collectMs=Math.min(VERDANT_TRAFFIC_COLLECT_MS,base+(performance.now()-started));pct=Math.floor(m.collectMs/VERDANT_TRAFFIC_COLLECT_MS*100);verdantTrafficSpot();ui(true);if(m.collectMs>=VERDANT_TRAFFIC_COLLECT_MS){clearInterval(ci);ci=null;col=null;m.collecting=false;m.type=m.truth;m.collectMs=VERDANT_TRAFFIC_COLLECT_MS;score+=25;pulse(m.type);log('CLASSIFIED // '+m.id+' // '+m.type);sound('classify');ciRadioEvent('isrCollectionComplete');verdantTrafficRender();verdantTrafficSpot();verdantMissionProgress();ui(true);}},80);
 }
-function collect(){if(/^04-0[1-5]$/.test(campaignMission||'')&&(mirageSiteSel||mirageTrafficSel)){mirageCollect();return;}if(/^03-0[1-5]$/.test(campaignMission||'')&&verdantTrafficSel){verdantTrafficCollect();return;}if(!running||!sel||sel.done||sel.type!=='UNKNOWN'||D(A,sel)>cpEffectiveISRRadius()||col)return;col=sel;col.collecting=true;pct=0;let st=Date.now(),collectMs=(passiveCovered(col)?550:1000)*(cpCyberActive()?2:1);ci=setInterval(()=>{pct=Math.min(99,Math.floor((Date.now()-st)*100/collectMs));ui(true)},80);ct=setTimeout(()=>{clearInterval(ci);ci=ct=null;col.collecting=false;if(campaignMission==='ARCADE'&&col.cyberTrap){col.truth='CYBER';col.type='CYBER';cpCyberTrigger(col)}else col.type=col.truth;cpTempestRecordEvidence(col);cpPolarisRecordEvidence(col,'ISR COLLECTION');score+=25;if(campaignMission==='01-01'||campaignMission==='01-02')campaignIds++;
+function collect(){if(/^04-0[1-5]$/.test(campaignMission||'')&&(mirageSiteSel||mirageTrafficSel)){mirageCollect();return;}if(/^03-0[1-5]$/.test(campaignMission||'')&&verdantTrafficSel){verdantTrafficCollect();return;}if(!running||!sel||sel.done||sel.type!=='UNKNOWN'||D(A,sel)>cpEffectiveISRRadius()||col)return;col=sel;col.collecting=true;pct=0;ciRadioMissionCollection();ciRadioEvent('isrCollectionStart');let st=Date.now(),collectMs=(passiveCovered(col)?550:1000)*(cpCyberActive()?2:1);ci=setInterval(()=>{pct=Math.min(99,Math.floor((Date.now()-st)*100/collectMs));ui(true)},80);ct=setTimeout(()=>{clearInterval(ci);ci=ct=null;col.collecting=false;if(campaignMission==='ARCADE'&&col.cyberTrap){col.truth='CYBER';col.type='CYBER';cpCyberTrigger(col)}else col.type=col.truth;cpTempestRecordEvidence(col);cpPolarisRecordEvidence(col,'ISR COLLECTION');score+=25;if(campaignMission==='01-01'||campaignMission==='01-02')campaignIds++;
 if(campaignMission==='01-02'&&col.stationary)campaignStationaryAssessed++;
 if(campaignMission==='01-03'&&col.proxSite&&!col.proxAssessed){col.proxAssessed=true;campaignProximityAssessed++;}
-pct=100;pulse(col.type);ensureRing(col);log('CLASSIFIED // '+designation(col)+' // '+col.type);sound('classify');tutorialAdvance('classified');col=null;if(campaignMission==='01-02')cpCheck0102();if(campaignMission==='01-03')cpCheck0103();ui(true)},collectMs)}function cpDecisionFloat(t,ok){
+pct=100;pulse(col.type);ensureRing(col);log('CLASSIFIED // '+designation(col)+' // '+col.type);sound('classify');if(col.type!=='CYBER')ciRadioEvent('isrClassification');tutorialAdvance('classified');col=null;if(campaignMission==='01-02')cpCheck0102();if(campaignMission==='01-03')cpCheck0103();ui(true)},collectMs)}function cpDecisionFloat(t,ok){
  const layer=$('#decisionFeedback');if(!layer||!t)return;
  const n=document.createElementNS(NS,'text');
  let cls='bad';
@@ -1650,11 +3469,11 @@ function decide(a){
  if(!running||!sel||sel.done||sel.type==='UNKNOWN')return;
  const target=sel;
  const threat=target.type==='HOSTILE'||target.type==='IRREGULAR'||target.type==='CYBER';
- const ok=(threat&&a==='INTERCEPT')||(!threat&&a==='CLEAR');
+ const ok=(threat&&a==='INTERCEPT')||(!threat&&a==='CLEAR');const ciIntegrityBefore=integrity;
  if(campaignMission==='RETRO'){
    if(ok){score+=100;if(threat)ints++;log(a+' // '+designation(target)+' // CORRECT');if((target.type==='HOSTILE'||target.type==='IRREGULAR')&&a==='INTERCEPT')sound('explosion');else if(target.type==='CYBER'&&a==='INTERCEPT')sound('cyberDisrupt');else if(a==='CLEAR')sound('clear');}
    else{score-=50;log(a+' // '+designation(target)+' // ERROR');sound('wrong');}
-   decisionTotal++;if(ok)decisionCorrect++;integrity=decisionTotal?Math.round(decisionCorrect/decisionTotal*100):100;
+   decisionTotal++;if(ok)decisionCorrect++;integrity=decisionTotal?Math.round(decisionCorrect/decisionTotal*100):100;ciRadioDisposition(target.type,ok,ciIntegrityBefore,integrity);
    cpDecisionFloat(target,ok);
    target.done=true;ensureRing(target);resolved++;sel=null;ui(true);return;
  }
@@ -1662,7 +3481,7 @@ function decide(a){
    if(campaignMission==='ARCADE'){arcadeCorrect++;arcadeStreak++;arcadeBestStreak=Math.max(arcadeBestStreak,arcadeStreak);score+=Math.min(250,arcadeStreak*10);}
    score+=100;
    if((target.type==='HOSTILE'||target.type==='IRREGULAR')&&a==='INTERCEPT')sound('explosion');
-   if(target.type==='CYBER'&&a==='INTERCEPT'){sound('cyberDisrupt');cpNotice('CYBER/EW INTERCEPT','THREAT NODE DISRUPTION IN PROGRESS // 2 SEC','intel');setTimeout(()=>{if(cpCyberActive()){cpCyberGlitchBurst(true);setTimeout(()=>cpCyberClear('THREAT NODE DISRUPTED // ISR SYSTEMS RESTORED'),120)}},2000);}
+   if(target.type==='CYBER'&&a==='INTERCEPT'){sound('cyberDisrupt');cpNotice('CYBER/EW INTERCEPT','THREAT NODE DISRUPTION IN PROGRESS // 2 SEC','intel');ciRuntimeTimeout(()=>{if(cpCyberActive()){cpCyberGlitchBurst(true);ciRuntimeTimeout(()=>{if(cpCyberActive())cpCyberClear('THREAT NODE DISRUPTED // ISR SYSTEMS RESTORED')},120)}},2000);}
    passiveAward(target.naiDerived?5:10,target.naiDerived?'NAI DISPOSITION':'CORRECT DISPOSITION');
    if(campaignMission==='01-01'||campaignMission==='01-02'||campaignMission==='01-03'||campaignMission==='01-04'||campaignMission==='01-05'||campaignMission==='05-01'||/^02-/.test(campaignMission||'')||/^06-0[1-5]$/.test(campaignMission||'')||campaignMission==='ARCADE'){
      campaignCorrect++;
@@ -1699,7 +3518,7 @@ function decide(a){
  decisionTotal++;if(ok)decisionCorrect++;ciCommendationRecordDisposition(ok);
  // Integrity is analytical accuracy with a four-call confidence buffer. One early error matters,
  // but no single contact can erase 20 points of mission health.
- integrity=Math.round(((decisionCorrect+4)/(decisionTotal+4))*100);
+ integrity=Math.round(((decisionCorrect+4)/(decisionTotal+4))*100);ciRadioDisposition(target.type,ok,ciIntegrityBefore,integrity);
  if(!ok){sound('wrong');if(campaignMission==='05-01'&&target.maritime){log('UNSUPPORTED DISPOSITION // INTELLIGENCE INTEGRITY PENALTY');cpNotice('UNSUPPORTED CLASSIFICATION','Disposition conflicts with collected maritime ISR evidence. Intelligence integrity reduced.','intel')}}else if(!threat&&a==='CLEAR')sound('clear');
  cpDecisionFloat(target,ok);if(campaignMission==='TUTORIAL'&&ok){tutorialAdvance('decision');ciRuntimeTimeout(tutorialFinish,450);}
  target.done=true;ensureRing(target);resolved++;
@@ -1727,7 +3546,7 @@ function cpIntelDropOffer(){
  if(!usesIntelDrops()||campaignMission==='TUTORIAL'||intelDropOffered||campaignFinished)return;
  intelDropOffered=true;intelDropActive=true;intelDropExpires=performance.now()+10000;
  const d=$('#intelDrop');if(d)d.classList.remove('hidden');
- log('INTEL DROP // NEW REPORTING AVAILABLE');sound('intel');cpNotice('INTEL DROP','NEW REPORTING AVAILABLE','intel');
+ log('INTEL DROP // NEW REPORTING AVAILABLE');sound('intel');cpNotice('INTEL DROP','NEW REPORTING AVAILABLE','intel');ciRadioEvent('isrIntelAvailable');
 }
 function reconstituteSite(b){if(!supplyRepairMode||supplyPackages<1||!b||!b.degraded||b.reconstituting)return;supplyPackages--;supplyRepairMode=false;B.forEach(x=>x.el.classList.remove('blue-repairable'));b.reconstituting=true;tutorialAdvance('supply-target');b.repairStarted=performance.now();b.repairUntil=b.repairStarted+12000;b.repairGraceUntil=0;cpRenderBlueSite(b);cpNotice('RECONSTITUTION',b.id+' // SUPPLY RECEIVED // 12 SEC','friendly');banner('RECONSTITUTING // '+b.id,1400);log('SUPPLY // '+b.id+' // RECONSTITUTING');ui(true)}
 function reconstitutionTick(now){B.forEach(b=>{if(!b.reconstituting)return;const left=Math.max(0,b.repairUntil-now),f=Math.min(1,1-left/12000);b.repairPct=Math.round(f*100);b.exposure=Math.max(35,100-65*f);if(left<=0){b.reconstituting=false;b.degraded=false;b.exposure=35;b.repairGraceUntil=now+15000;b.repairPct=100;b.el.classList.remove('training-degraded');campaignCompromise=cpCompromiseFloor();cpRenderBlueSite(b);cpNotice('SITE RESTORED',b.id+' // OPERATIONAL // 35% EXPOSURE // 15 SEC PROTECTED','friendly');banner(b.id+' // RESTORED',1800);log('RECONSTITUTION COMPLETE // '+b.id);tutorialAdvance('repair-complete')}ui(true)})}
@@ -1738,13 +3557,13 @@ function cpIntelDropChoose(kind){
  intelDropActive=false;const d=$('#intelDrop');if(d)d.classList.add('hidden');
  if(kind==='MITIGATE'){
    campaignCompromise=Math.max(cpCompromiseFloor(),campaignCompromise-10);
-   log('INTEL DROP // MITIGATION APPLIED // AO COMPROMISE -10%');cpNotice('INTEL DROP // MITIGATE','AO COMPROMISE -10%','intel');
+   log('INTEL DROP // MITIGATION APPLIED // AO COMPROMISE -10%');cpNotice('INTEL DROP // MITIGATE','AO COMPROMISE -10%','intel');ciRadioEvent('isrIntelReceived');
  }else if(kind==='SUPPLY'){
-   supplyPackages=Math.min(1,supplyPackages+1);log('INTEL DROP // RECONSTITUTION SUPPLY ACQUIRED');cpNotice('SUPPLY ACQUIRED','PACKAGE HELD // USE SUPPLY WHEN A SITE IS DEGRADED','intel');sound('intel');ui(true);
+   supplyPackages=Math.min(1,supplyPackages+1);log('INTEL DROP // RECONSTITUTION SUPPLY ACQUIRED');cpNotice('SUPPLY ACQUIRED','PACKAGE HELD // USE SUPPLY WHEN A SITE IS DEGRADED','intel');sound('intel');ciRadioEvent('isrIntelReceived');ui(true);
  }else{
    intelFusionUntil=performance.now()+20000;
    const b=$('#intelFusionBadge');if(b)b.classList.remove('hidden');
-   log('INTEL DROP // ISR FUSION ACTIVE // 20 SEC');sound('fusion');cpNotice('INTEL DROP // EXPLOIT','ISR FUSION ACTIVE // 20 SEC','intel');
+   log('INTEL DROP // ISR FUSION ACTIVE // 20 SEC');sound('fusion');cpNotice('INTEL DROP // EXPLOIT','ISR FUSION ACTIVE // 20 SEC','intel');ciRadioEvent('isrFusionActive');
  }
  if(campaignMission==='TUTORIAL'){tutorialAdvance('intel');}else if(campaignMission==='ARCADE'){intelDropOffered=false;intelDropAt=performance.now()+70000+Math.random()*25000;}
 }
@@ -1761,7 +3580,7 @@ function cpIntelDropTick(){
    const left=Math.max(0,Math.ceil((intelFusionUntil-now)/1000));
    const b=$('#intelFusionBadge');
    if(now<intelFusionUntil){if(b){b.classList.remove('hidden');b.textContent='INTEL FUSION // '+left+' SEC';}}
-   else{intelFusionUntil=0;if(b)b.classList.add('hidden');log('INTEL FUSION // ENDED');cpNotice('INTEL FUSION','EFFECT ENDED','intel');}
+   else{intelFusionUntil=0;if(b)b.classList.add('hidden');log('INTEL FUSION // ENDED');cpNotice('INTEL FUSION','EFFECT ENDED','intel');ciRadioEvent('isrFusionEnded');}
  }
 }
 function cpFusionActive(){return usesIntelDrops()&&intelFusionUntil&&performance.now()<intelFusionUntil}
@@ -1845,7 +3664,7 @@ function cpContestedTick(dt){
      }
      if(!t.collectStarted)t.collectStarted=performance.now();
      const setupMs=campaignMission==='ARCADE'?Math.max(6000,12000-(arcadeThreatLevel-1)*750):5000;
-     if(performance.now()-t.collectStarted>setupMs&&!t.hostileCollect){t.hostileCollect=true;sound('warning');}
+     if(performance.now()-t.collectStarted>setupMs&&!t.hostileCollect){t.hostileCollect=true;sound('warning');ciRadioCampaignEmit('KES-02',80);}
      if(t.hostileCollect){
        active++;
        const room=Math.max(0,10-(t.compromiseAdded||0));
@@ -1909,10 +3728,10 @@ function enemy(dt){
 }
 function intelClock(ms){if(!ms)return '--';let sec=Math.max(0,Math.floor((ms-start)/1000));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')}
 function patternBaseline(points){if(!points||points.length<3)return null;let best=[];for(const seed of points){let cluster=points.filter(o=>Math.hypot(o.x-seed.x,o.y-seed.y)<=135);if(cluster.length>best.length)best=cluster}if(best.length<3)return null;let x=best.reduce((sum,o)=>sum+o.x,0)/best.length,y=best.reduce((sum,o)=>sum+o.y,0)/best.length;return{x,y,count:best.length}}
-function recordPatternObservation(t,now){let i=t.intel;if(!i)return;let p={x:t.x,y:t.y,at:now},prior=i.obsPoints.slice(),baseline=patternBaseline(prior);if(baseline){i.baselineEstablished=true;i.baselineX=baseline.x;i.baselineY=baseline.y;let delta=Math.hypot(p.x-baseline.x,p.y-baseline.y);if(delta>=190){i.deviationCount=(i.deviationCount||0)+1;i.lastDeviationAt=now;i.lastDeviationX=p.x;i.lastDeviationY=p.y;rec('PATTERN_DEVIATION',t.id+' delta='+Math.round(delta)+' count='+i.deviationCount);cpNotice('PATTERN DEVIATION // OBSERVED',designation(t)+' // '+Math.round(delta)+' GRID FROM ESTABLISHED BASELINE','intel')}}if(i.obsPoints.some(o=>Math.hypot(o.x-p.x,o.y-p.y)<=115))i.areaRecurrence=true;i.obsPoints.push(p);if(i.obsPoints.length>12)i.obsPoints.shift();let refreshed=patternBaseline(i.obsPoints);if(refreshed){i.baselineEstablished=true;i.baselineX=refreshed.x;i.baselineY=refreshed.y}let near=null,nearD=Infinity;B.forEach(site=>{let d=Math.hypot(site.x-p.x,site.y-p.y);if(d<nearD){nearD=d;near=site}});if(near&&nearD<=145)i.siteObs[near.id]=(i.siteObs[near.id]||0)+1;if(activeOA==='VANTAGE'&&window.CP_VANTAGE_MAP){i.hotspotObs=i.hotspotObs||{};let h=null,hd=Infinity;window.CP_VANTAGE_MAP.hotspots.forEach(q=>{let d=Math.hypot(q.x-p.x,q.y-p.y);if(d<hd){hd=d;h=q}});if(h&&hd<=115){i.hotspotObs[h.id]=(i.hotspotObs[h.id]||0)+1;if(i.hotspotObs[h.id]>=2)campaign02PatternTracks.add(t.id)}}}
+function recordPatternObservation(t,now){let i=t.intel;if(!i)return;let p={x:t.x,y:t.y,at:now},prior=i.obsPoints.slice(),baseline=patternBaseline(prior);if(baseline){i.baselineEstablished=true;i.baselineX=baseline.x;i.baselineY=baseline.y;let delta=Math.hypot(p.x-baseline.x,p.y-baseline.y);if(delta>=190){i.deviationCount=(i.deviationCount||0)+1;i.lastDeviationAt=now;i.lastDeviationX=p.x;i.lastDeviationY=p.y;rec('PATTERN_DEVIATION',t.id+' delta='+Math.round(delta)+' count='+i.deviationCount);cpNotice('PATTERN DEVIATION // OBSERVED',designation(t)+' // '+Math.round(delta)+' GRID FROM ESTABLISHED BASELINE','intel');if(!t.maritime||t.discovered)ciRadioEvent('isrIndicators')}}if(i.obsPoints.some(o=>Math.hypot(o.x-p.x,o.y-p.y)<=115))i.areaRecurrence=true;i.obsPoints.push(p);if(i.obsPoints.length>12)i.obsPoints.shift();let refreshed=patternBaseline(i.obsPoints);if(refreshed){i.baselineEstablished=true;i.baselineX=refreshed.x;i.baselineY=refreshed.y}let near=null,nearD=Infinity;B.forEach(site=>{let d=Math.hypot(site.x-p.x,site.y-p.y);if(d<nearD){nearD=d;near=site}});if(near&&nearD<=145)i.siteObs[near.id]=(i.siteObs[near.id]||0)+1;if(activeOA==='VANTAGE'&&window.CP_VANTAGE_MAP){i.hotspotObs=i.hotspotObs||{};let h=null,hd=Infinity;window.CP_VANTAGE_MAP.hotspots.forEach(q=>{let d=Math.hypot(q.x-p.x,q.y-p.y);if(d<hd){hd=d;h=q}});if(h&&hd<=115){i.hotspotObs[h.id]=(i.hotspotObs[h.id]||0)+1;if(i.hotspotObs[h.id]>=2)campaign02PatternTracks.add(t.id)}}}
 function patternIndicators(t){let i=t?.intel;if(!i)return[];let out=[];if(i.observations>=2)out.push(['REPEATED ACTIVITY',i.observations+' OBS']);if(i.baselineEstablished)out.push(['BASELINE','ESTABLISHED']);if(i.deviationCount>0)out.push(['PATTERN DEVIATION',i.deviationCount+' OBSERVED']);let hs=Object.entries(i.hotspotObs||{}).filter(([,n])=>n>=2).sort((a,b)=>b[1]-a[1]);hs.slice(0,2).forEach(([id,n])=>out.push([id.replaceAll('-',' ')+' ACTIVITY',n+' OBS']));let sites=Object.entries(i.siteObs||{}).filter(([,n])=>n>=2).sort((a,b)=>b[1]-a[1]);sites.slice(0,2).forEach(([id,n])=>out.push([id+' PROXIMITY',n+' OBS']));if(i.areaRecurrence)out.push(['AREA RECURRENCE','DETECTED']);return out}
 function intelligenceAssessment(t){let i=t?.intel;if(!i||i.observations<2)return'INSUFFICIENT INFORMATION';let pats=patternIndicators(t),siteRepeated=Object.values(i.siteObs||{}).some(n=>n>=2),signals=(i.areaRecurrence?1:0)+(siteRepeated?1:0)+(i.observations>=3?1:0)+(i.deviationCount>0?1:0);return signals>=2?'SIGNIFICANT ACTIVITY':pats.length?'PATTERN DEVELOPING':'INSUFFICIENT INFORMATION'}
-function updateTrackMemory(now){if(!running||campaignMission==='RETRO')return;T.forEach(t=>{if(t.done||!t.intel)return;const observed=cpMapRadialDistance(A,t)<=cpEffectiveISRRadius(),was=t.intel.wasObserved;if(observed){if(!was){t.intel.observations++;if(!t.intel.firstObserved)t.intel.firstObserved=now;recordPatternObservation(t,now);cpPolarisRecordObservation(t);rec('TRACK_OBS',t.id+' observation='+t.intel.observations)}t.intel.lastObserved=now;t.intel.lastX=t.x;t.intel.lastY=t.y}else if(was){rec('TRACK_LKP',t.id+' '+Math.round(t.intel.lastX)+'/'+Math.round(t.intel.lastY))}t.intel.wasObserved=observed})}
+function updateTrackMemory(now){if(!running||campaignMission==='RETRO')return;T.forEach(t=>{if(t.done||!t.intel)return;const observed=cpMapRadialDistance(A,t)<=cpEffectiveISRRadius(),was=t.intel.wasObserved;if(observed){if(!was){t.intel.observations++;if(!t.intel.firstObserved)t.intel.firstObserved=now;recordPatternObservation(t,now);cpPolarisRecordObservation(t);rec('TRACK_OBS',t.id+' observation='+t.intel.observations);}t.intel.lastObserved=now;t.intel.lastX=t.x;t.intel.lastY=t.y}else if(was){rec('TRACK_LKP',t.id+' '+Math.round(t.intel.lastX)+'/'+Math.round(t.intel.lastY))}ciRadioObserveContact(t,observed,now);t.intel.wasObserved=observed})}
 function associationLevel(n){return n>=1?'SUPPORTED':'POSSIBLE'}
 function associationEntries(t){let out=[];networkAssociations.forEach((v,k)=>{let [a,b]=k.split('|');if(a===t.id||b===t.id)out.push({id:a===t.id?b:a,count:v.count,level:associationLevel(v.count),hotspot:v.hotspot})});return out.sort((a,b)=>b.count-a.count)}
 function networkTick(now){
@@ -1969,7 +3788,7 @@ function networkTick(now){
    affinity:x.vantageAffinity||null
   });
 
-  campaign02AssocEvents++;
+  campaign02AssocEvents++;ciRadioCampaignAssociation(networkAssociations.size);
 
   cpNotice(
    'RELATIONSHIP DEVELOPED',
@@ -2004,7 +3823,7 @@ function cpRefreshStatusColors(){
  cpStatusClass($('#integrity'),integrityState);cpStatusClass($('#objIntegrity'),integrityState);
  cpStatusClass($('#comp'),oeState);cpStatusClass($('#objCompromise'),oeState);
 }
-function displayMode(mode){return String(mode||'STANDBY').replaceAll('_',' ')}function ui(force=false){document.body.classList.toggle('arcade-ui',campaignMission==='ARCADE'||campaignMission==='RETRO');document.body.classList.toggle('verdant-timeless-ui',/^03-0[1-5]$/.test(campaignMission||''));let now=performance.now();if(!force&&now-lastUi<200)return;lastUi=now;const cpVerdantUiValues=/^03-0[1-5]$/.test(campaignMission||'')?verdantMissionValues():null;let p=parms(),c=(cpThreatMission()?campaignCompromise:compromise()),n=/^04-0[1-5]$/.test(campaignMission||'')?mirageTraffic.filter(t=>t.type==='UNKNOWN'&&Math.hypot(A.x-t.x,A.y-t.y)<=cpEffectiveISRRadius()).length:T.filter(t=>!t.done&&t.type==='UNKNOWN'&&cpMapRadialDistance(A,t)<=cpEffectiveISRRadius()).length;$('#stateLine').textContent=campaignMission==='RETRO'?(A.controlSelected?'ISR CONTROL // SELECT DESTINATION':'ISR // '+displayMode(A.mode)):(ciOperationalISRAsset().designation+' // '+ciOperationalISRAsset().name+' // '+(A.controlSelected?'SELECT DESTINATION':displayMode(A.mode)));$('#rangeLine').textContent='SENSOR // '+n+' UNKNOWN IN RANGE';$('#score').textContent=String(Math.max(0,Math.round(score))).padStart(4,'0');$('#integrity').textContent=Math.round(integrity)+'%';$('#comp').textContent=Math.round(c)+'%';const compCard=$('#comp')?.closest('.op-status-item');if(compCard)compCard.style.display=((activeOA==='VERDANT'&&/^03-/.test(campaignMission||''))||(activeOA==='MIRAGE'&&/^04-/.test(campaignMission||'')))?'none':'';const cm=$('#compMeter'),im=$('#integrityMeter');if(cm){cm.style.width=Math.min(100,Math.max(0,c))+'%';cm.className=c>=50?'danger':c>=30?'warn':''}if(im){im.style.width=Math.min(100,Math.max(0,integrity))+'%';im.className=integrity<40?'danger':integrity<80?'warn':''}$('#compTop').textContent=Math.round(c)+'%';$('#resolved').textContent=resolved;$('#ints').textContent=ints;
+function displayMode(mode){return String(mode||'STANDBY').replaceAll('_',' ')}function ui(force=false){document.body.classList.toggle('arcade-ui',campaignMission==='ARCADE'||campaignMission==='RETRO');document.body.classList.toggle('verdant-timeless-ui',/^03-0[1-5]$/.test(campaignMission||''));let now=performance.now();if(!force&&now-lastUi<200)return;lastUi=now;const cpVerdantUiValues=/^03-0[1-5]$/.test(campaignMission||'')?verdantMissionValues():null;let p=parms(),c=(cpThreatMission()?campaignCompromise:compromise()),n=/^04-0[1-5]$/.test(campaignMission||'')?mirageTraffic.filter(t=>t.type==='UNKNOWN'&&Math.hypot(A.x-t.x,A.y-t.y)<=cpEffectiveISRRadius()).length:T.filter(t=>!t.done&&t.type==='UNKNOWN'&&cpMapRadialDistance(A,t)<=cpEffectiveISRRadius()).length;$('#stateLine').textContent=campaignMission==='RETRO'?(A.controlSelected?'ISR CONTROL // SELECT DESTINATION':'ISR // '+displayMode(A.mode)):(ciOperationalISRAsset().designation+' // '+ciOperationalISRAsset().name+' // '+(A.controlSelected?'SELECT DESTINATION':displayMode(A.mode)));ciRadioThreatTick(arcadeThreatLevel,integrity,c,n);$('#rangeLine').textContent='SENSOR // '+n+' UNKNOWN IN RANGE';$('#score').textContent=String(Math.max(0,Math.round(score))).padStart(4,'0');$('#integrity').textContent=Math.round(integrity)+'%';$('#comp').textContent=Math.round(c)+'%';const compCard=$('#comp')?.closest('.op-status-item');if(compCard)compCard.style.display=((activeOA==='VERDANT'&&/^03-/.test(campaignMission||''))||(activeOA==='MIRAGE'&&/^04-/.test(campaignMission||'')))?'none':'';const cm=$('#compMeter'),im=$('#integrityMeter');if(cm){cm.style.width=Math.min(100,Math.max(0,c))+'%';cm.className=c>=50?'danger':c>=30?'warn':''}if(im){im.style.width=Math.min(100,Math.max(0,integrity))+'%';im.className=integrity<40?'danger':integrity<80?'warn':''}$('#compTop').textContent=Math.round(c)+'%';$('#resolved').textContent=resolved;$('#ints').textContent=ints;
 let or=$('#objResolved'),oi=$('#objInterrupted'),og=$('#objIntegrity'),oc=$('#objCompromise'),ot=$('#objectiveTracker'),
     ott=$('#objectiveTitle'),osl=$('#objectiveSecondaryLabel'),osc=$('#objectiveSecondaryChip'),otc=$('#objectiveThirdChip'),otl=$('#objectiveThirdLabel'),oec=$('#objectiveOEChip');
 if(ot)ot.style.display=usesObjectiveTracker()?'flex':'none';cpTempestObjectiveExtra();cpPolarisObjectiveExtra();
@@ -2080,10 +3899,10 @@ $('#diagStatus').textContent=stall?'ISR STALL DETECTED':'NOMINAL';$('#diagStatus
  if(id==='RETRO')return 'RETRO // SURVIVE';
  if(id==='TUTORIAL')return 'TRAINING // COMMAND ORIENTATION';
  return 'OA KESTREL // OPERATIONS';
-}function loop(now){ciCommendationArcadeTick(now);if(window.CP_PAUSED){last=now;requestAnimationFrame(loop);return;}C.raf++;let gap=now-C.lastRaf;C.lastRaf=now;if(gap>C.maxGap)C.maxGap=gap;C.fpsFrames++;if(now-C.fpsAt>=1000){C.fps=Math.round(C.fpsFrames*1000/(now-C.fpsAt));C.fpsFrames=0;C.fpsAt=now}let dt=Math.min(.05,(now-last)/1000);last=now;if(running){campaignHintTick(now);cpPolarisWindowTick(now);let elapsed=(now-start)/1000,left=Math.max(0,180-elapsed),np=elapsed<60?1:elapsed<120?2:3;if(campaignMission==='RETRO'){let s=Math.floor(elapsed);$('#clock').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');$('#phase').textContent=headerMissionTitle();if(compromise()>=99.9){running=false;stopCollect();A.dest=null;A.mode='IDLE';$('#endTitle').textContent='OE LOST // SURVIVED '+$('#clock').textContent;$('#fs').textContent=Math.max(0,Math.round(score));$('#fr').textContent=resolved;$('#fi').textContent=ints;$('#fc').textContent=Math.round(compromise())+'%';$('#end').classList.add('show')}}else if(campaignMission==='ARCADE'){arcadeThreatLevel=1+Math.floor(elapsed/75);if(arcadeThreatLevel!==phase){phase=arcadeThreatLevel;let nm='THREAT LEVEL '+arcadeThreatLevel;$('#phase').textContent=headerMissionTitle();banner(nm,1300);sound('level');log(nm)}let s=Math.floor(elapsed);$('#clock').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}else if(/^05-0[1-5]$/.test(campaignMission||'')){let seconds=Math.floor(elapsed);$('#clock').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');$('#phase').textContent=headerMissionTitle()}else if(/^04-0[1-5]$/.test(campaignMission||'')){$('#phase').textContent=headerMissionTitle();let missionSeconds=Math.floor(elapsed);$('#clock').textContent=String(Math.floor(missionSeconds/60)).padStart(2,'0')+':'+String(missionSeconds%60).padStart(2,'0')}else if(/^03-0[1-5]$/.test(campaignMission||'')){$('#phase').textContent=headerMissionTitle()}else{if(np!==phase){phase=np;let nm=phase===2?'PHASE II // CONTEST':'PHASE III // DOMINATE';$('#phase').textContent=headerMissionTitle();log(nm)}let s=Math.ceil(left);$('#clock').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}if(campaignMission!=='ARCADE'&&campaignMission!=='RETRO'&&campaignMission!=='TUTORIAL'&&!/^05-0[1-5]$/.test(campaignMission||'')&&!/^0[34]-/.test(campaignMission||'')&&left<=0)finish();else{let p=parms();if(campaignMission!=='TUTORIAL'&&!/^05-0[1-5]$/.test(campaignMission||'')&&!/^0[34]-/.test(campaignMission||'')&&(now-lastSpawn)/1000>=p.gap&&T.filter(t=>!t.done).length<p.cap){spawn();lastSpawn=now}T.forEach(t=>{if(t.done||t.stationary||t.maritime)return;t.x+=t.vx*dt;t.y+=t.vy*dt;if(t.x<35||t.x>865)t.vx*=-1;if(t.y<35||t.y>615)t.vy*=-1});naiTick(now);enemy(dt);cpContestedTick(dt);cpIntelDropTick();cpCyberTick();reconstitutionTick(now);cpTrackStallGuard();const postureTarget=(A.mode==='LOITER'||A.mode==='LOITER_ENTRY'||A.mode==='LOITER_APPROACH')?.75:1;A.sensorPosture+=(postureTarget-A.sensorPosture)*Math.min(1,dt/.65);if(A.mode==='LOITER_EXIT'&&valid(A.dest)){const desired=H(A.dest.x-A.x,A.dest.y-A.y),delta=cpHeadingDelta(A.heading,desired),maxTurn=(A.exitTurnCommitted?95:110)*dt;let remaining=Math.abs(delta);if(A.exitTurnCommitted){const dir=A.exitTurnDir||1;remaining=dir>0?(desired-A.heading+360)%360:(A.heading-desired+360)%360;const turn=Math.min(maxTurn,remaining);A.heading=(A.heading+dir*turn+360)%360}else A.heading=(A.heading+Math.max(-maxTurn,Math.min(maxTurn,delta))+360)%360;const rad=A.heading*Math.PI/180,step=cpEffectiveISRSpeed()*dt;A.x+=Math.sin(rad)*step;A.y-=Math.cos(rad)*step;A.lastMove=now;stallLogged=false;const exitAge=now-(A.exitStarted||now),aligned=A.exitTurnCommitted?remaining<7:Math.abs(delta)<7;if(exitAge>=220&&aligned){const committed=A.exitTurnCommitted;A.loiterCenter=null;A.exitTurnCommitted=false;A.exitTurnDir=0;A.mode='ENROUTE';rec('LOITER_EXIT_COMPLETE',`heading=${A.heading.toFixed(1)} delta=${delta.toFixed(1)} age=${Math.round(exitAge)}${committed?' committed-turn':''}`)}else if(now>=A.exitUntil&&exitAge%1000<60){rec('LOITER_EXIT_HOLD',`heading=${A.heading.toFixed(1)} target=${desired.toFixed(1)} remaining=${remaining.toFixed(1)}`)}}else if(A.mode==='ENROUTE'&&valid(A.dest)){const rx=57,ry=32,approach=108;let dx=A.dest.x-A.x,dy=A.dest.y-A.y,d=Math.hypot(dx,dy);if(d<=approach){A.loiterCenter={x:A.dest.x,y:A.dest.y};let th=Math.atan2((A.y-A.dest.y)/ry,(A.x-A.dest.x)/rx);if(!Number.isFinite(th))th=0;const tangentHeading=dir=>H(-rx*Math.sin(th)*dir,ry*Math.cos(th)*dir),cw=tangentHeading(1),ccw=tangentHeading(-1);A.loiterDir=Math.abs(cpHeadingDelta(A.heading,cw))<=Math.abs(cpHeadingDelta(A.heading,ccw))?1:-1;A.approachAngle=th;A.mode='LOITER_APPROACH';A.lastMove=now;stallLogged=false;rec('LOITER_APPROACH',`distance=${d.toFixed(2)} dir=${A.loiterDir>0?'CW':'CCW'} heading=${A.heading.toFixed(1)}`)}else{A.heading=H(dx,dy);let q=Math.min(cpEffectiveISRSpeed()*dt,Math.max(.08,d-approach)),ox=A.x,oy=A.y;A.x+=dx/d*q;A.y+=dy/d*q;if(Math.hypot(A.x-ox,A.y-oy)>.0001){A.lastMove=now;stallLogged=false}}}else if(A.mode==='LOITER_APPROACH'&&valid(A.loiterCenter)){const rx=57,ry=32,base=cpEffectiveISRSpeed(),loiterSpeed=base*.70,tx=A.loiterCenter.x+Math.cos(A.approachAngle)*rx,ty=A.loiterCenter.y+Math.sin(A.approachAngle)*ry,dx=tx-A.x,dy=ty-A.y,d=Math.hypot(dx,dy),desired=d>2?H(dx,dy):H(-rx*Math.sin(A.approachAngle)*A.loiterDir,ry*Math.cos(A.approachAngle)*A.loiterDir),delta=cpHeadingDelta(A.heading,desired),maxTurn=105*dt;A.heading+=Math.max(-maxTurn,Math.min(maxTurn,delta));const centerD=Math.hypot(A.x-A.loiterCenter.x,A.y-A.loiterCenter.y),blend=Math.max(0,Math.min(1,(centerD-59)/(108-59))),speed=loiterSpeed+(base-loiterSpeed)*blend,rad=A.heading*Math.PI/180,step=Math.min(speed*dt,Math.max(.35,d));A.x+=Math.sin(rad)*step;A.y-=Math.cos(rad)*step;A.lastMove=now;stallLogged=false;if(d<=3.5&&Math.abs(cpHeadingDelta(A.heading,H(-rx*Math.sin(A.approachAngle)*A.loiterDir,ry*Math.cos(A.approachAngle)*A.loiterDir)))<24){A.loiterAngle=A.approachAngle;A.dest=null;A.mode='LOITER';rec('LOITER_CAPTURE',`dir=${A.loiterDir>0?'CW':'CCW'} merge=${d.toFixed(2)}`)}}else if(A.mode==='LOITER_ENTRY'&&valid(A.loiterCenter)){const rx=57,ry=32;A.loiterAngle=Math.atan2((A.y-A.loiterCenter.y)/ry,(A.x-A.loiterCenter.x)/rx);if(!Number.isFinite(A.loiterAngle))A.loiterAngle=0;A.dest=null;A.mode='LOITER';A.lastMove=now;stallLogged=false}else if(A.mode==='LOITER'&&valid(A.loiterCenter)){const rx=57,ry=32,loiterSpeed=cpEffectiveISRSpeed()*.70,omega=loiterSpeed/Math.max(1,(rx+ry)*.5);A.loiterAngle=(A.loiterAngle+(A.loiterDir||1)*omega*dt)%(Math.PI*2);const nx=A.loiterCenter.x+Math.cos(A.loiterAngle)*rx,ny=A.loiterCenter.y+Math.sin(A.loiterAngle)*ry,dx=nx-A.x,dy=ny-A.y;if(Math.hypot(dx,dy)>.01)A.heading=H(dx,dy);A.x=nx;A.y=ny;A.lastMove=now;stallLogged=false}}}if(running){mirageTick(dt);verdantSmartTick(dt);verdantTrafficTick(dt);cpTempestVesselTick(dt);cpTempestMissionTick(dt,now);cpPriorityNAITick(now);vantageAffinityTick(now);updateTrackMemory(now);networkTick(now);}if(/^02-/.test(campaignMission||''))cpCheckCampaign02();geometry();ui();diagnostic(now);requestAnimationFrame(loop)}function supplyTargetFromPoint(p){if(!supplyRepairMode||supplyPackages<1||!valid(p))return false;const candidates=B.filter(b=>b.degraded&&!b.reconstituting).map(b=>({b,d:Math.hypot(b.x-p.x,b.y-p.y)})).sort((a,b)=>a.d-b.d);if(!candidates.length)return false;const hit=candidates[0];if(hit.d>62){cpNotice('SUPPLY TARGETING','SELECT A HIGHLIGHTED DEGRADED SITE','intel');return false;}reconstituteSite(hit.b);return true}
+}function loop(now){ciCommendationArcadeTick(now);if(window.CP_PAUSED){last=now;requestAnimationFrame(loop);return;}C.raf++;let gap=now-C.lastRaf;C.lastRaf=now;if(gap>C.maxGap)C.maxGap=gap;C.fpsFrames++;if(now-C.fpsAt>=1000){C.fps=Math.round(C.fpsFrames*1000/(now-C.fpsAt));C.fpsFrames=0;C.fpsAt=now}let dt=Math.min(.05,(now-last)/1000);last=now;if(running){campaignHintTick(now);cpPolarisWindowTick(now);let elapsed=(now-start)/1000,left=Math.max(0,180-elapsed),np=elapsed<60?1:elapsed<120?2:3;if(campaignMission==='RETRO'){let s=Math.floor(elapsed);$('#clock').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');$('#phase').textContent=headerMissionTitle();if(compromise()>=99.9){running=false;stopCollect();A.dest=null;A.mode='IDLE';$('#endTitle').textContent='OE LOST // SURVIVED '+$('#clock').textContent;$('#fs').textContent=Math.max(0,Math.round(score));$('#fr').textContent=resolved;$('#fi').textContent=ints;$('#fc').textContent=Math.round(compromise())+'%';$('#end').classList.add('show')}}else if(campaignMission==='ARCADE'){arcadeThreatLevel=1+Math.floor(elapsed/75);if(arcadeThreatLevel!==phase){phase=arcadeThreatLevel;let nm='THREAT LEVEL '+arcadeThreatLevel;$('#phase').textContent=headerMissionTitle();banner(nm,1300);sound('level');log(nm)}let s=Math.floor(elapsed);$('#clock').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}else if(/^05-0[1-5]$/.test(campaignMission||'')){let seconds=Math.floor(elapsed);$('#clock').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');$('#phase').textContent=headerMissionTitle()}else if(/^04-0[1-5]$/.test(campaignMission||'')){$('#phase').textContent=headerMissionTitle();let missionSeconds=Math.floor(elapsed);$('#clock').textContent=String(Math.floor(missionSeconds/60)).padStart(2,'0')+':'+String(missionSeconds%60).padStart(2,'0')}else if(/^03-0[1-5]$/.test(campaignMission||'')){$('#phase').textContent=headerMissionTitle()}else{if(np!==phase){phase=np;let nm=phase===2?'PHASE II // CONTEST':'PHASE III // DOMINATE';$('#phase').textContent=headerMissionTitle();log(nm)}let s=Math.ceil(left);$('#clock').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}if(campaignMission!=='ARCADE'&&campaignMission!=='RETRO'&&campaignMission!=='TUTORIAL'&&!/^05-0[1-5]$/.test(campaignMission||'')&&!/^0[34]-/.test(campaignMission||'')&&left<=0)finish();else{let p=parms();if(campaignMission!=='TUTORIAL'&&!/^05-0[1-5]$/.test(campaignMission||'')&&!/^0[34]-/.test(campaignMission||'')&&(now-lastSpawn)/1000>=p.gap&&T.filter(t=>!t.done).length<p.cap){spawn();lastSpawn=now}T.forEach(t=>{if(t.done||t.stationary||t.maritime)return;t.x+=t.vx*dt;t.y+=t.vy*dt;if(t.x<35||t.x>865)t.vx*=-1;if(t.y<35||t.y>615)t.vy*=-1});naiTick(now);enemy(dt);cpContestedTick(dt);cpIntelDropTick();cpCyberTick();reconstitutionTick(now);cpTrackStallGuard();const postureTarget=(A.mode==='LOITER'||A.mode==='LOITER_ENTRY'||A.mode==='LOITER_APPROACH')?.75:1;A.sensorPosture+=(postureTarget-A.sensorPosture)*Math.min(1,dt/.65);if(A.mode==='LOITER_EXIT'&&valid(A.dest)){const desired=H(A.dest.x-A.x,A.dest.y-A.y),delta=cpHeadingDelta(A.heading,desired),maxTurn=(A.exitTurnCommitted?95:110)*dt;let remaining=Math.abs(delta);if(A.exitTurnCommitted){const dir=A.exitTurnDir||1;remaining=dir>0?(desired-A.heading+360)%360:(A.heading-desired+360)%360;const turn=Math.min(maxTurn,remaining);A.heading=(A.heading+dir*turn+360)%360}else A.heading=(A.heading+Math.max(-maxTurn,Math.min(maxTurn,delta))+360)%360;const rad=A.heading*Math.PI/180,step=cpEffectiveISRSpeed()*dt;A.x+=Math.sin(rad)*step;A.y-=Math.cos(rad)*step;A.lastMove=now;stallLogged=false;const exitAge=now-(A.exitStarted||now),aligned=A.exitTurnCommitted?remaining<7:Math.abs(delta)<7;if(exitAge>=220&&aligned){const committed=A.exitTurnCommitted;A.loiterCenter=null;A.exitTurnCommitted=false;A.exitTurnDir=0;A.mode='ENROUTE';ciRadioEvent('isrOrbitExit');rec('LOITER_EXIT_COMPLETE',`heading=${A.heading.toFixed(1)} delta=${delta.toFixed(1)} age=${Math.round(exitAge)}${committed?' committed-turn':''}`)}else if(now>=A.exitUntil&&exitAge%1000<60){rec('LOITER_EXIT_HOLD',`heading=${A.heading.toFixed(1)} target=${desired.toFixed(1)} remaining=${remaining.toFixed(1)}`)}}else if(A.mode==='ENROUTE'&&valid(A.dest)){const rx=57,ry=32,approach=108;let dx=A.dest.x-A.x,dy=A.dest.y-A.y,d=Math.hypot(dx,dy);if(d<=approach){A.loiterCenter={x:A.dest.x,y:A.dest.y};let th=Math.atan2((A.y-A.dest.y)/ry,(A.x-A.dest.x)/rx);if(!Number.isFinite(th))th=0;const tangentHeading=dir=>H(-rx*Math.sin(th)*dir,ry*Math.cos(th)*dir),cw=tangentHeading(1),ccw=tangentHeading(-1);A.loiterDir=Math.abs(cpHeadingDelta(A.heading,cw))<=Math.abs(cpHeadingDelta(A.heading,ccw))?1:-1;A.approachAngle=th;A.mode='LOITER_APPROACH';ciRadioEvent('isrOrbitEntry');A.lastMove=now;stallLogged=false;rec('LOITER_APPROACH',`distance=${d.toFixed(2)} dir=${A.loiterDir>0?'CW':'CCW'} heading=${A.heading.toFixed(1)}`)}else{A.heading=H(dx,dy);let q=Math.min(cpEffectiveISRSpeed()*dt,Math.max(.08,d-approach)),ox=A.x,oy=A.y;A.x+=dx/d*q;A.y+=dy/d*q;if(Math.hypot(A.x-ox,A.y-oy)>.0001){A.lastMove=now;stallLogged=false}}}else if(A.mode==='LOITER_APPROACH'&&valid(A.loiterCenter)){const rx=57,ry=32,base=cpEffectiveISRSpeed(),loiterSpeed=base*.70,tx=A.loiterCenter.x+Math.cos(A.approachAngle)*rx,ty=A.loiterCenter.y+Math.sin(A.approachAngle)*ry,dx=tx-A.x,dy=ty-A.y,d=Math.hypot(dx,dy),desired=d>2?H(dx,dy):H(-rx*Math.sin(A.approachAngle)*A.loiterDir,ry*Math.cos(A.approachAngle)*A.loiterDir),delta=cpHeadingDelta(A.heading,desired),maxTurn=105*dt;A.heading+=Math.max(-maxTurn,Math.min(maxTurn,delta));const centerD=Math.hypot(A.x-A.loiterCenter.x,A.y-A.loiterCenter.y),blend=Math.max(0,Math.min(1,(centerD-59)/(108-59))),speed=loiterSpeed+(base-loiterSpeed)*blend,rad=A.heading*Math.PI/180,step=Math.min(speed*dt,Math.max(.35,d));A.x+=Math.sin(rad)*step;A.y-=Math.cos(rad)*step;A.lastMove=now;stallLogged=false;if(d<=3.5&&Math.abs(cpHeadingDelta(A.heading,H(-rx*Math.sin(A.approachAngle)*A.loiterDir,ry*Math.cos(A.approachAngle)*A.loiterDir)))<24){A.loiterAngle=A.approachAngle;A.dest=null;A.mode='LOITER';ciRadioEvent('arrival');rec('LOITER_CAPTURE',`dir=${A.loiterDir>0?'CW':'CCW'} merge=${d.toFixed(2)}`)}}else if(A.mode==='LOITER_ENTRY'&&valid(A.loiterCenter)){const rx=57,ry=32;A.loiterAngle=Math.atan2((A.y-A.loiterCenter.y)/ry,(A.x-A.loiterCenter.x)/rx);if(!Number.isFinite(A.loiterAngle))A.loiterAngle=0;A.dest=null;A.mode='LOITER';A.lastMove=now;stallLogged=false}else if(A.mode==='LOITER'&&valid(A.loiterCenter)){const rx=57,ry=32,loiterSpeed=cpEffectiveISRSpeed()*.70,omega=loiterSpeed/Math.max(1,(rx+ry)*.5);A.loiterAngle=(A.loiterAngle+(A.loiterDir||1)*omega*dt)%(Math.PI*2);const nx=A.loiterCenter.x+Math.cos(A.loiterAngle)*rx,ny=A.loiterCenter.y+Math.sin(A.loiterAngle)*ry,dx=nx-A.x,dy=ny-A.y;if(Math.hypot(dx,dy)>.01)A.heading=H(dx,dy);A.x=nx;A.y=ny;A.lastMove=now;stallLogged=false}}}if(running){mirageTick(dt);verdantSmartTick(dt);verdantTrafficTick(dt);cpTempestVesselTick(dt);cpTempestMissionTick(dt,now);cpPriorityNAITick(now);vantageAffinityTick(now);updateTrackMemory(now);networkTick(now);}if(/^02-/.test(campaignMission||''))cpCheckCampaign02();geometry();ui();diagnostic(now);requestAnimationFrame(loop)}function supplyTargetFromPoint(p){if(!supplyRepairMode||supplyPackages<1||!valid(p))return false;const candidates=B.filter(b=>b.degraded&&!b.reconstituting).map(b=>({b,d:Math.hypot(b.x-p.x,b.y-p.y)})).sort((a,b)=>a.d-b.d);if(!candidates.length)return false;const hit=candidates[0];if(hit.d>62){cpNotice('SUPPLY TARGETING','SELECT A HIGHLIGHTED DEGRADED SITE','intel');return false;}reconstituteSite(hit.b);return true}
 $('#map').addEventListener('pointerdown',e=>{if(!running||!supplyRepairMode)return;const p=point(e);if(supplyTargetFromPoint(p)){e.preventDefault();e.stopImmediatePropagation();}},true);
 function cpTrackUnderISRPointer(e){if(!running)return null;const p=point(e);return T.filter(t=>!t.done&&t.el?.getAttribute('visibility')!=='hidden').map(t=>({t,d:Math.hypot(t.x-p.x,t.y-p.y)})).filter(o=>o.d<=34).sort((a,b)=>a.d-b.d)[0]?.t||null}
-$('#asset').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!running)return;const t=cpTrackUnderISRPointer(e);if(t){C.track++;rec('TRACK_THROUGH_ISR',`${t.id} mode=${A.mode}`);sel=t;ui(true);return}acquire()});$('#map').addEventListener('pointerdown',e=>{e.preventDefault();if(verdantTrafficSel){verdantTrafficSel=null;updateSpotReport(null,false)}if(mirageSiteSel||mirageTrafficSel){mirageSiteSel=null;mirageTrafficSel=null;updateSpotReport(null,false)}C.map++;rec('MAP_POINTER',`mode=${A.mode}`);if(!running)return;if(passiveDeployMode){passivePlace(point(e));return}if(ewoTargetMode){ewoFire(point(e));return}if(!A.controlSelected)return;order(point(e));ui(true)});function actionPointer(el,fn){el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn();requestAnimationFrame(()=>el.blur())});el.addEventListener('click',e=>e.preventDefault())}actionPointer($('#collect'),collect);actionPointer($('#isrTask'),()=>{if(A.controlSelected){A.controlSelected=false;ui(true)}else acquire()});actionPointer($('#clear'),()=>decide('CLEAR'));actionPointer($('#intercept'),()=>decide('INTERCEPT'));actionPointer($('#tempestPriority'),cpTempestPrioritize);actionPointer($('#assessRoutine'),()=>mirageSelectJudgment('ROUTINE'));actionPointer($('#assessElevated'),()=>mirageSelectJudgment('ELEVATED'));actionPointer($('#assessWarning'),()=>mirageSelectJudgment('WARNING'));actionPointer($('#mirageSubmitJudgment'),mirageConfirmAssessment);actionPointer($('#mirageReturnToMap'),mirageCloseAssessment);actionPointer($('#mirageReopenAssessment'),mirageShowAssessment);actionPointer($('#passiveDeploy'),passiveToggleDeploy);actionPointer($('#ewoSweep'),ewoSweep);actionPointer($('#supplyUse'),supplyActivate);function deploy(){ciRuntimeInvalidate();ciCommendationBeginOperation();cpRenderStrategicPriorityNAI();stopCollect();passiveReset();cpCyberReset();Object.assign(C,{raf:0,isr:0,map:0,track:0,orders:0,errors:0,lastRaf:performance.now(),maxGap:0,fps:0,fpsFrames:0,fpsAt:performance.now()});dbg=[];rec('DEPLOY','diagnostic session started');T.forEach(t=>{t.el?.remove();t.ring?.remove();t.lkp?.g?.remove()});T=[];sel=null;next=1;score=0;integrity=100;decisionCorrect=0;decisionTotal=0;resolved=0;ints=0;phase=1;campaignStationarySpawned=0;stallLogged=false;Object.assign(A,{x:145,y:510,dest:null,mode:'IDLE',heading:0,lastMove:performance.now(),loiterCenter:null,loiterAngle:0,loiterDir:1,approachAngle:0,exitUntil:0,exitStarted:0,exitTurnDir:0,exitTurnCommitted:false,sensorPosture:1,controlSelected:false});if(/^04-0[1-5]$/.test(campaignMission||'')){verdantSmartActive=false;Object.assign(A,{x:450,y:610,dest:null,mode:'IDLE',heading:0,lastMove:performance.now()});mirageReset();updateSpotReport(null,false);}else if(/^03-0[1-5]$/.test(campaignMission||'')){const vc=VERDANT_DEPLOY[campaignMission];verdantSmartActive=true;verdantTrafficSel=null;Object.assign(A,{x:vc.isr.x,y:vc.isr.y,dest:null,mode:'IDLE',heading:0,lastMove:performance.now()});verdantMissionReset();verdantResetSmartRoutes();verdantTrafficReset();updateSpotReport(null,false);}else if(campaignMission==='TUTORIAL'){Object.assign(A,{x:450,y:560,dest:null,mode:'IDLE',heading:0,lastMove:performance.now()});verdantSmartActive=false;}else{verdantSmartActive=false;}cpTempestVesselInit();$('#phase').textContent=headerMissionTitle();if(/^03-0[1-5]$/.test(campaignMission||''))verdantMissionProgress();$('#log').textContent='';$('#enemyRings').textContent='';let lk=$('#lastKnownPositions');if(lk)lk.textContent='';let df=$('#decisionFeedback');if(df)df.textContent='';$('#end').classList.remove('show');initBlue();running=false;$('#clock').textContent=(campaignMission==='ARCADE'||campaignMission==='RETRO')?'00:00':campaignMission==='TUTORIAL'?'TRAIN':/^03-0[1-5]$/.test(campaignMission||'')?'':'03:00';if(/^03-0[1-5]$/.test(campaignMission||''))verdantUpdateHud();let n=campaignMission==='TUTORIAL'?1:5;banner(campaignMission==='TUTORIAL'?'TRAINING ENVIRONMENT':String(n),700);const deploymentGeneration=ciRuntimeGeneration,deploymentMission=campaignMission;let timer=setInterval(()=>{if(!ciRuntimeCurrent(deploymentGeneration,deploymentMission)){clearInterval(timer);return;}n--;if(n>0)banner(String(n),700);else{clearInterval(timer);banner(campaignMission==='TUTORIAL'?'TRAINING // SYSTEMS ONLINE':campaignMission==='RETRO'?'SURVIVE':'PREPARE THE OPERATIONAL ENVIRONMENT',1600);setTimeout(()=>{if(!ciRuntimeCurrent(deploymentGeneration,deploymentMission))return;running=true;A.mode='ON_STATION';start=performance.now();lastSpawn=start;A.lastMove=start;if(campaignMission==='01-02'){spawn(false);spawn(true);spawn(true)}else if(/^06-0[1-5]$/.test(campaignMission||'')){spawn();spawn();spawn()}
+$('#asset').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!running)return;const t=cpTrackUnderISRPointer(e);if(t){C.track++;rec('TRACK_THROUGH_ISR',`${t.id} mode=${A.mode}`);sel=t;ui(true);return}acquire()});$('#map').addEventListener('pointerdown',e=>{e.preventDefault();if(verdantTrafficSel){verdantTrafficSel=null;updateSpotReport(null,false)}if(mirageSiteSel||mirageTrafficSel){mirageSiteSel=null;mirageTrafficSel=null;updateSpotReport(null,false)}C.map++;rec('MAP_POINTER',`mode=${A.mode}`);if(!running)return;if(passiveDeployMode){passivePlace(point(e));return}if(ewoTargetMode){ewoFire(point(e));return}if(!A.controlSelected)return;order(point(e));ui(true)});function actionPointer(el,fn){el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn();requestAnimationFrame(()=>el.blur())});el.addEventListener('click',e=>e.preventDefault())}actionPointer($('#collect'),collect);actionPointer($('#isrTask'),()=>{if(A.controlSelected){A.controlSelected=false;ui(true)}else acquire()});actionPointer($('#clear'),()=>decide('CLEAR'));actionPointer($('#intercept'),()=>decide('INTERCEPT'));actionPointer($('#tempestPriority'),cpTempestPrioritize);actionPointer($('#assessRoutine'),()=>mirageSelectJudgment('ROUTINE'));actionPointer($('#assessElevated'),()=>mirageSelectJudgment('ELEVATED'));actionPointer($('#assessWarning'),()=>mirageSelectJudgment('WARNING'));actionPointer($('#mirageSubmitJudgment'),mirageConfirmAssessment);actionPointer($('#mirageReturnToMap'),mirageCloseAssessment);actionPointer($('#mirageReopenAssessment'),mirageShowAssessment);actionPointer($('#passiveDeploy'),passiveToggleDeploy);actionPointer($('#ewoSweep'),ewoSweep);actionPointer($('#supplyUse'),supplyActivate);function deploy(){ciRuntimeInvalidate();ciRadioResetOperation();ciRadioThreatReset();ciCommendationBeginOperation();cpRenderStrategicPriorityNAI();stopCollect();passiveReset();cpCyberReset();Object.assign(C,{raf:0,isr:0,map:0,track:0,orders:0,errors:0,lastRaf:performance.now(),maxGap:0,fps:0,fpsFrames:0,fpsAt:performance.now()});dbg=[];rec('DEPLOY','diagnostic session started');T.forEach(t=>{t.el?.remove();t.ring?.remove();t.lkp?.g?.remove()});T=[];sel=null;next=1;score=0;integrity=100;decisionCorrect=0;decisionTotal=0;resolved=0;ints=0;phase=1;campaignStationarySpawned=0;stallLogged=false;Object.assign(A,{x:145,y:510,dest:null,mode:'IDLE',heading:0,lastMove:performance.now(),loiterCenter:null,loiterAngle:0,loiterDir:1,approachAngle:0,exitUntil:0,exitStarted:0,exitTurnDir:0,exitTurnCommitted:false,sensorPosture:1,controlSelected:false});if(/^04-0[1-5]$/.test(campaignMission||'')){verdantSmartActive=false;Object.assign(A,{x:450,y:610,dest:null,mode:'IDLE',heading:0,lastMove:performance.now()});mirageReset();updateSpotReport(null,false);}else if(/^03-0[1-5]$/.test(campaignMission||'')){const vc=VERDANT_DEPLOY[campaignMission];verdantSmartActive=true;verdantTrafficSel=null;Object.assign(A,{x:vc.isr.x,y:vc.isr.y,dest:null,mode:'IDLE',heading:0,lastMove:performance.now()});verdantMissionReset();verdantResetSmartRoutes();verdantTrafficReset();updateSpotReport(null,false);}else if(campaignMission==='TUTORIAL'){Object.assign(A,{x:450,y:560,dest:null,mode:'IDLE',heading:0,lastMove:performance.now()});verdantSmartActive=false;}else{verdantSmartActive=false;}cpTempestVesselInit();$('#phase').textContent=headerMissionTitle();if(/^03-0[1-5]$/.test(campaignMission||''))verdantMissionProgress();$('#log').textContent='';$('#enemyRings').textContent='';let lk=$('#lastKnownPositions');if(lk)lk.textContent='';let df=$('#decisionFeedback');if(df)df.textContent='';$('#end').classList.remove('show');initBlue();running=false;$('#clock').textContent=(campaignMission==='ARCADE'||campaignMission==='RETRO')?'00:00':campaignMission==='TUTORIAL'?'TRAIN':/^03-0[1-5]$/.test(campaignMission||'')?'':'03:00';if(/^03-0[1-5]$/.test(campaignMission||''))verdantUpdateHud();let n=campaignMission==='TUTORIAL'?1:5;ciRadioMissionStandby();banner(campaignMission==='TUTORIAL'?'TRAINING ENVIRONMENT':String(n),700);const deploymentGeneration=ciRuntimeGeneration,deploymentMission=campaignMission;let timer=setInterval(()=>{if(!ciRuntimeCurrent(deploymentGeneration,deploymentMission)){clearInterval(timer);return;}n--;if(n>0)banner(String(n),700);else{clearInterval(timer);banner(campaignMission==='TUTORIAL'?'TRAINING // SYSTEMS ONLINE':campaignMission==='RETRO'?'SURVIVE':'PREPARE THE OPERATIONAL ENVIRONMENT',1600);if(campaignMission==='TUTORIAL'){ciRadioEvent('training')}else if(campaignMission!=='RETRO'){ciRadioEvent('prepare')}setTimeout(()=>{if(!ciRuntimeCurrent(deploymentGeneration,deploymentMission))return;running=true;A.mode='ON_STATION';ciRadioHangarDeployment();start=performance.now();lastSpawn=start;A.lastMove=start;if(campaignMission!=='TUTORIAL'){ciRadioEvent('commence')}if(campaignMission!=='RETRO')ciRadioEvent('isrOperational');if(campaignMission==='01-02'){spawn(false);spawn(true);spawn(true)}else if(/^06-0[1-5]$/.test(campaignMission||'')){spawn();spawn();spawn()}
 else if(campaignMission==='01-03'||campaignMission==='01-04'||campaignMission==='01-05'||campaignMission==='ARCADE'||/^02-/.test(campaignMission||'')||/^06-0[1-5]$/.test(campaignMission||'')){spawn();spawn();spawn()}
 else if(/^05-0[1-5]$/.test(campaignMission||'')){cpTempestMissionStart()}
 else if(campaignMission==='TUTORIAL'){/* Guided contacts are created by the tutorial steps. */}
@@ -2176,7 +3995,7 @@ function verdantMissionComplete(id=campaignMission){const m=VERDANT_MISSIONS[id]
 function verdantMissionReset(){verdantMission={complete:false,routeMilestone:false,trafficMilestone:false,ending:false};}
 function verdantMissionProgress(){
  if(!verdantSmartActive||activeOA!=='VERDANT'||!/^03-0[1-5]$/.test(campaignMission||''))return;
- const m=VERDANT_MISSIONS[campaignMission];if(!m)return;
+ const m=VERDANT_MISSIONS[campaignMission];if(!m)return;if(campaignMission==='03-05')ciRadioCampaignActionable(verdantMissionStats().actionable);
  if(!verdantMission.complete&&verdantMissionComplete()){
    verdantMission.complete=true;log('VERDANT // '+campaignMission+' // '+m.title+' COMPLETE');ciRuntimeTimeout(verdantFinishMission,350);
  }
@@ -2410,7 +4229,7 @@ function verdantTacticalMilestones(r){
  for(const milestone of milestones){
   if(coverage>=milestone.threshold && previous<milestone.level){
    verdantTacticalEnqueue(milestone.message);
-   r.tacticalMilestone=milestone.level;
+   r.tacticalMilestone=milestone.level;if(milestone.level===3)ciRadioCampaignRoute(r.id);
   }
  }
 }
@@ -2898,7 +4717,7 @@ function cpBegin0305(){if(!campaignMissionUnlocked('03-05'))return;missionTransi
 function cpBeginVerdantNow(id){
   if(!campaignMissionUnlocked(id))return;
   const cfg=VERDANT_DEPLOY[id];if(!cfg)return;
- musicSetMode('mission');campaignMenuOA=cfg.oa;campaignMission=id;campaignFinished=false;campaignCompromise=0;cpSetOAVisual(cfg.oa);
+ ciSelectMusicContext('campaign');musicSetMode('mission');campaignMenuOA=cfg.oa;campaignMission=id;campaignFinished=false;campaignCompromise=0;cpSetOAVisual(cfg.oa);
  cpHideCampaignOverlays();window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';
  deploy();last=performance.now();
 }
@@ -2916,7 +4735,7 @@ const MIRAGE_MISSIONS={
  '04-05':{title:'WARNING',goals:[3,2,6],siteStart:'capability',trackStart:'resolved',anomalies:['UNK-006','UNK-008','UNK-009'],associations:{'UNK-006':'FAC-06','UNK-008':'FAC-07','UNK-009':'FAC-02'},indicators:{'UNK-006':'LOGISTICS SURGE','UNK-008':'FORCE CONCENTRATION','UNK-009':'SUPPORT CONVERGENCE'}}
 };
 function mirageMissionConfig(){return MIRAGE_MISSIONS[campaignMission]||MIRAGE_MISSIONS['04-01']}
-function mirageCorroborateObservedTrack(t){if(!t||!t.isAnomaly)return false;const m=mirageMissionConfig(),siteId=(m.associations||{})[t.id];if(!siteId)return false;const site=mirageSites.find(s=>s.id===siteId);if(!site||!site.capabilityAssessed)return false;if(campaignMission==='04-03'){t.corroborated=true;cpNotice('ANOMALY CORROBORATED',t.id+' ↔ '+siteId,'intel')}else if(/^04-0[45]$/.test(campaignMission||'')&&t.indicatorDeveloped){t.indicatorCorroborated=true;cpNotice('INDICATOR CORROBORATED',t.indicator+' // '+t.id+' ↔ '+siteId,'intel')}return true}
+function mirageCorroborateObservedTrack(t){if(!t||!t.isAnomaly)return false;const m=mirageMissionConfig(),siteId=(m.associations||{})[t.id];if(!siteId)return false;const site=mirageSites.find(s=>s.id===siteId);if(!site||!site.capabilityAssessed)return false;if(campaignMission==='04-03'){t.corroborated=true;ciRadioCampaignMirage('corroborated',t.id);cpNotice('ANOMALY CORROBORATED',t.id+' ↔ '+siteId,'intel')}else if(/^04-0[45]$/.test(campaignMission||'')&&t.indicatorDeveloped){t.indicatorCorroborated=true;ciRadioCampaignMirage('corroborated',t.id);cpNotice('INDICATOR CORROBORATED',t.indicator+' // '+t.id+' ↔ '+siteId,'intel')}return true}
 const MIRAGE_COLLECT_MS=4200;
 var mirageSites=[],mirageTraffic=[],mirageSiteSel=null,mirageTrafficSel=null,mirageLinks=new Set(),mirageEnding=false,mirageAssessment=null,mirageSelectedJudgment=null;
 const MIRAGE_TRACK_TRUTH=['FRIENDLY','NEUTRAL','NEUTRAL','NEUTRAL','NEUTRAL','IRREGULAR','IRREGULAR','HOSTILE','HOSTILE','UNKNOWN'];
@@ -2947,8 +4766,8 @@ function mirageLayoutTrackLabels(){
  }
 }
 function mirageRender(){mirageLayoutTrackLabels();for(const t of mirageTraffic){const hit=t.el?.querySelector('.mirage-mover-hit');if(hit)hit.setAttribute('r',String(cpTouchRadius()));const c=mirageColor(t.type);t.el?.setAttribute('transform',`translate(${t.x} ${t.y})`);const symbol=t.el?.querySelector('.mirage-track-symbol');if(symbol)symbol.setAttribute('transform',`rotate(${t.heading||0}) scale(1.5)`);if(t.el){t.el.style.color=c;t.el.classList.toggle('resolved',t.type!=='UNKNOWN');t.el.classList.toggle('observed',!!t.postureObserved&&t.type==='UNKNOWN');for(const type of ['friendly','neutral','irregular','hostile'])t.el.classList.toggle('classified-'+type,t.type===type.toUpperCase());t.el.classList.toggle('selected',t===mirageTrafficSel)}}for(const s of mirageSites){s.el?.classList.toggle('characterized',s.characterized);s.el?.classList.toggle('capability-assessed',s.capabilityAssessed)}}
-function mirageTick(dt){if(!running||!/^04-0[1-5]$/.test(campaignMission||'')||activeOA!=='MIRAGE')return;const cfg=window.CP_MIRAGE_MAP;if(!cfg)return;for(const t of mirageTraffic){const a=cfg.nodes[t.route[t.leg]],b=cfg.nodes[t.route[(t.leg+1)%t.route.length]],d=Math.max(1,Math.hypot(b[0]-a[0],b[1]-a[1]));t.t+=t.speed*dt/d;if(t.t>=1){t.t=0;t.leg=(t.leg+1)%t.route.length}const p=cfg.nodes[t.route[t.leg]],q=cfg.nodes[t.route[(t.leg+1)%t.route.length]];t.x=p[0]+(q[0]-p[0])*t.t;t.y=p[1]+(q[1]-p[1])*t.t;t.heading=H(q[0]-p[0],q[1]-p[1]);let near=null,nd=1e9;for(const s of mirageSites){const dd=Math.hypot(t.x-s.x,t.y-s.y);if(dd<nd){nd=dd;near=s}}if(near&&nd<=42&&t.lastSite!==near.id){t.lastSite=near.id;if(near.characterized&&t.type!=='UNKNOWN'){const key=t.id+'@'+near.id;if(!mirageLinks.has(key)){mirageLinks.add(key);if(campaignMission==='04-03'&&t.postureObserved&&t.isAnomaly)t.corroborated=true;if(/^04-0[45]$/.test(campaignMission||'')&&t.indicatorDeveloped&&t.isAnomaly)t.indicatorCorroborated=true;cpNotice('LINK ESTABLISHED',t.id+' ↔ '+near.id,'intel');score+=20;mirageProgress()}}}else if(nd>65)t.lastSite=null}mirageRender();if(mirageSiteSel||mirageTrafficSel)mirageSpot()}
-function mirageCollect(){const o=mirageSiteSel||mirageTrafficSel;if(!running||!o||o.collecting)return;const inside=Math.hypot(A.x-o.x,A.y-o.y)<=cpEffectiveISRRadius();if(!inside)return;const siteDone=mirageSiteSel&&(/^04-0[3-5]$/.test(campaignMission||'')?true:campaignMission==='04-02'?o.capabilityAssessed:o.characterized);const trackDone=mirageTrafficSel&&(/^04-0[3-5]$/.test(campaignMission||'')?o.postureObserved:o.type!=='UNKNOWN');if(siteDone||trackDone)return;stopCollect();col=o;o.collecting=true;const base=o.collectMs||0,st=performance.now();ci=setInterval(()=>{const covered=Math.hypot(A.x-o.x,A.y-o.y)<=cpEffectiveISRRadius();if(!covered){o.collectMs=Math.min(MIRAGE_COLLECT_MS,base+performance.now()-st);o.collecting=false;clearInterval(ci);ci=null;col=null;mirageSpot();ui(true);return}o.collectMs=Math.min(MIRAGE_COLLECT_MS,base+performance.now()-st);pct=Math.floor(o.collectMs/MIRAGE_COLLECT_MS*100);mirageSpot();ui(true);if(o.collectMs>=MIRAGE_COLLECT_MS){clearInterval(ci);ci=null;col=null;o.collecting=false;o.collectMs=0;if(mirageSiteSel){if(campaignMission==='04-02'){o.capabilityAssessed=true;cpNotice('CAPABILITY ASSESSED',o.id+' // '+(o.capability||'SUPPORT CAPACITY'),'intel')}else{o.characterized=true;cpNotice('SITE CHARACTERIZED',o.id+' // '+o.label,'intel')}}else{if(/^04-0[3-5]$/.test(campaignMission||'')){o.postureObserved=true;if(/^04-0[45]$/.test(campaignMission||'')&&o.indicator){o.indicatorDeveloped=true;cpNotice('INDICATOR DEVELOPED',o.indicator+' // '+o.id,'intel');mirageCorroborateObservedTrack(o)}else{cpNotice(o.isAnomaly?'BASELINE DEVIATION':'BASELINE CONSISTENT',o.id+' // OBSERVATION COMPLETE','intel');mirageCorroborateObservedTrack(o)}}else{o.type=o.truth==='UNKNOWN'?'NEUTRAL':o.truth;cpNotice('TRACK RESOLVED',o.id+' // '+o.type,'intel')}}score+=25;sound('classify');mirageRender();mirageProgress();mirageSpot();ui(true)}},80)}
+function mirageTick(dt){if(!running||!/^04-0[1-5]$/.test(campaignMission||'')||activeOA!=='MIRAGE')return;const cfg=window.CP_MIRAGE_MAP;if(!cfg)return;for(const t of mirageTraffic){const a=cfg.nodes[t.route[t.leg]],b=cfg.nodes[t.route[(t.leg+1)%t.route.length]],d=Math.max(1,Math.hypot(b[0]-a[0],b[1]-a[1]));t.t+=t.speed*dt/d;if(t.t>=1){t.t=0;t.leg=(t.leg+1)%t.route.length}const p=cfg.nodes[t.route[t.leg]],q=cfg.nodes[t.route[(t.leg+1)%t.route.length]];t.x=p[0]+(q[0]-p[0])*t.t;t.y=p[1]+(q[1]-p[1])*t.t;t.heading=H(q[0]-p[0],q[1]-p[1]);let near=null,nd=1e9;for(const s of mirageSites){const dd=Math.hypot(t.x-s.x,t.y-s.y);if(dd<nd){nd=dd;near=s}}if(near&&nd<=42&&t.lastSite!==near.id){t.lastSite=near.id;if(near.characterized&&t.type!=='UNKNOWN'){const key=t.id+'@'+near.id;if(!mirageLinks.has(key)){mirageLinks.add(key);if(campaignMission==='04-03'&&t.postureObserved&&t.isAnomaly){t.corroborated=true;ciRadioCampaignMirage('corroborated',t.id);}if(/^04-0[45]$/.test(campaignMission||'')&&t.indicatorDeveloped&&t.isAnomaly){t.indicatorCorroborated=true;ciRadioCampaignMirage('corroborated',t.id);}cpNotice('LINK ESTABLISHED',t.id+' ↔ '+near.id,'intel');score+=20;mirageProgress()}}}else if(nd>65)t.lastSite=null}mirageRender();if(mirageSiteSel||mirageTrafficSel)mirageSpot()}
+function mirageCollect(){const o=mirageSiteSel||mirageTrafficSel;if(!running||!o||o.collecting)return;const inside=Math.hypot(A.x-o.x,A.y-o.y)<=cpEffectiveISRRadius();if(!inside)return;const siteDone=mirageSiteSel&&(/^04-0[3-5]$/.test(campaignMission||'')?true:campaignMission==='04-02'?o.capabilityAssessed:o.characterized);const trackDone=mirageTrafficSel&&(/^04-0[3-5]$/.test(campaignMission||'')?o.postureObserved:o.type!=='UNKNOWN');if(siteDone||trackDone)return;stopCollect();col=o;o.collecting=true;ciRadioMissionCollection();ciRadioEvent('isrCollectionStart');const base=o.collectMs||0,st=performance.now();ci=setInterval(()=>{const covered=Math.hypot(A.x-o.x,A.y-o.y)<=cpEffectiveISRRadius();if(!covered){o.collectMs=Math.min(MIRAGE_COLLECT_MS,base+performance.now()-st);o.collecting=false;clearInterval(ci);ci=null;col=null;mirageSpot();ui(true);return}o.collectMs=Math.min(MIRAGE_COLLECT_MS,base+performance.now()-st);pct=Math.floor(o.collectMs/MIRAGE_COLLECT_MS*100);mirageSpot();ui(true);if(o.collectMs>=MIRAGE_COLLECT_MS){clearInterval(ci);ci=null;col=null;o.collecting=false;o.collectMs=0;if(mirageSiteSel){if(campaignMission==='04-02'){o.capabilityAssessed=true;cpNotice('CAPABILITY ASSESSED',o.id+' // '+(o.capability||'SUPPORT CAPACITY'),'intel')}else{o.characterized=true;cpNotice('SITE CHARACTERIZED',o.id+' // '+o.label,'intel')}}else{if(/^04-0[3-5]$/.test(campaignMission||'')){o.postureObserved=true;if(/^04-0[45]$/.test(campaignMission||'')&&o.indicator){o.indicatorDeveloped=true;ciRadioCampaignMirage('indicator',o.id);cpNotice('INDICATOR DEVELOPED',o.indicator+' // '+o.id,'intel');mirageCorroborateObservedTrack(o)}else{cpNotice(o.isAnomaly?'BASELINE DEVIATION':'BASELINE CONSISTENT',o.id+' // OBSERVATION COMPLETE','intel');mirageCorroborateObservedTrack(o)}}else{o.type=o.truth==='UNKNOWN'?'NEUTRAL':o.truth;cpNotice('TRACK RESOLVED',o.id+' // '+o.type,'intel')}}score+=25;sound('classify');ciRadioEvent('isrCollectionComplete');mirageRender();mirageProgress();mirageSpot();ui(true)}},80)}
 function mirageSpot(){const o=mirageSiteSel||mirageTrafficSel,box=$('#spotReport');if(!box||!/^04-0[1-5]$/.test(campaignMission||'')||!o){if(box)box.hidden=true;return}box.hidden=false;const site=!!mirageSiteSel,done=site?(/^04-0[3-5]$/.test(campaignMission||'')?true:campaignMission==='04-02'?o.capabilityAssessed:o.characterized):(/^04-0[3-5]$/.test(campaignMission||'')?o.postureObserved:o.type!=='UNKNOWN'),inside=Math.hypot(A.x-o.x,A.y-o.y)<=cpEffectiveISRRadius();box.style.setProperty('--spot-color',site?'#d6b47c':mirageColor(o.type));$('#spotTitle').textContent='SPOT // '+o.id;if(!site&&/^04-0[3-5]$/.test(campaignMission||'')){$('#spotClass').textContent='CLASS // '+o.type;const label=campaignMission==='04-03'?'POSTURE':campaignMission==='04-04'?'INDICATION':'WARNING';$('#spotContext').textContent=o.collecting?(label+' COLLECTION // '+Math.floor(o.collectMs/MIRAGE_COLLECT_MS*100)+'%'):o.postureObserved?(o.indicatorDeveloped?('INDICATOR // '+o.indicator+(o.indicatorCorroborated?' // CORROBORATED':'')):(campaignMission==='04-03'?('POSTURE // '+(o.isAnomaly?(o.corroborated?'BASELINE DEVIATION // CORROBORATED':'BASELINE DEVIATION'):'BASELINE CONSISTENT')):(label+' // NO CORROBORATED INDICATOR'))):(inside?label+' // NOT OBSERVED // RE-OBSERVE AVAILABLE':label+' // NOT OBSERVED // NO COVERAGE')}else if(site&&campaignMission==='04-02'){$('#spotClass').textContent=o.label;$('#spotContext').textContent=o.collecting?('CAPABILITY COLLECTION // '+Math.floor(o.collectMs/MIRAGE_COLLECT_MS*100)+'%'):done?('CAPABILITY // '+(o.capability||'ASSESSED')):(inside?'ASSESS CAPABILITY // AVAILABLE':'ASSESS CAPABILITY // NO COVERAGE')}else{$('#spotClass').textContent=site?(done?o.label:'SITE // UNCHARACTERIZED'):(done?o.type:'UNKNOWN');$('#spotContext').textContent=o.collecting?('COLLECT // '+Math.floor(o.collectMs/MIRAGE_COLLECT_MS*100)+'%'):done?(site?'SITE // CHARACTERIZED':'TRACK // RESOLVED'):(inside?'COLLECT // AVAILABLE':'COLLECT // NO COVERAGE')}}
 function mirageDetail(){const o=mirageSiteSel||mirageTrafficSel;if(!o){updateSpotReport(null,false);$('#none').hidden=false;$('#detail').hidden=true;return}$('#none').hidden=true;$('#detail').hidden=false;const site=!!mirageSiteSel,done=site?(/^04-0[3-5]$/.test(campaignMission||'')?true:campaignMission==='04-02'?o.capabilityAssessed:o.characterized):(/^04-0[3-5]$/.test(campaignMission||'')?o.postureObserved:o.type!=='UNKNOWN'),inside=Math.hypot(A.x-o.x,A.y-o.y)<=cpEffectiveISRRadius();$('#tid').textContent=o.id;$('#type').textContent=site?(/^04-0[3-5]$/.test(campaignMission||'')?(o.capability||o.label):campaignMission==='04-02'?(done?(o.capability||'CAPABILITY ASSESSED'):o.label):(done?o.label:'UNCHARACTERIZED')):(/^04-0[3-5]$/.test(campaignMission||'')?o.type:(done?o.type:'UNKNOWN'));$('#motion').textContent=site?'FIXED':'MOBILE';$('#collect').hidden=false;$('#collect').textContent=/^04-0[3-5]$/.test(campaignMission||'')&&!site?(o.postureObserved?(campaignMission==='04-03'?'POSTURE OBSERVED':o.indicatorDeveloped?'INDICATOR DEVELOPED':'OBSERVATION COMPLETE'):inside?(o.collectMs?'RESUME RE-OBSERVE':'RE-OBSERVE '+(campaignMission==='04-03'?'POSTURE':campaignMission==='04-04'?'INDICATION':'WARNING')):'RE-OBSERVE // NO COVERAGE'):(done?'COLLECTION COMPLETE':inside?(o.collectMs?'RESUME COLLECT':(site&&campaignMission==='04-02'?'ASSESS CAPABILITY':'COLLECT')):'COLLECT // NO COVERAGE');$('#collect').disabled=!running||done||!inside||o.collecting;$('#prog').hidden=!o.collecting;$('#pct').textContent=Math.floor((o.collectMs||0)/MIRAGE_COLLECT_MS*100)+'%';$('#bar').style.width=Math.floor((o.collectMs||0)/MIRAGE_COLLECT_MS*100)+'%';$('#dec').hidden=true;mirageSpot()}
 function mirageProgress(){if(!/^04-0[1-5]$/.test(campaignMission||''))return;const v=mirageMissionValues(),m=mirageMissionConfig();if(!mirageEnding&&v.every((x,i)=>x>=m.goals[i])){mirageEnding=true;ciRuntimeTimeout(()=>campaignMission==='04-01'?mirageFinish0401():campaignMission==='04-02'?mirageFinish0402():campaignMission==='04-03'?mirageFinish0403():campaignMission==='04-04'?mirageFinish0404():mirageWarningReady(),350)}ui(true)}
@@ -2958,11 +4777,11 @@ function mirageFinish0403(){const rk=$('#resultKicker');if(rk)rk.textContent='CA
 function mirageFinish0404(){const rk=$('#resultKicker');if(rk)rk.textContent='CAMPAIGN 04 // OA MIRAGE';campaignFinished=true;running=false;stopCollect();window.CP_MENU=true;A.dest=null;A.mode='IDLE';campaignProgressionWrite('ci-c04-04-complete','1');cpRefreshMirage();const v=mirageMissionValues();$('#resultTitle').textContent='INDICATIONS // MISSION COMPLETE';$('#resultBody').innerHTML='OA MIRAGE // 04-04 INDICATIONS<br>CORRELATED INDICATORS DEVELOPED<br><br>INDICATORS // '+v[0]+' / 3<br>CORROBORATED // '+v[1]+' / 2<br>TRACKS // '+v[2]+' / 6<br>SCORE // '+Math.max(0,Math.round(score));$('#resultContinue').classList.remove('hidden');$('#resultRetry').classList.add('hidden');$('#campaignResult').classList.remove('hidden');outcomeFeedback(true);ui(true)}
 function mirageAssessmentReady(){if(campaignMission!=='04-05'||campaignFinished||mirageAssessment)return false;const v=mirageMissionValues(),m=mirageMissionConfig();return v.every((x,i)=>x>=m.goals[i])}
 function mirageShowAssessment(){if(!mirageAssessmentReady())return;const a=$('#mirageAssessment');if(a)a.hidden=false;const summary=$('#mirageEvidenceSummary');if(summary)summary.hidden=false;const v=mirageMissionValues();const metrics=$('#mirageReportMetrics');if(metrics)metrics.textContent='INDICATORS // '+v[0]+' / 3\nCORROBORATED // '+v[1]+' / 2\nTRACKS OBSERVED // '+v[2]+' / 6';const evidence=mirageTraffic.filter(t=>t.indicatorDeveloped&&t.indicator).slice(0,3);['mirageEvidence1','mirageEvidence2','mirageEvidence3'].forEach((id,i)=>{const el=$('#'+id),t=evidence[i];if(el)el.textContent=t?(t.id+' // '+t.indicator+' // '+(t.indicatorCorroborated?'CORROBORATED':'OBSERVED')+(t.indicatorCorroborated?' // '+((mirageMissionConfig().associations||{})[t.id]||'ASSOCIATED SITE'):'')):'INDICATOR // PENDING'});const overlay=$('#mirageAssessmentOverlay');if(overlay)overlay.classList.remove('hidden');ui(true)}
-function mirageWarningReady(){if(!mirageAssessmentReady())return;mirageEnding=true;const reopen=$('#mirageReopenAssessment');if(reopen)reopen.hidden=false;cpNotice('ASSESSMENT REQUIRED','MULTIPLE INDICATORS EXCEED BASELINE // ISSUE ANALYTIC JUDGMENT','intel');mirageShowAssessment()}
+function mirageWarningReady(){if(!mirageAssessmentReady())return;ciRadioMissionPrimary();mirageEnding=true;const reopen=$('#mirageReopenAssessment');if(reopen)reopen.hidden=false;cpNotice('ASSESSMENT REQUIRED','MULTIPLE INDICATORS EXCEED BASELINE // ISSUE ANALYTIC JUDGMENT','intel');mirageShowAssessment()}
 function mirageSelectJudgment(level){if(!mirageAssessmentReady()||!['ROUTINE','ELEVATED','WARNING'].includes(level))return;mirageSelectedJudgment=level;['ROUTINE','ELEVATED','WARNING'].forEach(x=>{const b=$('#assess'+x[0]+x.slice(1).toLowerCase());if(b)b.setAttribute('aria-pressed',String(x===level))});const label=$('#mirageSelectedJudgment');if(label)label.textContent='ASSESSMENT // '+level;const submit=$('#mirageSubmitJudgment');if(submit)submit.disabled=false}
 function mirageCloseAssessment(){const overlay=$('#mirageAssessmentOverlay');if(overlay)overlay.classList.add('hidden')}
 function mirageConfirmAssessment(){if(!mirageAssessmentReady()||!mirageSelectedJudgment)return;mirageSubmitAssessment(mirageSelectedJudgment)}
-function mirageSubmitAssessment(level){if(!mirageAssessmentReady()||level!==mirageSelectedJudgment)return;mirageCloseAssessment();const reopen=$('#mirageReopenAssessment');if(reopen)reopen.hidden=true;mirageAssessment=level;const correct=level==='WARNING';score+=correct?100:-40;campaignFinished=true;running=false;stopCollect();window.CP_MENU=true;A.dest=null;A.mode='IDLE';if(correct){campaignProgressionWrite('ci-c04-05-complete','1');progressionCollectUnlocks();}cpRefreshMirage();const v=mirageMissionValues();$('#mirageAssessment').hidden=true;const es=$('#mirageEvidenceSummary');if(es)es.hidden=true;const rk=$('#resultKicker');if(rk)rk.textContent='CAMPAIGN 04 // OA MIRAGE';$('#resultTitle').textContent=correct?'WARNING // CAMPAIGN COMPLETE':'WARNING // REASSESS';const reasoning=correct?'MULTIPLE INDEPENDENT INDICATORS, CORROBORATED INFRASTRUCTURE ASSOCIATIONS, AND DEPARTURE FROM ESTABLISHED BASELINE SUPPORT WARNING OF HOSTILE PREPARATION.':'ASSESSMENT NOT SUPPORTED. THREE INDEPENDENT INDICATORS EXCEED THE ESTABLISHED BASELINE AND TWO ARE CORROBORATED THROUGH ASSESSED INFRASTRUCTURE RELATIONSHIPS. THIS CONVERGENCE SUPPORTS WARNING RATHER THAN '+level+'.';$('#resultBody').innerHTML='OA MIRAGE // 04-05 WARNING<br>ASSESSMENT // '+level+'<br>CONFIDENCE // '+(correct?'HIGH':'LOW')+'<br><br>INDICATORS // '+v[0]+' / 3<br>CORROBORATED // '+v[1]+' / 2<br>TRACKS // '+v[2]+' / 6<br><br>'+reasoning+'<br>SCORE // '+Math.max(0,Math.round(score));$('#resultContinue').classList.toggle('hidden',!correct);$('#resultRetry').classList.toggle('hidden',correct);$('#campaignResult').classList.remove('hidden');outcomeFeedback(correct);ui(true)}
+function mirageSubmitAssessment(level){if(!mirageAssessmentReady()||level!==mirageSelectedJudgment)return;mirageCloseAssessment();const reopen=$('#mirageReopenAssessment');if(reopen)reopen.hidden=true;mirageAssessment=level;ciRadioCampaignAssessment();const correct=level==='WARNING';score+=correct?100:-40;campaignFinished=true;running=false;stopCollect();window.CP_MENU=true;A.dest=null;A.mode='IDLE';if(correct){campaignProgressionWrite('ci-c04-05-complete','1');progressionCollectUnlocks();}cpRefreshMirage();const v=mirageMissionValues();$('#mirageAssessment').hidden=true;const es=$('#mirageEvidenceSummary');if(es)es.hidden=true;const rk=$('#resultKicker');if(rk)rk.textContent='CAMPAIGN 04 // OA MIRAGE';$('#resultTitle').textContent=correct?'WARNING // CAMPAIGN COMPLETE':'WARNING // REASSESS';const reasoning=correct?'MULTIPLE INDEPENDENT INDICATORS, CORROBORATED INFRASTRUCTURE ASSOCIATIONS, AND DEPARTURE FROM ESTABLISHED BASELINE SUPPORT WARNING OF HOSTILE PREPARATION.':'ASSESSMENT NOT SUPPORTED. THREE INDEPENDENT INDICATORS EXCEED THE ESTABLISHED BASELINE AND TWO ARE CORROBORATED THROUGH ASSESSED INFRASTRUCTURE RELATIONSHIPS. THIS CONVERGENCE SUPPORTS WARNING RATHER THAN '+level+'.';$('#resultBody').innerHTML='OA MIRAGE // 04-05 WARNING<br>ASSESSMENT // '+level+'<br>CONFIDENCE // '+(correct?'HIGH':'LOW')+'<br><br>INDICATORS // '+v[0]+' / 3<br>CORROBORATED // '+v[1]+' / 2<br>TRACKS // '+v[2]+' / 6<br><br>'+reasoning+'<br>SCORE // '+Math.max(0,Math.round(score));$('#resultContinue').classList.toggle('hidden',!correct);$('#resultRetry').classList.toggle('hidden',correct);$('#campaignResult').classList.remove('hidden');outcomeFeedback(correct);ui(true)}
 function cpRefreshMirage(){for(let n=1;n<=5;n++){const id='04-0'+n,done=progressionComplete('ci-c04-0'+n+'-complete'),available=campaignMissionUnlocked(id),st=$('#mission04'+String(n).padStart(2,'0')+'Status'),b=$('#mission04'+String(n).padStart(2,'0'));if(st)st.textContent=progressionStatusLabel('ci-c04-0'+n+'-complete',available,done);if(b){b.disabled=!available;b.classList.toggle('available',available)}}}
 function cpBrief0401(){if(!campaignMissionUnlocked('04-01'))return;$('#campaignMenu').classList.add('hidden');$('#briefing0401').classList.remove('hidden')}
 function cpBrief0402(){if(!campaignMissionUnlocked('04-02'))return;$('#campaignMenu').classList.add('hidden');$('#briefing0402').classList.remove('hidden')}
@@ -2974,7 +4793,7 @@ function cpBegin0402(){if(!campaignMissionUnlocked('04-02'))return;missionTransi
 function cpBegin0403(){if(!campaignMissionUnlocked('04-03'))return;missionTransition('04-03 // POSTURE','OA MIRAGE // LOADING OPERATION',cpBegin0403Now)}
 function cpBegin0404(){if(!campaignMissionUnlocked('04-04'))return;missionTransition('04-04 // INDICATIONS','OA MIRAGE // LOADING OPERATION',cpBegin0404Now)}
 function cpBegin0405(){if(!campaignMissionUnlocked('04-05'))return;missionTransition('04-05 // WARNING','OA MIRAGE // LOADING OPERATION',cpBegin0405Now)}
-function cpBeginMirageNow(id){if(!campaignMissionUnlocked(id))return;musicSetMode('mission');campaignMenuOA='MIRAGE';campaignMission=id;campaignFinished=false;campaignCompromise=0;cpSetOAVisual('MIRAGE');cpHideCampaignOverlays();window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();last=performance.now()}
+function cpBeginMirageNow(id){if(!campaignMissionUnlocked(id))return;ciSelectMusicContext('campaign');musicSetMode('mission');campaignMenuOA='MIRAGE';campaignMission=id;campaignFinished=false;campaignCompromise=0;cpSetOAVisual('MIRAGE');cpHideCampaignOverlays();window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();last=performance.now()}
 function cpBegin0401Now(){cpBeginMirageNow('04-01')}
 function cpBegin0402Now(){cpBeginMirageNow('04-02')}
 function cpBegin0403Now(){cpBeginMirageNow('04-03')}
@@ -2996,7 +4815,7 @@ function cpTempestRefresh(){
 function cpTempestBrief(id){if(!cpTempestUnlocked(id))return;tempestBriefingMission=id;let o=$('#briefingTempest');if(!o){o=document.createElement('div');o.id='briefingTempest';o.className='gameoverlay';o.innerHTML='<div class="menupanel briefingpanel briefingpanel-tempest"><div class="briefing-scroll"><div class="menu-kicker">CAMPAIGN 05 // OA TEMPEST</div><div class="menu-title small" id="tempestBriefTitle"></div><p class="brief-copy" id="tempestBriefCopy"></p><div class="objectives"><div>MISSION OBJECTIVES</div><div id="tempestBriefGoals"></div><div>EXECUTION GUIDANCE</div><p id="tempestBriefGuidance"></p></div></div><div class="briefing-actions"><button id="tempestBriefBegin" class="menu-primary">BEGIN OPERATION</button><button id="tempestBriefBack" class="menu-secondary active">BACK TO CAMPAIGN</button></div></div>';document.body.appendChild(o);$('#tempestBriefBegin').addEventListener('click',()=>cpBeginTempest(tempestBriefingMission));$('#tempestBriefBack').addEventListener('click',()=>{o.classList.add('hidden');$('#campaignMenu').classList.remove('hidden')})}
  const b=TEMPEST_BRIEFS[id];$('#tempestBriefTitle').textContent=id+' // '+b.title;$('#tempestBriefBegin').textContent=id==='05-05'?'BEGIN FINAL OPERATION':'BEGIN OPERATION';$('#tempestBriefCopy').textContent=b.brief;$('#tempestBriefGoals').innerHTML=b.goals.map(x=>'<p>'+x+'</p>').join('');$('#tempestBriefGuidance').textContent=id==='05-01'?'Use ISR to discover unknown maritime tracks, collect evidence reports, then clear confirmed benign traffic or intercept confirmed hostile contacts. Base every disposition on collected evidence to protect intelligence integrity.':id==='05-04'||id==='05-05'?'Select and collect maritime tracks inside ISR coverage, resolve contacts from evidence, then prioritize corroborated high-interest vessels before their 3-minute window closes.':id==='05-03'?'Collect both tracks and observe each repeatedly under ISR to establish a unique shared-port or coordinated-movement association.':'Collect contacts and observe them repeatedly inside ISR coverage; AIS gaps alone do not establish intent.';$('#campaignMenu').classList.add('hidden');o.classList.remove('hidden')
 }function cpBeginTempest(id){if(!cpTempestUnlocked(id))return;missionTransition(id+' // '+TEMPEST_BRIEFS[id].title,'OA TEMPEST // LOADING OPERATION',()=>cpBeginTempestNow(id))}
-function cpBeginTempestNow(id){if(!cpTempestUnlocked(id))return;musicSetMode('mission');campaignMenuOA='TEMPEST';campaignMission=id;campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignCollectionInterrupted=0;campaignFinished=false;campaignCompromise=0;tempestFailureReason='';cpSetOAVisual('TEMPEST');cpHideCampaignOverlays();$('#briefingTempest')?.classList.add('hidden');window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();last=performance.now()}
+function cpBeginTempestNow(id){if(!cpTempestUnlocked(id))return;ciSelectMusicContext('campaign');musicSetMode('mission');campaignMenuOA='TEMPEST';campaignMission=id;campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignCollectionInterrupted=0;campaignFinished=false;campaignCompromise=0;tempestFailureReason='';cpSetOAVisual('TEMPEST');cpHideCampaignOverlays();$('#briefingTempest')?.classList.add('hidden');window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();last=performance.now()}
 /* CAMPAIGN 06 // POLARIS // FIVE-MISSION FIELDING */
 const POLARIS_BRIEFS={
  '06-01':{title:'ICE WATCH',brief:'Initial reporting indicates unfamiliar movement across the POLARIS archipelago. Routine research, rescue, and supply activity remains active. Establish a clean baseline before elevating any contact.',goals:['Resolve 8 contacts correctly','Collect supporting ISR on 4 contacts','Maintain at least 80% intelligence integrity'],guide:'Task ISR over the active corridors. Collect each unknown before classifying; clear routine research, rescue, and supply tracks, and intercept only confirmed threats.'},
@@ -3039,7 +4858,7 @@ function cpPolarisFinish(pass,reason=''){
 function cpPolarisRefresh(){const pane=$('#campaignPaneArctic');if(!pane)return;let list=pane.querySelector('.polaris-mission-list');if(!list){list=document.createElement('div');list.className='campaign-list c06-list polaris-mission-list';pane.appendChild(list)}Object.keys(POLARIS_BRIEFS).forEach(id=>{let b=document.getElementById('mission'+id.replace('-',''));if(!b){b=document.createElement('button');b.type='button';b.id='mission'+id.replace('-','');b.className='mission-row';b.innerHTML='<b>'+id+' // '+POLARIS_BRIEFS[id].title+'</b><span></span>';b.addEventListener('click',()=>cpPolarisBrief(id));list.appendChild(b)}const available=cpPolarisUnlocked(id),done=progressionComplete('ci-c06-'+id.slice(-2)+'-complete'),s=b.querySelector('span');b.disabled=!available;b.classList.toggle('available',available);if(s)s.textContent=progressionStatusLabel('ci-c06-'+id.slice(-2)+'-complete',available,done)})}
 function cpPolarisBrief(id){if(!cpPolarisUnlocked(id))return;polarisBriefingMission=id;let o=$('#briefingPolaris');if(!o){o=document.createElement('div');o.id='briefingPolaris';o.className='gameoverlay hidden';o.innerHTML='<div class="menupanel briefingpanel briefingpanel-polaris"><div class="briefing-scroll"><div class="menu-kicker">CAMPAIGN 06 // OA POLARIS</div><div class="menu-title small" id="polarisBriefTitle"></div><p class="brief-copy" id="polarisBriefCopy"></p><div class="objectives"><div>MISSION OBJECTIVES</div><div id="polarisBriefGoals"></div><div>EXECUTION GUIDANCE</div><p id="polarisBriefGuidance"></p></div></div><div class="briefing-actions"><button id="polarisBriefBegin" class="menu-primary">BEGIN OPERATION</button><button id="polarisBriefBack" class="menu-secondary active">BACK TO CAMPAIGN</button></div></div>';document.body.appendChild(o);$('#polarisBriefBegin').addEventListener('click',()=>cpPolarisBegin(polarisBriefingMission));$('#polarisBriefBack').addEventListener('click',()=>{o.classList.add('hidden');$('#campaignMenu').classList.remove('hidden')})}const b=POLARIS_BRIEFS[id];$('#polarisBriefTitle').textContent=id+' // '+b.title;$('#polarisBriefBegin').textContent=id==='06-05'?'BEGIN FINAL OPERATION':'BEGIN OPERATION';$('#polarisBriefCopy').textContent=b.brief;$('#polarisBriefGoals').innerHTML=b.goals.map(x=>'<p>'+x+'</p>').join('');$('#polarisBriefGuidance').textContent=b.guide;$('#campaignMenu').classList.add('hidden');o.classList.remove('hidden')}
 function cpPolarisBegin(id){if(!cpPolarisUnlocked(id))return;missionTransition(id+' // '+POLARIS_BRIEFS[id].title,'OA POLARIS // LOADING OPERATION',()=>cpPolarisBeginNow(id))}
-function cpPolarisBeginNow(id){if(!cpPolarisUnlocked(id))return;musicSetMode('mission');campaignMenuOA='ARCTIC';campaignMission=id;campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignCollectionInterrupted=0;campaignFinished=false;campaignCompromise=0;cpPolarisReset();cpSetOAVisual('ARCTIC');cpHideCampaignOverlays();$('#briefingPolaris')?.classList.add('hidden');window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();last=performance.now()}
+function cpPolarisBeginNow(id){if(!cpPolarisUnlocked(id))return;ciSelectMusicContext('campaign');musicSetMode('mission');campaignMenuOA='ARCTIC';campaignMission=id;campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignCollectionInterrupted=0;campaignFinished=false;campaignCompromise=0;cpPolarisReset();cpSetOAVisual('ARCTIC');cpHideCampaignOverlays();$('#briefingPolaris')?.classList.add('hidden');window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();last=performance.now()}
 $('#resultRetry')?.addEventListener('click',e=>{if(!cpPolarisId())return;e.preventDefault();e.stopImmediatePropagation();cpPolarisBegin(campaignMission)},true);
 function cpHideCampaignOverlays(){['campaignMenu','briefing0101','briefing0102','briefing0103','briefing0104','briefing0105','briefing0301','briefing0302','briefing0303','briefing0304','briefing0305','briefing0401','briefing0402','briefing0403','briefing0404','briefing0405','briefingTempest','briefingPolaris','campaignResult'].forEach(id=>$('#'+id)?.classList.add('hidden'))}
 let campaignMenuOA='KESTREL';function refreshCampaignOAClassification(now=performance.now()){
@@ -3090,7 +4909,7 @@ function cpBegin0501(){
 }
 function cpBegin0501Now(){
  if(!cpTempestUnlocked('05-01'))return;
- musicSetMode('mission');
+ ciSelectMusicContext('campaign');musicSetMode('mission');
  campaignMenuOA='TEMPEST';
  campaignMission='05-01';
  campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignCollectionInterrupted=0;campaignFinished=false;campaignCompromise=0;
@@ -3102,7 +4921,7 @@ function cpBegin0501Now(){
  deploy();
  last=performance.now();
 }
-function cpCampaignMenu(){ciCommendationAbandonOperation();ciRuntimeInvalidate();ciFirstVisitMark('campaign');progressionMarkRead('campaign');refreshProgressionBadges();['briefing0301','briefing0302','briefing0303','briefing0304','briefing0305','briefing0401','briefing0402','briefing0403','briefing0404','briefing0405','briefingPolaris'].forEach(id=>$('#'+id)?.classList.add('hidden'));cpSetOAVisual(campaignMenuOA);selectCampaignOA(campaignMenuOA);cpRefreshCampaign02();cpRefreshVerdant();cpRefreshMirage();cpTempestRefresh();cpPolarisRefresh();clearTutorialState();musicSetMode('menu');cpRefreshCampaign();window.CP_MENU=true;window.CP_PAUSED=false;running=false;stopCollect();$('#mainMenu').classList.add('hidden');$('#pauseMenu').classList.add('hidden');$('#briefing0101').classList.add('hidden');$('#briefing0102').classList.add('hidden');$('#briefing0103').classList.add('hidden');$('#briefing0104').classList.add('hidden');$('#briefing0105').classList.add('hidden');$('#campaignResult').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')}
+function cpCampaignMenu(){ciRadioRetainTerminalTraffic();ciSelectMusicContext('strategic');ciCommendationAbandonOperation();ciRuntimeInvalidate();ciFirstVisitMark('campaign');progressionMarkRead('campaign');refreshProgressionBadges();['briefing0301','briefing0302','briefing0303','briefing0304','briefing0305','briefing0401','briefing0402','briefing0403','briefing0404','briefing0405','briefingPolaris'].forEach(id=>$('#'+id)?.classList.add('hidden'));cpSetOAVisual(campaignMenuOA);selectCampaignOA(campaignMenuOA);cpRefreshCampaign02();cpRefreshVerdant();cpRefreshMirage();cpTempestRefresh();cpPolarisRefresh();clearTutorialState();musicSetMode('menu');cpRefreshCampaign();window.CP_MENU=true;window.CP_PAUSED=false;running=false;stopCollect();$('#mainMenu').classList.add('hidden');$('#pauseMenu').classList.add('hidden');$('#briefing0101').classList.add('hidden');$('#briefing0102').classList.add('hidden');$('#briefing0103').classList.add('hidden');$('#briefing0104').classList.add('hidden');$('#briefing0105').classList.add('hidden');$('#campaignResult').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')}
 function cpBrief0101(){$('#campaignMenu').classList.add('hidden');$('#briefing0101').classList.remove('hidden')}
 function cpUnlocked0102(){
   if(devProgressionBypassActive())return true;
@@ -3155,22 +4974,22 @@ const tutorialIntelSeen=new Set();
 function tutorialClearHighlights(){document.querySelectorAll('.training-target-highlight').forEach(el=>el.classList.remove('training-target-highlight'));$('#mapWrap')?.classList.remove('training-map-focus')}
 function tutorialSetHighlights(step){tutorialClearHighlights();const controls={1:['asset','isrTask'],3:['collect'],4:['clear'],6:['passiveDeploy'],7:['passiveDeploy'],8:['ewoSweep'],9:['supplyUse'],11:['tutorialNext'],12:['tutorialNext']}[step]||[];controls.forEach(id=>$('#'+id)?.classList.add('training-target-highlight'));if(step===3)T.filter(t=>!t.done&&t.type==='UNKNOWN').forEach(t=>t.el?.classList.add('training-target-highlight'));if(step===2||step===7)$('#mapWrap')?.classList.add('training-map-focus');if(step===5)[['MITIGATE','intelMitigate'],['EXPLOIT','intelExploit'],['SUPPLY','intelSupply']].forEach(([kind,id])=>{if(!tutorialIntelSeen.has(kind))$('#'+id)?.classList.add('training-target-highlight')});if(step===9||step===10)document.querySelectorAll('#blueSites .training-degraded').forEach(el=>el.classList.add('training-target-highlight'))}
 function clearTutorialState(){if(campaignMission==='TUTORIAL')passiveReset();tutorialStep=0;tutorialIntelSeen.clear();$("#mapWrap")?.classList.remove("training-intel-report");tutorialClearHighlights();const g=$('#tutorialGuide');if(g){g.classList.add('hidden');delete g.dataset.trainingStep}const n=$('#tutorialNext');if(n){n.textContent='CONTINUE';n.classList.add('hidden')} }
-function missionTransition(title,sub,fn){ciCommendationAbandonOperation();const transitionGeneration=ciRuntimeInvalidate();clearTutorialState();document.querySelectorAll('.gameoverlay').forEach(el=>el.classList.add('hidden'));const m=$('#missionLoad');$('#missionLoadTitle').textContent=title||'OA KESTREL';$('#missionLoadSub').textContent=sub||'ESTABLISHING TACTICAL PICTURE';m.classList.remove('hidden');m.classList.add('show');window.CP_MENU=true;setTimeout(()=>{if(transitionGeneration!==ciRuntimeGeneration)return;m.classList.remove('show');m.classList.add('hidden');window.CP_MENU=false;fn()},3000)}
+function missionTransition(title,sub,fn){ciRadioStop(true);ciCommendationAbandonOperation();const transitionGeneration=ciRuntimeInvalidate();clearTutorialState();document.querySelectorAll('.gameoverlay').forEach(el=>el.classList.add('hidden'));const m=$('#missionLoad');$('#missionLoadTitle').textContent=title||'OA KESTREL';$('#missionLoadSub').textContent=sub||'ESTABLISHING TACTICAL PICTURE';m.classList.remove('hidden');m.classList.add('show');window.CP_MENU=true;setTimeout(()=>{if(transitionGeneration!==ciRuntimeGeneration)return;m.classList.remove('show');m.classList.add('hidden');window.CP_MENU=false;fn()},3000)}
 function trainingPrime(){passiveCredits=9999;ewoUses=0;supplyPackages=1;const d=B.slice(0,2);d.forEach(b=>{b.exposure=100;b.degraded=true;b.reconstituting=false;cpRenderBlueSite(b);b.el.classList.add('training-degraded')});campaignCompromise=cpCompromiseFloor();ui(true)}
 function cpBegin0105(){if(!campaignMissionUnlocked('01-05'))return;missionTransition('01-05 // CONDITIONS SET','OA KESTREL // LOADING OPERATION',cpBegin0105Now)}
-function cpBegin0105Now(){if(!campaignMissionUnlocked('01-05'))return;musicSetMode('mission');campaignMission='01-05';campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignStationaryAssessed=0;campaignStationarySpawned=0;campaignProximityAssessed=0;campaignCollectionInterrupted=0;campaignCompromise=0;campaignFinished=false;cpIntelDropReset();cpHideCampaignOverlays();let w=$('#hostileCollectionWarning');if(w)w.classList.add('hidden');window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();last=performance.now()}
+function cpBegin0105Now(){if(!campaignMissionUnlocked('01-05'))return;ciSelectMusicContext('campaign');musicSetMode('mission');campaignMission='01-05';campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignStationaryAssessed=0;campaignStationarySpawned=0;campaignProximityAssessed=0;campaignCollectionInterrupted=0;campaignCompromise=0;campaignFinished=false;cpIntelDropReset();cpHideCampaignOverlays();let w=$('#hostileCollectionWarning');if(w)w.classList.add('hidden');window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();last=performance.now()}
 function cpBegin0104(){if(!campaignMissionUnlocked('01-04'))return;missionTransition('01-04 // CONTESTED','OA KESTREL // LOADING OPERATION',cpBegin0104Now)}
-function cpBegin0104Now(){if(!campaignMissionUnlocked('01-04'))return;musicSetMode('mission');campaignMission='01-04';campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignStationaryAssessed=0;campaignStationarySpawned=0;campaignProximityAssessed=0;campaignCollectionInterrupted=0;campaignCompromise=0;campaignFinished=false;cpIntelDropReset();cpHideCampaignOverlays();let w=$('#hostileCollectionWarning');if(w)w.classList.add('hidden');window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();last=performance.now()}
+function cpBegin0104Now(){if(!campaignMissionUnlocked('01-04'))return;ciSelectMusicContext('campaign');musicSetMode('mission');campaignMission='01-04';campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignStationaryAssessed=0;campaignStationarySpawned=0;campaignProximityAssessed=0;campaignCollectionInterrupted=0;campaignCompromise=0;campaignFinished=false;cpIntelDropReset();cpHideCampaignOverlays();let w=$('#hostileCollectionWarning');if(w)w.classList.add('hidden');window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();last=performance.now()}
 
 function cpBegin0103(){if(!campaignMissionUnlocked('01-03'))return;missionTransition('01-03 // INDICATORS','OA KESTREL // LOADING OPERATION',cpBegin0103Now)}
-function cpBegin0103Now(){if(!campaignMissionUnlocked('01-03'))return;musicSetMode('mission');campaignMission='01-03';campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignStationaryAssessed=0;campaignStationarySpawned=0;campaignProximityAssessed=0;campaignFinished=false;cpHideCampaignOverlays();window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();last=performance.now()}
+function cpBegin0103Now(){if(!campaignMissionUnlocked('01-03'))return;ciSelectMusicContext('campaign');musicSetMode('mission');campaignMission='01-03';campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignStationaryAssessed=0;campaignStationarySpawned=0;campaignProximityAssessed=0;campaignFinished=false;cpHideCampaignOverlays();window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();last=performance.now()}
 
 function cpBegin0102(){if(!campaignMissionUnlocked('01-02'))return;missionTransition('01-02 // PATTERN','OA KESTREL // LOADING OPERATION',cpBegin0102Now)}
-function cpBegin0102Now(){if(!campaignMissionUnlocked('01-02'))return;musicSetMode('mission');campaignMission='01-02';campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignStationaryAssessed=0;campaignStationarySpawned=0;campaignFinished=false;cpHideCampaignOverlays();window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();last=performance.now()}
+function cpBegin0102Now(){if(!campaignMissionUnlocked('01-02'))return;ciSelectMusicContext('campaign');musicSetMode('mission');campaignMission='01-02';campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignStationaryAssessed=0;campaignStationarySpawned=0;campaignFinished=false;cpHideCampaignOverlays();window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();last=performance.now()}
 
 function cpBegin0101(){missionTransition('01-01 // ESTABLISH','OA KESTREL // LOADING OPERATION',cpBegin0101Now)}
-function cpBegin0101Now(){musicSetMode('mission');campaignMission='01-01';campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignFinished=false;cpHideCampaignOverlays();window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();last=performance.now()}
-function outcomeFeedback(pass){ciCommendationFinishCampaign(pass);const overlay=$('#campaignResult'),region=String(campaignMission||'').slice(0,2),oa={'01':'KESTREL','02':'VANTAGE','03':'VERDANT','04':'MIRAGE','05':'TEMPEST','06':'POLARIS'}[region],kicker=$('#resultKicker');if(kicker&&oa)kicker.textContent='CAMPAIGN '+region+' // OA '+oa;$('#resultReturnCommand')?.classList.toggle('hidden',pass);if(pass){playAsset(missionSuccessAudio,.9,'sfx');banner('MISSION COMPLETE // CONDITIONS SET',2200);overlay.classList.remove('loss-flash');overlay.classList.add('win-flash')}else{playAsset(missionFailAudio,.95,'sfx');banner('MISSION FAILURE // CONDITIONS NOT SET',2600);overlay.classList.remove('win-flash');overlay.classList.add('loss-flash')}}
+function cpBegin0101Now(){ciSelectMusicContext('campaign');musicSetMode('mission');campaignMission='01-01';campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignFinished=false;cpHideCampaignOverlays();window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();last=performance.now()}
+function outcomeFeedback(pass){ciRadioMissionOutcome(pass);ciRadioCampaignOutcome(pass);ciCommendationFinishCampaign(pass);const overlay=$('#campaignResult'),region=String(campaignMission||'').slice(0,2),oa={'01':'KESTREL','02':'VANTAGE','03':'VERDANT','04':'MIRAGE','05':'TEMPEST','06':'POLARIS'}[region],kicker=$('#resultKicker');if(kicker&&oa)kicker.textContent='CAMPAIGN '+region+' // OA '+oa;$('#resultReturnCommand')?.classList.toggle('hidden',pass);if(pass){playAsset(missionSuccessAudio,.9,'sfx');banner('MISSION COMPLETE // CONDITIONS SET',2200);overlay.classList.remove('loss-flash');overlay.classList.add('win-flash')}else{playAsset(missionFailAudio,.95,'sfx');banner('MISSION FAILURE // CONDITIONS NOT SET',2600);overlay.classList.remove('win-flash');overlay.classList.add('loss-flash')}}
 function cpCheck0101(){if(campaignMission!=='01-01'||campaignFinished)return;if(campaignCorrect>=10){campaignFinished=true;running=false;stopCollect();window.CP_MENU=true;const pass=integrity>=80;if(pass){campaignProgressionWrite('ci-c01-01-complete','1');campaignProgressionWrite('ci-c01-0102-unlocked','1');campaignSessionProgressionWrite('ci-c01-0102-unlocked','1');cpRefreshCampaign()}$('#resultTitle').textContent=pass?'CONDITIONS HAVE BEEN SET':'CONDITIONS NOT SET';$('#resultBody').innerHTML='OA KESTREL<br>INITIAL OPERATIONAL PICTURE '+(pass?'ESTABLISHED':'INCOMPLETE')+'<br><br>CONTACTS IDENTIFIED&nbsp;&nbsp;&nbsp;&nbsp;'+campaignIds+'<br>CORRECT DISPOSITIONS&nbsp;&nbsp;'+campaignCorrect+'<br>HOSTILE / IRREGULAR&nbsp;&nbsp;&nbsp;'+campaignThreatResolved+'<br>FRIENDLY / NEUTRAL&nbsp;&nbsp;&nbsp;'+campaignNonThreatResolved+'<br>INTELLIGENCE INTEGRITY&nbsp;'+Math.round(integrity)+'%<br>SCORE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+Math.max(0,Math.round(score));$('#resultContinue').classList.toggle('hidden',!pass);$('#resultRetry').classList.toggle('hidden',pass);$('#campaignResult').classList.remove('hidden');outcomeFeedback(pass)}}
 function cpCheck0102(){
 if(campaignMission!=='01-02'||campaignFinished)return;
@@ -3268,15 +5087,15 @@ function c02Unlocked(id){return campaignMissionUnlocked(id)}
 function cpRefreshCampaign02(){Object.keys(C02).forEach(id=>{let b=$('#mission'+id.replace('-','')),s=$('#mission'+id.replace('-','')+'Status');if(!b)return;let u=c02Unlocked(id),done=progressionComplete('ci-c02-'+id.slice(-2)+'-complete');b.disabled=!u;b.classList.toggle('available',u);if(s)s.textContent=progressionStatusLabel('ci-c02-'+id.slice(-2)+'-complete',u,done)})}
 function cpBrief02(id){if(!C02[id]||!c02Unlocked(id))return;let m=C02[id];$('#campaignMenu').classList.add('hidden');$('#briefing02').classList.remove('hidden');$('#briefing02Kicker').textContent='CAMPAIGN 02 // OA VANTAGE';$('#briefing02Title').textContent=id+' // '+m.title;$('#briefing02Copy').textContent=m.sub;$('#briefing02Need').textContent=m.need;$('#briefing02Guide').textContent=m.guide||'';$('#briefing02Begin').textContent=id==='02-05'?'BEGIN FINAL OPERATION':'BEGIN OPERATION';$('#briefing02Begin').dataset.mission=id}
 function cpBegin02(id){if(!campaignMissionUnlocked(id))return;let m=C02[id];if(!m)return;missionTransition(id+' // '+m.title,'OA VANTAGE // LOADING OPERATION',()=>cpBegin02Now(id))}
-function cpBegin02Now(id){if(!campaignMissionUnlocked(id))return;musicSetMode('mission');campaignMenuOA='VANTAGE';cpSetOAVisual('VANTAGE');campaignMission=id;campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignCollectionInterrupted=0;campaignCompromise=0;campaignFinished=false;networkAssociations.clear();networkLastPair.clear();campaign02AssocEvents=0;campaign02PatternTracks.clear();campaign02ContinuityTracks.clear();resetCampaignHints();cpIntelDropReset();cpHideCampaignOverlays();$('#briefing02').classList.add('hidden');window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();last=performance.now()}
+function cpBegin02Now(id){if(!campaignMissionUnlocked(id))return;ciSelectMusicContext('campaign');musicSetMode('mission');campaignMenuOA='VANTAGE';cpSetOAVisual('VANTAGE');campaignMission=id;campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignCollectionInterrupted=0;campaignCompromise=0;campaignFinished=false;networkAssociations.clear();networkLastPair.clear();campaign02AssocEvents=0;campaign02PatternTracks.clear();campaign02ContinuityTracks.clear();resetCampaignHints();cpIntelDropReset();cpHideCampaignOverlays();$('#briefing02').classList.add('hidden');window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();last=performance.now()}
 function resetCampaignHints(){campaignHintSig='';campaignHintAt=performance.now();campaignHintLevel=0}
 function campaignHintTick(now){if(campaignMission!=='02-05'||!running||campaignFinished)return;const s=campaign02Stats(),sig=[campaignCorrect,s.established,campaignCollectionInterrupted,Math.round(campaignCompromise/5)].join(':');if(sig!==campaignHintSig){campaignHintSig=sig;campaignHintAt=now;campaignHintLevel=0;return}const idle=now-campaignHintAt;if(idle>65000&&campaignHintLevel<2){campaignHintLevel=2;cpNotice('ANALYST ASSIST // DISRUPTION','Develop 3 supported relationships to establish the observed network, then interrupt hostile collection while keeping OE below 50%.','intel')}else if(idle>35000&&campaignHintLevel<1){campaignHintLevel=1;cpNotice('ANALYST ASSIST','Maintain coverage around VANTAGE activity areas. Distinct affiliated contacts observed together develop supported relationships.','intel')}}
 function cpCheckCampaign02(){if(!isCampaign02()||campaignFinished)return;if(usesThreatEnvironment()&&campaignCompromise>=60){cpFinishCampaign02(false);return}let m=C02[campaignMission],s=campaign02Stats();if(m&&m.pass(s))cpFinishCampaign02(true)}
 function cpFinishCampaign02(pass){if(campaignFinished)return;campaignMenuOA='VANTAGE';const rk=$('#resultKicker');if(rk)rk.textContent='CAMPAIGN 02 // OA VANTAGE';campaignFinished=true;running=false;stopCollect();window.CP_MENU=true;let id=campaignMission,m=C02[id],s=campaign02Stats();if(pass){campaignProgressionWrite('ci-c02-'+id.slice(-2)+'-complete','1');if(id==='02-05'){campaignProgressionWrite('ci-c02-complete','1');progressionCollectUnlocks()}cpRefreshCampaign02()}$('#resultTitle').textContent=pass?'NETWORK PICTURE ADVANCED':'NETWORK PICTURE INCOMPLETE';$('#resultBody').innerHTML='OA VANTAGE // '+id+' '+m.title+'<br><br>CONTACTS RESOLVED&nbsp;&nbsp;'+campaignCorrect+'<br>CONTINUITY TRACKS&nbsp;&nbsp;&nbsp;'+s.continuity+'<br>PATTERN TRACKS&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+s.patterns+'<br>ASSOCIATION EVENTS&nbsp;&nbsp;&nbsp;'+s.associations+'<br>SUPPORTED LINKS&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+s.supported+'<br>ESTABLISHED LINKS&nbsp;&nbsp;&nbsp;&nbsp;'+s.established+'<br>INTEL INTEGRITY&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+Math.round(integrity)+'%';$('#resultContinue').classList.toggle('hidden',!pass);$('#resultRetry').classList.toggle('hidden',pass);$('#campaignResult').classList.remove('hidden');outcomeFeedback(pass)}
 function tutorialGuide(step,title,text,button=false){tutorialStep=step;if(campaignMission==='TUTORIAL'&&(step===2||step===3||step===4)&&!T.some(t=>!t.done)){spawn(false);const q=T[T.length-1];if(q){q.truth='FRIENDLY';q.type='UNKNOWN';q.x=430;q.y=315;q.vx=.25;q.vy=.1}}const g=$('#tutorialGuide');const map=$('#mapWrap');if(map&&g.parentElement!==map)map.appendChild(g);map?.classList.toggle("training-intel-report",step===5);g.dataset.trainingStep=String(step);g.classList.remove('hidden');$('#tutorialTitle').textContent=title;$('#tutorialText').textContent=text;const kicker=g.querySelector('.tutorial-kicker');if(kicker)kicker.textContent=step>=12?'TRAINING // COMPLETE':'TRAINING // STEP '+step+' OF 12';const n=$('#tutorialNext');n.textContent=step>=12?'RETURN TO MENU':'CONTINUE';n.classList.toggle('hidden',!button);tutorialSetHighlights(step)}
-function tutorialMenu(){window.CP_MENU=true;clearTutorialState();$('#mainMenu').classList.add('hidden');$('#tutorialBriefing').classList.remove('hidden')}
+function tutorialMenu(){ciRadioRetainTerminalTraffic();ciSelectMusicContext('strategic');window.CP_MENU=true;clearTutorialState();$('#mainMenu').classList.add('hidden');$('#tutorialBriefing').classList.remove('hidden')}
 function tutorialBegin(){missionTransition('TRAINING // OA KESTREL','FULL SYSTEMS WALKTHROUGH',tutorialBeginNow)}
-function tutorialBeginNow(){musicSetMode('mission');campaignMenuOA='KESTREL';cpSetOAVisual('KESTREL');campaignMission='TUTORIAL';campaignFinished=false;campaignCompromise=0;$('#phase').textContent='TRAINING // SYSTEMS';cpHideCampaignOverlays();$('#tutorialBriefing').classList.add('hidden');window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();setTimeout(()=>{if(campaignMission!=='TUTORIAL')return;trainingPrime();tutorialGuide(1,'1 // ACQUIRE '+ciOperationalISRAsset().designation,'Tap '+ciOperationalISRAsset().designation+' to begin.')},2100)}
+function tutorialBeginNow(){ciSelectMusicContext('training');musicSetMode('mission');campaignMenuOA='KESTREL';cpSetOAVisual('KESTREL');campaignMission='TUTORIAL';campaignFinished=false;campaignCompromise=0;$('#phase').textContent='TRAINING // SYSTEMS';cpHideCampaignOverlays();$('#tutorialBriefing').classList.add('hidden');window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();setTimeout(()=>{if(campaignMission!=='TUTORIAL')return;trainingPrime();tutorialGuide(1,'1 // ACQUIRE '+ciOperationalISRAsset().designation,'Tap '+ciOperationalISRAsset().designation+' to begin.')},2100)}
 function tutorialAdvance(event){if(campaignMission!=='TUTORIAL')return;if(tutorialStep===1&&event==='acquire'){tutorialGuide(2,'2 // MOVE '+ciOperationalISRAsset().designation,'Order '+ciOperationalISRAsset().designation+' near the UNKNOWN. Move it inside the sensor ring.');spawn(true);const guided=T[T.length-1];if(guided){guided.x=315;guided.y=510;guided.vx=0;guided.vy=0;guided.stationary=true;guided.truth='FRIENDLY';}}else if(tutorialStep===2&&event==='order')tutorialGuide(3,'3 // COLLECT','Select the UNKNOWN, then tap COLLECT.');else if(tutorialStep===3&&event==='classified')tutorialGuide(4,'4 // DISPOSITION','FRIENDLY: CLEAR. HOSTILE: INTERCEPT.');else if(tutorialStep===4&&event==='decision'){intelDropActive=true;intelDropOffered=true;intelDropExpires=performance.now()+3600000;$('#intelDrop').classList.remove('hidden');tutorialGuide(5,'5 // INTEL REPORTING','Select MITIGATE, EXPLOIT and SUPPLY once each.');}else if(tutorialStep===5&&event==='intel'){if(tutorialIntelSeen.size<3){intelDropActive=true;intelDropExpires=performance.now()+3600000;$('#intelDrop').classList.remove('hidden');tutorialGuide(5,'5 // INTEL REPORTING',`Reports used ${tutorialIntelSeen.size}/3. Select each remaining option.`);}else{intelDropActive=false;$('#intelDrop').classList.add('hidden');passiveCredits=9999;tutorialGuide(6,'6 // PASSIVE ISR','Deploy a Passive ISR node, then place it on the map.');ui(true)}}else if(tutorialStep===6&&event==='passive'){tutorialGuide(7,'7 // BUILD AN NAI','Place two more nearby. Three nodes within four hexes form an NAI.');}else if(tutorialStep===7&&event==='nai'){for(const pos of [[760,500],[720,155],[190,520]]){spawn(false);const q=T[T.length-1];if(q){q.type='UNKNOWN';q.truth='HOSTILE';q.x=pos[0];q.y=pos[1];q.vx=0;q.vy=0;}}tutorialGuide(8,'8 // EWO SWEEP','Buy EWO. Select a map point to launch the sweep; three UNKNOWNs are ready.');ui(true);}else if(tutorialStep===8&&event==='ewo'){supplyPackages=1;trainingPrime();tutorialGuide(9,'9 // BLUFOR SUPPLY','Activate SUPPLY and select a red BLUFOR site.');ui(true)}else if(tutorialStep===9&&event==='supply-target'){tutorialGuide(10,'10 // RECONSTITUTION','Wait for exposure to fall and the site to return blue.');}else if(tutorialStep===10&&event==='repair-complete'){tutorialGuide(11,'11 // SUPPORT ECONOMY','Earn credits with correct decisions and interrupted collection. Buy EWO as needed.',true)} }
 function tutorialSupportNext(){if(campaignMission!=='TUTORIAL')return;if(tutorialStep===11){tutorialGuide(12,'TRAINING COMPLETE','Core command, collection and support training complete.',true)}else if(tutorialStep>=12){clearTutorialState();cpShowMenu()}}
 function arcadeHide(){const a=$('#arcadeBriefing'),r=$('#arcadeResult');if(a)a.classList.add('hidden');if(r)r.classList.add('hidden')}
@@ -3295,10 +5114,10 @@ function arcadeOAAllowed(){
 }
 function setArcadeOA(oa){const allowed=arcadeOAAllowed();arcadeOA=allowed.includes(oa)?oa:(allowed[0]||'KESTREL');if(!devProgressionSimulationActive())localStorage.setItem(ARCADE_OA_KEY,arcadeOA);document.querySelectorAll('[data-arcade-oa]').forEach(b=>{const unlocked=allowed.includes(b.dataset.arcadeOa);b.hidden=!unlocked;b.disabled=!unlocked;b.classList.toggle('selected',b.dataset.arcadeOa===arcadeOA)});let l=$('#arcadeOALabel');if(l)l.textContent=(arcadeOA==='ARCTIC'?'POLARIS':arcadeOA);const k=$('#arcadeOAKicker');if(k)k.textContent='ARCADE // OA '+(arcadeOA==='ARCTIC'?'POLARIS':arcadeOA)}
 function arcadeBegin(){if(!arcadeOAAllowed().includes(arcadeOA))return;missionTransition('ARCADE // OA '+(arcadeOA==='ARCTIC'?'POLARIS':arcadeOA),'ENDLESS OPERATION // LOADING',arcadeBeginNow)}
-function arcadeBeginNow(){if(!arcadeOAAllowed().includes(arcadeOA))return;musicSetMode('mission');cpSetOAVisual(arcadeOA);campaignMission='ARCADE';campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignCollectionInterrupted=0;campaignCompromise=0;campaignFinished=false;arcadeStreak=0;arcadeBestStreak=0;arcadeCorrect=0;arcadeWrong=0;arcadeThreatLevel=1;cpIntelDropReset();arcadeHide();cpHideCampaignOverlays();window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();arcadeStart=performance.now();last=performance.now()}
-function arcadeFinish(reason){if(campaignMission!=='ARCADE'||campaignFinished)return;ciCommendationFinishArcade();campaignFinished=true;playAsset(missionFailAudio,.95,'sfx');banner('ARCADE FAILURE // '+reason,2600);running=false;stopCollect();window.CP_MENU=true;const w=$('#hostileCollectionWarning');if(w)w.classList.add('hidden');const elapsed=Math.max(0,Math.floor((performance.now()-(arcadeStart||start))/1000)),acc=(arcadeCorrect+arcadeWrong)?Math.round(arcadeCorrect*100/(arcadeCorrect+arcadeWrong)):100;$('#arcadeResultTitle').textContent=reason;$('#arcadeResultBody').innerHTML='OA '+(activeOA==='ARCTIC'?'POLARIS':activeOA)+' // ARCADE AAR<br><br>SCORE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+Math.max(0,Math.round(score))+'<br>SURVIVAL TIME&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(elapsed%60).padStart(2,'0')+'<br>THREAT LEVEL&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+arcadeThreatLevel+'<br>CONTACTS RESOLVED&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+resolved+'<br>THREATS INTERCEPTED&nbsp;&nbsp;&nbsp;&nbsp;'+ints+'<br>COLLECTION INTERRUPTED&nbsp;&nbsp;'+campaignCollectionInterrupted+'<br>DECISION ACCURACY&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+acc+'%<br>LONGEST STREAK&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+arcadeBestStreak+'<br>SITES DEGRADED&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+cpDegradedCount()+' / 5<br>FINAL OE COMPROMISE&nbsp;&nbsp;&nbsp;&nbsp;'+Math.round(campaignCompromise)+'%';$('#arcadeResult').classList.remove('hidden');$('#arcadeResult').classList.add('loss-flash')}
-function arcadeMenu(){ciFirstVisitMark('arcade');progressionMarkRead('arcade');clearTutorialState();musicSetMode('menu');setArcadeOA(arcadeOA);cpHideCampaignOverlays();$('#mainMenu').classList.add('hidden');$('#arcadeResult').classList.add('hidden');$('#arcadeBriefing').classList.remove('hidden');refreshArcadeIntelAssist();window.CP_MENU=true}
-function cpShowMenu(){ciCommendationAbandonOperation();ciRuntimeInvalidate();
+function arcadeBeginNow(){if(!arcadeOAAllowed().includes(arcadeOA))return;ciSelectMusicContext('arcade');musicSetMode('mission');cpSetOAVisual(arcadeOA);campaignMission='ARCADE';campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignCollectionInterrupted=0;campaignCompromise=0;campaignFinished=false;arcadeStreak=0;arcadeBestStreak=0;arcadeCorrect=0;arcadeWrong=0;arcadeThreatLevel=1;cpIntelDropReset();arcadeHide();cpHideCampaignOverlays();window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();arcadeStart=performance.now();last=performance.now()}
+function arcadeFinish(reason){if(campaignMission!=='ARCADE'||campaignFinished)return;campaignFinished=true;ciRadioMissionArcadeEnd();ciCommendationFinishArcade();playAsset(missionFailAudio,.95,'sfx');banner('ARCADE FAILURE // '+reason,2600);running=false;stopCollect();window.CP_MENU=true;const w=$('#hostileCollectionWarning');if(w)w.classList.add('hidden');const elapsed=Math.max(0,Math.floor((performance.now()-(arcadeStart||start))/1000)),acc=(arcadeCorrect+arcadeWrong)?Math.round(arcadeCorrect*100/(arcadeCorrect+arcadeWrong)):100;$('#arcadeResultTitle').textContent=reason;$('#arcadeResultBody').innerHTML='OA '+(activeOA==='ARCTIC'?'POLARIS':activeOA)+' // ARCADE AAR<br><br>SCORE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+Math.max(0,Math.round(score))+'<br>SURVIVAL TIME&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(elapsed%60).padStart(2,'0')+'<br>THREAT LEVEL&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+arcadeThreatLevel+'<br>CONTACTS RESOLVED&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+resolved+'<br>THREATS INTERCEPTED&nbsp;&nbsp;&nbsp;&nbsp;'+ints+'<br>COLLECTION INTERRUPTED&nbsp;&nbsp;'+campaignCollectionInterrupted+'<br>DECISION ACCURACY&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+acc+'%<br>LONGEST STREAK&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+arcadeBestStreak+'<br>SITES DEGRADED&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+cpDegradedCount()+' / 5<br>FINAL OE COMPROMISE&nbsp;&nbsp;&nbsp;&nbsp;'+Math.round(campaignCompromise)+'%';$('#arcadeResult').classList.remove('hidden');$('#arcadeResult').classList.add('loss-flash')}
+function arcadeMenu(){ciRadioRetainTerminalTraffic();ciSelectMusicContext('strategic');ciFirstVisitMark('arcade');progressionMarkRead('arcade');clearTutorialState();musicSetMode('menu');setArcadeOA(arcadeOA);cpHideCampaignOverlays();$('#mainMenu').classList.add('hidden');$('#arcadeResult').classList.add('hidden');$('#arcadeBriefing').classList.remove('hidden');refreshArcadeIntelAssist();window.CP_MENU=true}
+function cpShowMenu(){ciRadioRetainTerminalTraffic();ciSelectMusicContext('title');ciCommendationAbandonOperation();ciRuntimeInvalidate();
   clearTutorialState();musicSetMode('menu');rotateCommandBackground();
   window.CP_PAUSED=false;window.CP_MENU=true;running=false;stopCollect();A.dest=null;
   $('#pauseMenu').classList.add('hidden');$('#mainMenu').classList.remove('hidden');
@@ -3312,7 +5131,7 @@ function cpSetPause(v){
   ciSetAbortConfirmation(false);
   if(window.CP_MENU||!running)return;ciCommendationSuspendArcadeClock();
   if(v){
-    window.CP_PAUSED=true;window.CP_PAUSE_AT=performance.now();applyAudioSettings();const pauseOALabel=$('#pauseOALabel');if(pauseOALabel)pauseOALabel.textContent='OA '+(activeOA==='ARCTIC'?'POLARIS':(activeOA||'KESTREL'))+' // COMMAND HOLD';
+    window.CP_PAUSED=true;ciRadioObservationReset();ciRadioStop(true);window.CP_PAUSE_AT=performance.now();applyAudioSettings();const pauseOALabel=$('#pauseOALabel');if(pauseOALabel)pauseOALabel.textContent='OA '+(activeOA==='ARCTIC'?'POLARIS':(activeOA||'KESTREL'))+' // COMMAND HOLD';
     $('#pauseMenu').classList.remove('hidden');
   }else{
     const now=performance.now(),d=now-window.CP_PAUSE_AT;
@@ -3535,7 +5354,7 @@ function ciPublishCommendations(ids){
 
  if(!awards.length)return;
 
- awards.forEach(id=>ciPublishedCommendations.add(id));
+ awards.forEach(id=>ciPublishedCommendations.add(id));ciRadioCommandAwards(awards);
 
  refreshProgressionBadges();
 
@@ -3663,7 +5482,7 @@ function progressionCollectUnlocks(){
     state.unread.push(...added);
     if(!devProgressionSimulationActive()&&!devProgressionBypassActive())localStorage.setItem(PROGRESSION_NOTICE_KEY,JSON.stringify(state));
     refreshProgressionBadges();
-    progressionQueueAnnouncements(added);
+    ciRadioHangarUnlocks(added);progressionQueueAnnouncements(added);
     return added;
 }
 const COMMAND_PROFILE_CAMPAIGNS=[
@@ -3935,7 +5754,7 @@ function tickHangarClassification(){
 setInterval(tickHangarClassification,120);
 
 /* HANGAR // MENU NAVIGATION */
-function openHangar(){
+function openHangar(){ciSelectMusicContext('strategic');
     if(!devAccessActive()){
         ciFirstVisitMark('hangar');
         progressionMarkRead('hangar');
@@ -3946,7 +5765,7 @@ function openHangar(){
     $('#hangarMenu').classList.remove('hidden');
 }
 
-function closeHangar(){
+function closeHangar(){ciSelectMusicContext('title');
     $('#hangarMenu').classList.add('hidden');
     $('#mainMenu').classList.remove('hidden');
 }
@@ -4805,8 +6624,8 @@ function ciSelectCommandProfileView(view){
 }
 
 /* End CI command profile view navigation */
-function openCommandProfile(){ciSelectedCommendation=null;ciRefreshCommendationProfile();ciSelectCommandProfileView("record");ciFirstVisitMark('profile');progressionMarkRead('profile');refreshCommandProfile();$('#mainMenu').classList.add('hidden');$('#commandProfileMenu').classList.remove('hidden')}
-function closeCommandProfile(){$('#commandProfileMenu').classList.add('hidden');$('#mainMenu').classList.remove('hidden')}
+function openCommandProfile(){ciSelectMusicContext('strategic');ciSelectedCommendation=null;ciRefreshCommendationProfile();ciSelectCommandProfileView("record");ciFirstVisitMark('profile');progressionMarkRead('profile');refreshCommandProfile();$('#mainMenu').classList.add('hidden');$('#commandProfileMenu').classList.remove('hidden')}
+function closeCommandProfile(){ciSelectMusicContext('title');$('#commandProfileMenu').classList.add('hidden');$('#mainMenu').classList.remove('hidden')}
 
 
 // v0.10.0 // GLOBAL FOUNDATION PROTOTYPE
@@ -4895,8 +6714,8 @@ function refreshGlobalOAStatus(){
         String(classified).padStart(2,'0')+
         ' CLASSIFIED';
 }
-function openGlobal(){ciFirstVisitMark('global');progressionMarkRead('global');refreshProgressionBadges();refreshGlobalOAStatus();window.CP_MENU=true;document.body.classList.remove('retro-mode');$('#objectiveTracker')?.classList.remove('retro-objectives-hidden');globalSelectedOA=null;$('#globalMenu').classList.remove('retro-global-selection');$('#mainMenu').classList.add('hidden');$('#globalMenu').classList.remove('hidden');document.querySelectorAll('[data-global-oa]').forEach(b=>b.classList.remove('selected'));$('#globalOAName').textContent='NO OA SELECTED';$('#globalOADetail').textContent='Select an operational-area marker on the globe to inspect the regional picture.';$('#globalCampaign').style.display='';$('#globalArcade').style.display='';$('#globalPlanNAI').style.display='';$('#globalCampaign').disabled=true;$('#globalArcade').disabled=true;$('#globalPlanNAI').disabled=true;refreshGlobalFeatureButtons();}
-function closeGlobal(){$('#globalMenu').classList.add('hidden');$('#mainMenu').classList.remove('hidden');rotateCommandBackground();}
+function openGlobal(){ciRadioRetainTerminalTraffic();ciSelectMusicContext('strategic');ciFirstVisitMark('global');progressionMarkRead('global');refreshProgressionBadges();refreshGlobalOAStatus();window.CP_MENU=true;document.body.classList.remove('retro-mode');$('#objectiveTracker')?.classList.remove('retro-objectives-hidden');globalSelectedOA=null;$('#globalMenu').classList.remove('retro-global-selection');$('#mainMenu').classList.add('hidden');$('#globalMenu').classList.remove('hidden');document.querySelectorAll('[data-global-oa]').forEach(b=>b.classList.remove('selected'));$('#globalOAName').textContent='NO OA SELECTED';$('#globalOADetail').textContent='Select an operational-area marker on the globe to inspect the regional picture.';$('#globalCampaign').style.display='';$('#globalArcade').style.display='';$('#globalPlanNAI').style.display='';$('#globalCampaign').disabled=true;$('#globalArcade').disabled=true;$('#globalPlanNAI').disabled=true;refreshGlobalFeatureButtons();}
+function closeGlobal(){ciSelectMusicContext('title');$('#globalMenu').classList.add('hidden');$('#mainMenu').classList.remove('hidden');rotateCommandBackground();}
 /* GLOBAL FEATURE PROGRESSION // persistent OA-specific notices */
 const globalFeatureScrambleState={};
 
@@ -4972,7 +6791,7 @@ function selectGlobalOA(oa,playerVisit=false){if(playerVisit&&globalOAIdentityRe
 let globalActivityContext=false;
 function cpRetroGrid(){const g=$('#retroGrid');if(!g)return;g.textContent='';const ns='http://www.w3.org/2000/svg';for(let x=45;x<900;x+=45){let l=document.createElementNS(ns,'line');l.setAttribute('x1',x);l.setAttribute('y1','0');l.setAttribute('x2',x);l.setAttribute('y2','650');l.setAttribute('class',x%225===0?'retro-major':'retro-minor');g.appendChild(l)}for(let y=45;y<650;y+=45){let l=document.createElementNS(ns,'line');l.setAttribute('x1','0');l.setAttribute('y1',y);l.setAttribute('x2','900');l.setAttribute('y2',y);l.setAttribute('class',y%225===0?'retro-major':'retro-minor');g.appendChild(l)}}
 function cpRetroExit(){running=false;stopCollect();A.dest=null;A.mode='IDLE';window.CP_PAUSED=false;window.CP_MENU=false;$('#pauseMenu')?.classList.add('hidden');$('#utilityMenu')?.classList.add('hidden');$('#settingsMenu')?.classList.add('hidden');campaignMission=null;document.body.classList.remove('retro-mode');cpSetOAVisual('KESTREL');openGlobal();}
-function globalRetroActivity(){missionTransition('RETRO // ARCADE','BLANK CANVAS // LOADING OPERATION',globalRetroActivityNow)}function globalRetroActivityNow(){campaignMission='RETRO';globalActivityContext=false;document.body.classList.add('retro-mode');cpSetOAVisual('RETRO');cpRetroGrid();window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';$('#objectiveTracker')?.classList.remove('retro-objectives-hidden');deploy();last=performance.now();}
+function globalRetroActivity(){missionTransition('RETRO // ARCADE','BLANK CANVAS // LOADING OPERATION',globalRetroActivityNow)}function globalRetroActivityNow(){ciSelectMusicContext('arcade');musicSetMode('mission');campaignMission='RETRO';globalActivityContext=false;document.body.classList.add('retro-mode');cpSetOAVisual('RETRO');cpRetroGrid();window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';$('#objectiveTracker')?.classList.remove('retro-objectives-hidden');deploy();last=performance.now();}
 function globalCampaignActivity(){
  if(!globalSelectedOA)return;
  if(globalSelectedOA==='RETRO'){globalRetroActivity();return;}
@@ -5199,7 +7018,7 @@ function renderGlobalPlanning(){const poly=$('#planningNAIPolygon'),vg=$('#plann
 function undoGlobalPlanningPoint(){if(globalPlanningCommitted||!globalPlanningPoints.length)return;globalPlanningPoints.pop();renderGlobalPlanning();}
 function clearGlobalPlanning(){globalPlanningPoints=[];globalPlanningCommitted=false;if(globalSelectedOA){const all=readGlobalNAIs();delete all[globalSelectedOA];localStorage.setItem(GLOBAL_NAI_KEY,JSON.stringify(all));$('#globalOADetail').textContent='REGIONAL PICTURE AVAILABLE';if(activeOA===globalSelectedOA)cpRenderStrategicPriorityNAI();}renderGlobalPlanning();}
 function reviseGlobalPlanning(){if(!globalSelectedOA)return;globalPlanningCommitted=false;renderGlobalPlanning();}
-function commitGlobalPlanning(){if(!globalSelectedOA||!planningValid())return;globalPlanningCommitted=true;const all=readGlobalNAIs();all[globalSelectedOA]={points:globalPlanningPoints.map(p=>({x:p.x,y:p.y})),committed:true,updated:Date.now()};localStorage.setItem(GLOBAL_NAI_KEY,JSON.stringify(all));renderGlobalPlanning();refreshGlobalTaskingDetail(globalSelectedOA);if(activeOA===globalSelectedOA)cpRenderStrategicPriorityNAI();}
+function commitGlobalPlanning(){if(!globalSelectedOA||!planningValid())return;globalPlanningCommitted=true;const all=readGlobalNAIs();all[globalSelectedOA]={points:globalPlanningPoints.map(p=>({x:p.x,y:p.y})),committed:true,updated:Date.now()};localStorage.setItem(GLOBAL_NAI_KEY,JSON.stringify(all));renderGlobalPlanning();refreshGlobalTaskingDetail(globalSelectedOA);if(activeOA===globalSelectedOA)cpRenderStrategicPriorityNAI();ciRadioEvent('isrCollectionPlan');}
 let planningSuppressClick=false;
 const planningMapEl=$('#planningMap');if(planningMapEl){planningMapEl.addEventListener('pointermove',e=>{if(globalPlanningDrag>=0){planningSuppressClick=true;movePlanningDrag(e);}});planningMapEl.addEventListener('click',e=>{if(planningSuppressClick){planningSuppressClick=false;return;}if(e.target.closest?.('.planning-vertex'))return;placeGlobalNAI(e);});}window.addEventListener('pointerup',()=>{endPlanningDrag();setTimeout(()=>{planningSuppressClick=false},0)});window.addEventListener('pointercancel',()=>{endPlanningDrag();planningSuppressClick=false});
 
@@ -5270,7 +7089,7 @@ async function openPrivacyChoices(){
     if(status)status.textContent='PRIVACY OPTIONS UNAVAILABLE';
   }
 }
-let settingsReturn='main';function openSettings(from){settingsReturn=from||'main';$('#settingsMenu').classList.remove('hidden');if(settingsReturn==='pause')$('#pauseMenu').classList.add('hidden');else $('#mainMenu').classList.add('hidden');applyAudioSettings();refreshDevAccessUI();refreshPrivacyChoicesEntry()}function closeSettings(){$('#settingsMenu').classList.add('hidden');if(settingsReturn==='pause')$('#pauseMenu').classList.remove('hidden');else $('#mainMenu').classList.remove('hidden')}[['musicSlider','music'],['uiSlider','ui'],['sfxSlider','sfx']].forEach(([id,k])=>{const el=$('#'+id);if(el)el.addEventListener('input',e=>setAudioLevel(k,e.target.value))});[['gridOpacitySlider','gridOpacity'],['gridWeightSlider','gridWeight']].forEach(([id,k])=>$('#'+id)?.addEventListener('input',e=>saveVisualSetting(k,e.target.value)));$('#gridColorSelect')?.addEventListener('change',e=>saveVisualSetting('gridColor',e.target.value));$('#isrColorSelect')?.addEventListener('change',e=>saveVisualSetting('isrColor',e.target.value));$('#isrSymbolSelect')?.addEventListener('change',e=>saveVisualSetting('isrSymbol',e.target.value));$('#privacyChoicesBtn')?.addEventListener('click',openPrivacyChoices);$('#settingsBtn').addEventListener('click',()=>openSettings('main'));$('#hangarBtn')?.addEventListener('click',openHangar);$('#hangarBack')?.addEventListener('click',closeHangar);$('#commandProfileBtn')?.addEventListener('click',openCommandProfile);
+let settingsReturn='main';function openSettings(from){settingsReturn=from||'main';$('#settingsMenu').classList.remove('hidden');if(settingsReturn==='pause')$('#pauseMenu').classList.add('hidden');else $('#mainMenu').classList.add('hidden');applyAudioSettings();refreshDevAccessUI();refreshPrivacyChoicesEntry()}function closeSettings(){$('#settingsMenu').classList.add('hidden');if(settingsReturn==='pause')$('#pauseMenu').classList.remove('hidden');else $('#mainMenu').classList.remove('hidden')}ciBindRadioSettings();[['musicSlider','music'],['uiSlider','ui'],['sfxSlider','sfx']].forEach(([id,k])=>{const el=$('#'+id);if(el)el.addEventListener('input',e=>setAudioLevel(k,e.target.value))});[['gridOpacitySlider','gridOpacity'],['gridWeightSlider','gridWeight']].forEach(([id,k])=>$('#'+id)?.addEventListener('input',e=>saveVisualSetting(k,e.target.value)));$('#gridColorSelect')?.addEventListener('change',e=>saveVisualSetting('gridColor',e.target.value));$('#isrColorSelect')?.addEventListener('change',e=>saveVisualSetting('isrColor',e.target.value));$('#isrSymbolSelect')?.addEventListener('change',e=>saveVisualSetting('isrSymbol',e.target.value));$('#privacyChoicesBtn')?.addEventListener('click',openPrivacyChoices);$('#settingsBtn').addEventListener('click',()=>openSettings('main'));$('#hangarBtn')?.addEventListener('click',openHangar);$('#hangarBack')?.addEventListener('click',closeHangar);$('#commandProfileBtn')?.addEventListener('click',openCommandProfile);
 $('#profileRecordTab')?.addEventListener('click',()=>ciSelectCommandProfileView('record'));
 $('#profileCommendationTab')?.addEventListener('click',()=>ciSelectCommandProfileView('commendations'));$('#commandProfileBack')?.addEventListener('click',closeCommandProfile);$('#pauseSettingsBtn').addEventListener('click',()=>openSettings('pause'));$('#settingsBack').addEventListener('click',closeSettings);
 $('#devAccessUnlock')?.addEventListener('click',unlockDevAccess);
@@ -5297,7 +7116,7 @@ $('#abortBtn').addEventListener('click',()=>{
 $('#abortCancelBtn').addEventListener('click',()=>{
     ciSetAbortConfirmation(false);
 });
-$('#abortConfirmBtn').addEventListener('click',()=>{
+$('#abortConfirmBtn').addEventListener('click',()=>{ciRadioMissionAbort();
     if(!window.CP_PAUSED)return;
     ciSetAbortConfirmation(false);
     ciCommendationAbandonOperation();campaignMission==='RETRO'?cpRetroExit():(campaignMission==='ARCADE'?cpShowMenu():(campaignMission?cpCampaignMenu():cpShowMenu()));

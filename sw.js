@@ -1,4 +1,4 @@
-const VERSION='0.11.6.147-r1';
+const VERSION='0.11.6.147-r2';
 const CACHE=`contact-imminent-v${VERSION}`;
 const CORE=[
   './',

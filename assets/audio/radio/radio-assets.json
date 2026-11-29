@@ -1,0 +1,628 @@
+﻿{
+    "SchemaVersion":  1,
+    "Codec":  "vorbis",
+    "Container":  "ogg",
+    "SampleRate":  24000,
+    "Channels":  1,
+    "VoiceCount":  116,
+    "EffectCount":  3,
+    "DefaultProfile":  "TACTICAL",
+    "Profiles":  {
+                     "CLEAR":  {
+                                   "DisplayName":  "Clear Comms",
+                                   "Reference":  "AIR-01",
+                                   "VoiceEnabled":  true,
+                                   "OpeningSquelch":  false,
+                                   "ClosingSquelch":  false,
+                                   "Static":  false
+                               },
+                     "TACTICAL":  {
+                                      "DisplayName":  "Tactical Comms",
+                                      "Reference":  "AIR-03",
+                                      "VoiceEnabled":  true,
+                                      "OpeningSquelch":  true,
+                                      "ClosingSquelch":  true,
+                                      "Static":  true,
+                                      "OpeningAsset":  "effects/radio-squelch-open.ogg",
+                                      "ClosingAsset":  "effects/radio-squelch-close.ogg",
+                                      "StaticAsset":  "effects/radio-static-loop.ogg",
+                                      "OpeningDuration_s":  0.065,
+                                      "ClosingDuration_s":  0.085,
+                                      "StaticDuration_s":  12,
+                                      "StaticGain":  1,
+                                      "StaticStopsWithVoice":  true,
+                                      "StaticLoopRequired":  false
+                                  },
+                     "OFF":  {
+                                 "DisplayName":  "Radio Silence",
+                                 "VoiceEnabled":  false,
+                                 "OpeningSquelch":  false,
+                                 "ClosingSquelch":  false,
+                                 "Static":  false
+                             }
+                 },
+    "Voices":  {
+                   "MOV-01":  {
+                                  "Path":  "voice/mov-01.ogg",
+                                  "Phrase":  "Roger, repositioning.",
+                                  "Duration_s":  1.453375
+                              },
+                   "MOV-02":  {
+                                  "Path":  "voice/mov-02.ogg",
+                                  "Phrase":  "Copy, adjusting course.",
+                                  "Duration_s":  2.041167
+                              },
+                   "MOV-03":  {
+                                  "Path":  "voice/mov-03.ogg",
+                                  "Phrase":  "En route to new position.",
+                                  "Duration_s":  1.524125
+                              },
+                   "MOV-04":  {
+                                  "Path":  "voice/mov-04.ogg",
+                                  "Phrase":  "Moving to designated coordinates.",
+                                  "Duration_s":  1.725417
+                              },
+                   "MOV-05":  {
+                                  "Path":  "voice/mov-05.ogg",
+                                  "Phrase":  "Copy, executing.",
+                                  "Duration_s":  1.549792
+                              },
+                   "MOV-06":  {
+                                  "Path":  "voice/mov-06.ogg",
+                                  "Phrase":  "Acknowledged, shifting collection.",
+                                  "Duration_s":  2.1085
+                              },
+                   "MOV-07":  {
+                                  "Path":  "voice/mov-07.ogg",
+                                  "Phrase":  "Roger, changing station.",
+                                  "Duration_s":  1.819708
+                              },
+                   "MOV-08":  {
+                                  "Path":  "voice/mov-08.ogg",
+                                  "Phrase":  "New tasking received.",
+                                  "Duration_s":  1.217375
+                              },
+                   "ARR-01":  {
+                                  "Path":  "voice/arr-01.ogg",
+                                  "Phrase":  "On station.",
+                                  "Duration_s":  0.946458
+                              },
+                   "ARR-02":  {
+                                  "Path":  "voice/arr-02.ogg",
+                                  "Phrase":  "In position, commencing collection.",
+                                  "Duration_s":  1.996583
+                              },
+                   "ARR-03":  {
+                                  "Path":  "voice/arr-03.ogg",
+                                  "Phrase":  "Established on station.",
+                                  "Duration_s":  1.33375
+                              },
+                   "ARR-04":  {
+                                  "Path":  "voice/arr-04.ogg",
+                                  "Phrase":  "Position confirmed.",
+                                  "Duration_s":  1.069458
+                              },
+                   "NEU-01":  {
+                                  "Path":  "voice/neu-01.ogg",
+                                  "Phrase":  "Neutral contact confirmed.",
+                                  "Duration_s":  1.649458
+                              },
+                   "NEU-02":  {
+                                  "Path":  "voice/neu-02.ogg",
+                                  "Phrase":  "Contact assessed neutral.",
+                                  "Duration_s":  1.348
+                              },
+                   "NEU-03":  {
+                                  "Path":  "voice/neu-03.ogg",
+                                  "Phrase":  "No threat identified.",
+                                  "Duration_s":  1.407
+                              },
+                   "NEU-04":  {
+                                  "Path":  "voice/neu-04.ogg",
+                                  "Phrase":  "Neutral disposition acknowledged.",
+                                  "Duration_s":  1.720083
+                              },
+                   "FRD-01":  {
+                                  "Path":  "voice/frd-01.ogg",
+                                  "Phrase":  "Friendly contact confirmed.",
+                                  "Duration_s":  1.405083
+                              },
+                   "FRD-02":  {
+                                  "Path":  "voice/frd-02.ogg",
+                                  "Phrase":  "Positive friendly identification.",
+                                  "Duration_s":  1.498
+                              },
+                   "FRD-03":  {
+                                  "Path":  "voice/frd-03.ogg",
+                                  "Phrase":  "Friendly disposition acknowledged.",
+                                  "Duration_s":  1.759625
+                              },
+                   "FRD-04":  {
+                                  "Path":  "voice/frd-04.ogg",
+                                  "Phrase":  "Contact verified friendly.",
+                                  "Duration_s":  1.378125
+                              },
+                   "ENY-01":  {
+                                  "Path":  "voice/eny-01.ogg",
+                                  "Phrase":  "Hostile contact confirmed.",
+                                  "Duration_s":  1.353458
+                              },
+                   "ENY-02":  {
+                                  "Path":  "voice/eny-02.ogg",
+                                  "Phrase":  "Positive hostile identification.",
+                                  "Duration_s":  2.206917
+                              },
+                   "ENY-03":  {
+                                  "Path":  "voice/eny-03.ogg",
+                                  "Phrase":  "Enemy disposition acknowledged.",
+                                  "Duration_s":  1.651958
+                              },
+                   "ENY-04":  {
+                                  "Path":  "voice/eny-04.ogg",
+                                  "Phrase":  "Hostile activity verified.",
+                                  "Duration_s":  1.482542
+                              },
+                   "IRR-01":  {
+                                  "Path":  "voice/irr-01.ogg",
+                                  "Phrase":  "Irregular contact confirmed.",
+                                  "Duration_s":  1.5325
+                              },
+                   "IRR-02":  {
+                                  "Path":  "voice/irr-02.ogg",
+                                  "Phrase":  "Irregular activity identified.",
+                                  "Duration_s":  1.620792
+                              },
+                   "IRR-03":  {
+                                  "Path":  "voice/irr-03.ogg",
+                                  "Phrase":  "Contact assessed irregular.",
+                                  "Duration_s":  1.441583
+                              },
+                   "IRR-04":  {
+                                  "Path":  "voice/irr-04.ogg",
+                                  "Phrase":  "Irregular disposition acknowledged.",
+                                  "Duration_s":  2.7375
+                              },
+                   "ERR-01":  {
+                                  "Path":  "voice/err-01.ogg",
+                                  "Phrase":  "Negative. Incorrect assessment.",
+                                  "Duration_s":  1.700208
+                              },
+                   "ERR-02":  {
+                                  "Path":  "voice/err-02.ogg",
+                                  "Phrase":  "Disposition error confirmed.",
+                                  "Duration_s":  1.738833
+                              },
+                   "ERR-03":  {
+                                  "Path":  "voice/err-03.ogg",
+                                  "Phrase":  "Negative identification.",
+                                  "Duration_s":  1.147958
+                              },
+                   "ERR-04":  {
+                                  "Path":  "voice/err-04.ogg",
+                                  "Phrase":  "Assessment inconsistent with intelligence.",
+                                  "Duration_s":  1.900667
+                              },
+                   "ERR-05":  {
+                                  "Path":  "voice/err-05.ogg",
+                                  "Phrase":  "Be advised, operational integrity degraded.",
+                                  "Duration_s":  2.259792
+                              },
+                   "ERR-06":  {
+                                  "Path":  "voice/err-06.ogg",
+                                  "Phrase":  "Intelligence assessment rejected.",
+                                  "Duration_s":  1.644083
+                              },
+                   "ISR-01":  {
+                                  "Path":  "voice/isr-01.ogg",
+                                  "Phrase":  "Collection initiated.",
+                                  "Duration_s":  1.203792
+                              },
+                   "ISR-02":  {
+                                  "Path":  "voice/isr-02.ogg",
+                                  "Phrase":  "Collection complete.",
+                                  "Duration_s":  1.077958
+                              },
+                   "ISR-03":  {
+                                  "Path":  "voice/isr-03.ogg",
+                                  "Phrase":  "Intelligence received.",
+                                  "Duration_s":  1.256375
+                              },
+                   "ISR-04":  {
+                                  "Path":  "voice/isr-04.ogg",
+                                  "Phrase":  "New intelligence available.",
+                                  "Duration_s":  1.266875
+                              },
+                   "ISR-05":  {
+                                  "Path":  "voice/isr-05.ogg",
+                                  "Phrase":  "Contact acquired.",
+                                  "Duration_s":  1.234333
+                              },
+                   "ISR-06":  {
+                                  "Path":  "voice/isr-06.ogg",
+                                  "Phrase":  "Maintaining surveillance.",
+                                  "Duration_s":  1.616333
+                              },
+                   "ISR-07":  {
+                                  "Path":  "voice/isr-07.ogg",
+                                  "Phrase":  "Additional indicators detected.",
+                                  "Duration_s":  1.589083
+                              },
+                   "ISR-08":  {
+                                  "Path":  "voice/isr-08.ogg",
+                                  "Phrase":  "Contact classification available.",
+                                  "Duration_s":  1.683125
+                              },
+                   "ISR-09":  {
+                                  "Path":  "voice/isr-09.ogg",
+                                  "Phrase":  "Sensor fusion active.",
+                                  "Duration_s":  1.305583
+                              },
+                   "ISR-10":  {
+                                  "Path":  "voice/isr-10.ogg",
+                                  "Phrase":  "Sensor fusion disengaged.",
+                                  "Duration_s":  1.493083
+                              },
+                   "ISR-11":  {
+                                  "Path":  "voice/isr-11.ogg",
+                                  "Phrase":  "Establishing persistent orbit.",
+                                  "Duration_s":  1.525583
+                              },
+                   "ISR-12":  {
+                                  "Path":  "voice/isr-12.ogg",
+                                  "Phrase":  "Resuming standard collection posture.",
+                                  "Duration_s":  1.703917
+                              },
+                   "ISR-13":  {
+                                  "Path":  "voice/isr-13.ogg",
+                                  "Phrase":  "Collection point established.",
+                                  "Duration_s":  1.367
+                              },
+                   "ISR-14":  {
+                                  "Path":  "voice/isr-14.ogg",
+                                  "Phrase":  "Collection plan acknowledged.",
+                                  "Duration_s":  1.374292
+                              },
+                   "ISR-15":  {
+                                  "Path":  "voice/isr-15.ogg",
+                                  "Phrase":  "All collection points established.",
+                                  "Duration_s":  1.571292
+                              },
+                   "ISR-16":  {
+                                  "Path":  "voice/isr-16.ogg",
+                                  "Phrase":  "ISR asset operational.",
+                                  "Duration_s":  1.587667
+                              },
+                   "THR-01":  {
+                                  "Path":  "voice/thr-01.ogg",
+                                  "Phrase":  "Be advised, threat level increasing.",
+                                  "Duration_s":  1.996208
+                              },
+                   "THR-02":  {
+                                  "Path":  "voice/thr-02.ogg",
+                                  "Phrase":  "Increased adversary activity detected.",
+                                  "Duration_s":  2.041083
+                              },
+                   "THR-03":  {
+                                  "Path":  "voice/thr-03.ogg",
+                                  "Phrase":  "All stations, maintain vigilance.",
+                                  "Duration_s":  2.029333
+                              },
+                   "THR-04":  {
+                                  "Path":  "voice/thr-04.ogg",
+                                  "Phrase":  "Warning, operational integrity declining.",
+                                  "Duration_s":  2.472042
+                              },
+                   "THR-05":  {
+                                  "Path":  "voice/thr-05.ogg",
+                                  "Phrase":  "Network compromise increasing.",
+                                  "Duration_s":  1.482792
+                              },
+                   "THR-06":  {
+                                  "Path":  "voice/thr-06.ogg",
+                                  "Phrase":  "Warning, critical operational integrity.",
+                                  "Duration_s":  1.928417
+                              },
+                   "THR-07":  {
+                                  "Path":  "voice/thr-07.ogg",
+                                  "Phrase":  "Adversary activity intensifying.",
+                                  "Duration_s":  1.9065
+                              },
+                   "THR-08":  {
+                                  "Path":  "voice/thr-08.ogg",
+                                  "Phrase":  "Multiple contacts detected.",
+                                  "Duration_s":  1.423708
+                              },
+                   "THR-09":  {
+                                  "Path":  "voice/thr-09.ogg",
+                                  "Phrase":  "Operational environment deteriorating.",
+                                  "Duration_s":  1.996667
+                              },
+                   "THR-10":  {
+                                  "Path":  "voice/thr-10.ogg",
+                                  "Phrase":  "All stations, elevated threat condition.",
+                                  "Duration_s":  2.004583
+                              },
+                   "EW-01":  {
+                                 "Path":  "voice/ew-01.ogg",
+                                 "Phrase":  "Warning, electronic interference detected.",
+                                 "Duration_s":  2.535917
+                             },
+                   "EW-02":  {
+                                 "Path":  "voice/ew-02.ogg",
+                                 "Phrase":  "Cyber attack detected.",
+                                 "Duration_s":  1.401792
+                             },
+                   "EW-03":  {
+                                 "Path":  "voice/ew-03.ogg",
+                                 "Phrase":  "ISR systems degraded.",
+                                 "Duration_s":  1.571458
+                             },
+                   "EW-04":  {
+                                 "Path":  "voice/ew-04.ogg",
+                                 "Phrase":  "Collection capability compromised.",
+                                 "Duration_s":  1.739458
+                             },
+                   "EW-05":  {
+                                 "Path":  "voice/ew-05.ogg",
+                                 "Phrase":  "System integrity restored.",
+                                 "Duration_s":  1.468
+                             },
+                   "EW-06":  {
+                                 "Path":  "voice/ew-06.ogg",
+                                 "Phrase":  "Electronic interference cleared.",
+                                 "Duration_s":  1.687792
+                             },
+                   "EW-07":  {
+                                 "Path":  "voice/ew-07.ogg",
+                                 "Phrase":  "All systems nominal.",
+                                 "Duration_s":  1.169708
+                             },
+                   "EW-08":  {
+                                 "Path":  "voice/ew-08.ogg",
+                                 "Phrase":  "Cyber attack defeated. Systems remain operational.",
+                                 "Duration_s":  2.81225
+                             },
+                   "EW-09":  {
+                                 "Path":  "voice/ew-09.ogg",
+                                 "Phrase":  "Negative degradation. Wraith remains operational.",
+                                 "Duration_s":  2.724458
+                             },
+                   "KES-01":  {
+                                  "Path":  "voice/kes-01.ogg",
+                                  "Phrase":  "Network integrity maintained.",
+                                  "Duration_s":  1.72575
+                              },
+                   "KES-02":  {
+                                  "Path":  "voice/kes-02.ogg",
+                                  "Phrase":  "Adversary network activity detected.",
+                                  "Duration_s":  1.897167
+                              },
+                   "VAN-01":  {
+                                  "Path":  "voice/van-01.ogg",
+                                  "Phrase":  "Network association identified.",
+                                  "Duration_s":  1.74575
+                              },
+                   "VAN-02":  {
+                                  "Path":  "voice/van-02.ogg",
+                                  "Phrase":  "Additional network link established.",
+                                  "Duration_s":  1.805792
+                              },
+                   "VER-01":  {
+                                  "Path":  "voice/ver-01.ogg",
+                                  "Phrase":  "Route identified.",
+                                  "Duration_s":  1.36525
+                              },
+                   "VER-02":  {
+                                  "Path":  "voice/ver-02.ogg",
+                                  "Phrase":  "Additional road network identified.",
+                                  "Duration_s":  1.802167
+                              },
+                   "VER-03":  {
+                                  "Path":  "voice/ver-03.ogg",
+                                  "Phrase":  "Actionable intelligence confirmed.",
+                                  "Duration_s":  1.686417
+                              },
+                   "MIR-01":  {
+                                  "Path":  "voice/mir-01.ogg",
+                                  "Phrase":  "New indicator identified.",
+                                  "Duration_s":  1.450083
+                              },
+                   "MIR-02":  {
+                                  "Path":  "voice/mir-02.ogg",
+                                  "Phrase":  "Intelligence corroborated.",
+                                  "Duration_s":  1.46075
+                              },
+                   "MIR-03":  {
+                                  "Path":  "voice/mir-03.ogg",
+                                  "Phrase":  "Indications and warning assessment complete.",
+                                  "Duration_s":  1.926917
+                              },
+                   "TEM-01":  {
+                                  "Path":  "voice/tem-01.ogg",
+                                  "Phrase":  "Operational integrity maintained.",
+                                  "Duration_s":  1.616542
+                              },
+                   "POL-01":  {
+                                  "Path":  "voice/pol-01.ogg",
+                                  "Phrase":  "Surveillance coverage maintained.",
+                                  "Duration_s":  1.505
+                              },
+                   "MSN-01":  {
+                                  "Path":  "voice/msn-01.ogg",
+                                  "Phrase":  "All stations, prepare the operational environment.",
+                                  "Duration_s":  2.587583
+                              },
+                   "MSN-02":  {
+                                  "Path":  "voice/msn-02.ogg",
+                                  "Phrase":  "Operations center online.",
+                                  "Duration_s":  1.478292
+                              },
+                   "MSN-03":  {
+                                  "Path":  "voice/msn-03.ogg",
+                                  "Phrase":  "ISR assets standing by.",
+                                  "Duration_s":  1.7405
+                              },
+                   "MSN-04":  {
+                                  "Path":  "voice/msn-04.ogg",
+                                  "Phrase":  "All stations, operation commenced.",
+                                  "Duration_s":  2.2625
+                              },
+                   "MSN-05":  {
+                                  "Path":  "voice/msn-05.ogg",
+                                  "Phrase":  "Collection authorized. Execute.",
+                                  "Duration_s":  1.890542
+                              },
+                   "MSN-06":  {
+                                  "Path":  "voice/msn-06.ogg",
+                                  "Phrase":  "Primary objective complete.",
+                                  "Duration_s":  1.529458
+                              },
+                   "MSN-07":  {
+                                  "Path":  "voice/msn-07.ogg",
+                                  "Phrase":  "All operational objectives satisfied.",
+                                  "Duration_s":  1.897708
+                              },
+                   "MSN-08":  {
+                                  "Path":  "voice/msn-08.ogg",
+                                  "Phrase":  "Mission complete. Outstanding work.",
+                                  "Duration_s":  1.963917
+                              },
+                   "MSN-09":  {
+                                  "Path":  "voice/msn-09.ogg",
+                                  "Phrase":  "Operation successful. Stand by for debrief.",
+                                  "Duration_s":  2.7165
+                              },
+                   "MSN-10":  {
+                                  "Path":  "voice/msn-10.ogg",
+                                  "Phrase":  "Mission objectives not achieved.",
+                                  "Duration_s":  1.585
+                              },
+                   "MSN-11":  {
+                                  "Path":  "voice/msn-11.ogg",
+                                  "Phrase":  "Operation terminated. Return to command.",
+                                  "Duration_s":  2.253583
+                              },
+                   "MSN-12":  {
+                                  "Path":  "voice/msn-12.ogg",
+                                  "Phrase":  "All stations, abort acknowledged.",
+                                  "Duration_s":  2.217333
+                              },
+                   "MSN-13":  {
+                                  "Path":  "voice/msn-13.ogg",
+                                  "Phrase":  "End of operation. Secure collection assets.",
+                                  "Duration_s":  2.336125
+                              },
+                   "MSN-14":  {
+                                  "Path":  "voice/msn-14.ogg",
+                                  "Phrase":  "Campaign objectives complete.",
+                                  "Duration_s":  1.459167
+                              },
+                   "HGR-01":  {
+                                  "Path":  "voice/hgr-01.ogg",
+                                  "Phrase":  "New ISR asset authorized.",
+                                  "Duration_s":  1.806875
+                              },
+                   "HGR-02":  {
+                                  "Path":  "voice/hgr-02.ogg",
+                                  "Phrase":  "Additional collection capability available.",
+                                  "Duration_s":  1.953125
+                              },
+                   "HGR-03":  {
+                                  "Path":  "voice/hgr-03.ogg",
+                                  "Phrase":  "ISR Zero Two, Overwatch, authorized.",
+                                  "Duration_s":  2.9045
+                              },
+                   "HGR-04":  {
+                                  "Path":  "voice/hgr-04.ogg",
+                                  "Phrase":  "ISR Zero Three, Spectre, authorized.",
+                                  "Duration_s":  2.920167
+                              },
+                   "HGR-05":  {
+                                  "Path":  "voice/hgr-05.ogg",
+                                  "Phrase":  "ISR Zero Four, Sentinel, authorized.",
+                                  "Duration_s":  3.082458
+                              },
+                   "HGR-06":  {
+                                  "Path":  "voice/hgr-06.ogg",
+                                  "Phrase":  "ISR Zero Five, Phantom, authorized.",
+                                  "Duration_s":  2.900417
+                              },
+                   "HGR-07":  {
+                                  "Path":  "voice/hgr-07.ogg",
+                                  "Phrase":  "Experimental ISR capability authorized.",
+                                  "Duration_s":  2.266042
+                              },
+                   "HGR-08":  {
+                                  "Path":  "voice/hgr-08.ogg",
+                                  "Phrase":  "ISR Six Nine, TarTak Wraith, authorized.",
+                                  "Duration_s":  3.1485
+                              },
+                   "HGR-09":  {
+                                  "Path":  "voice/hgr-09.ogg",
+                                  "Phrase":  "All campaign objectives complete. Wraith authorization granted.",
+                                  "Duration_s":  3.124125
+                              },
+                   "HGR-10":  {
+                                  "Path":  "voice/hgr-10.ogg",
+                                  "Phrase":  "Wraith online. All systems operational.",
+                                  "Duration_s":  2.333333
+                              },
+                   "CMD-01":  {
+                                  "Path":  "voice/cmd-01.ogg",
+                                  "Phrase":  "Operational commendation awarded.",
+                                  "Duration_s":  1.645333
+                              },
+                   "CMD-02":  {
+                                  "Path":  "voice/cmd-02.ogg",
+                                  "Phrase":  "Outstanding operational performance recognized.",
+                                  "Duration_s":  2.154208
+                              },
+                   "CMD-03":  {
+                                  "Path":  "voice/cmd-03.ogg",
+                                  "Phrase":  "Campaign service ribbon awarded.",
+                                  "Duration_s":  1.619417
+                              },
+                   "CMD-04":  {
+                                  "Path":  "voice/cmd-04.ogg",
+                                  "Phrase":  "Distinguished commendation awarded.",
+                                  "Duration_s":  1.63525
+                              },
+                   "CMD-05":  {
+                                  "Path":  "voice/cmd-05.ogg",
+                                  "Phrase":  "Your service has been recognized.",
+                                  "Duration_s":  1.866667
+                              },
+                   "CMD-06":  {
+                                  "Path":  "voice/cmd-06.ogg",
+                                  "Phrase":  "Command Profile updated.",
+                                  "Duration_s":  1.462333
+                              },
+                   "CMD-07":  {
+                                  "Path":  "voice/cmd-07.ogg",
+                                  "Phrase":  "Precision Operator commendation awarded.",
+                                  "Duration_s":  1.961458
+                              },
+                   "CMD-08":  {
+                                  "Path":  "voice/cmd-08.ogg",
+                                  "Phrase":  "Distinguished Operational Service awarded.",
+                                  "Duration_s":  1.9805
+                              },
+                   "CMD-09":  {
+                                  "Path":  "voice/cmd-09.ogg",
+                                  "Phrase":  "Spectrum Dominance achieved.",
+                                  "Duration_s":  1.630792
+                              },
+                   "CMD-10":  {
+                                  "Path":  "voice/cmd-10.ogg",
+                                  "Phrase":  "Wraith Operator qualification confirmed.",
+                                  "Duration_s":  2.005292
+                              },
+                   "CMD-11":  {
+                                  "Path":  "voice/cmd-11.ogg",
+                                  "Phrase":  "Order of the Vanguard awarded. Exceptional service recognized.",
+                                  "Duration_s":  3.350625
+                              }
+               },
+    "EncodingReviewCount":  0,
+    "RuntimeValidation":  "PENDING"
+}
