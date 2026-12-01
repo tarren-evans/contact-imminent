@@ -15,6 +15,29 @@ import com.google.android.ump.UserMessagingPlatform;
 
 public class MainActivity extends BridgeActivity {
 
+    // Controller compatibility: RG556 integrated gamepad.
+    // Preserve BUTTON_B input without Android Back fallback.
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        android.view.InputDevice device = event.getDevice();
+
+        if (device != null
+                && device.getVendorId() == 0x484b
+                && device.getProductId() == 0x1101
+                && event.getScanCode() == 305
+                && event.getKeyCode()
+                    == android.view.KeyEvent.KEYCODE_BUTTON_B
+                && getBridge() != null
+                && getBridge().getWebView() != null) {
+
+            getBridge().getWebView().dispatchKeyEvent(event);
+            return true;
+        }
+
+        return super.dispatchKeyEvent(event);
+    }
+
+
     private static final String TAG = "ContactImminentUMP";
 
     private ConsentInformation consentInformation;

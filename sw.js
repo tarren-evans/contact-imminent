@@ -1,5 +1,5 @@
 const VERSION='0.11.6.150';
-const CACHE=`contact-imminent-v${VERSION}`;
+const CACHE=`contact-imminent-v${VERSION}-controller-dev1`;
 const CORE=[
   `./maps/oa-vantage.js?v=${VERSION}`,
   `./maps/oa-verdant.js?v=${VERSION}`,
@@ -9,7 +9,7 @@ const CORE=[
   './',
   './index.html',
   `./styles.css?v=${VERSION}`,
-  `./game.js?v=${VERSION}`,
+  `./controller.js?v=0.11.6.151-dev1`, `./game.js?v=${VERSION}`,
   './manifest.webmanifest',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
@@ -379,7 +379,7 @@ self.addEventListener('fetch',e=>{
   const sameOrigin=u.origin===self.location.origin;
   const isShell=sameOrigin&&(
     u.pathname.endsWith('/styles.css')||
-    u.pathname.endsWith('/game.js')||
+    u.pathname.endsWith('/controller.js')||u.pathname.endsWith('/game.js')||
     u.pathname.endsWith('/manifest.webmanifest')||
     u.pathname.endsWith('/sw.js')
   );
