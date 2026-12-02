@@ -1,5 +1,5 @@
-const VERSION='0.11.6.150';
-const CACHE=`contact-imminent-v${VERSION}-controller-dev4`;
+const VERSION='0.11.6.151';
+const CACHE=`contact-imminent-v${VERSION}`;
 const CORE=[
   `./maps/oa-vantage.js?v=${VERSION}`,
   `./maps/oa-verdant.js?v=${VERSION}`,
@@ -9,8 +9,8 @@ const CORE=[
   './',
   './index.html',
   `./styles.css?v=${VERSION}`,
-  `./controller.js?v=0.11.6.151-dev3`,
-  `./controller-menu.js?v=0.11.6.151-dev1`, `./game.js?v=${VERSION}`,
+  `./controller.js?v=${VERSION}`,
+  `./controller-menu.js?v=${VERSION}`, `./game.js?v=${VERSION}`,
   './manifest.webmanifest',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',

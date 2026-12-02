@@ -1,7 +1,7 @@
 /*
  * CONTACT IMMINENT
  * Controller Menu Navigation
- * Development target: v0.11.6.151
+ * Release: v0.11.6.151
  */
 (function () {
     'use strict';
