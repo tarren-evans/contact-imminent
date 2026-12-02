@@ -5347,3 +5347,1262 @@ body.retro-mode #ciThreatNotice{
         grid-template-columns: 1fr;
     }
 }
+
+/* .152 Controller Visual Interface */
+#controllerConfigMenu .ci-controller-config-panel {
+    width: min(1040px, 94vw);
+}
+
+.ci-controller-visual {
+    margin: 14px 0;
+    padding: 16px;
+    border: 1px solid #526b73;
+    background: rgba(7, 19, 25, .85);
+    text-align: left;
+}
+
+.ci-visual-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.ci-visual-kicker {
+    color: #8ebfc7;
+    font-size: 10px;
+    letter-spacing: 2px;
+    margin-bottom: 5px;
+}
+
+.ci-visual-title {
+    color: #e1edf0;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.ci-visual-status {
+    color: #8ebfc7;
+    border: 1px solid #526b73;
+    padding: 6px 9px;
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+
+.ci-visual-description {
+    color: #8ebfc7;
+    font-size: 11px;
+    line-height: 1.5;
+    margin: 12px 0;
+}
+
+.ci-controller-diagram {
+    position: relative;
+    width: 100%;
+    min-height: 220px;
+    background:
+        linear-gradient(rgba(82,107,115,.08) 1px, transparent 1px),
+        linear-gradient(90deg,rgba(82,107,115,.08) 1px, transparent 1px);
+    background-size: 24px 24px;
+    border: 1px solid #354d56;
+}
+
+.ci-visual-placeholder {
+    min-height: 220px;
+    display: grid;
+    place-items: center;
+    color: #607d86;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-align: center;
+}
+
+.ci-visual-detail {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 12px;
+    border-left: 3px solid #8ebfc7;
+    background: rgba(82,107,115,.12);
+}
+
+.ci-visual-detail span {
+    color: #8ebfc7;
+    font-size: 10px;
+}
+
+.ci-visual-detail strong {
+    color: #e1edf0;
+    font-size: 12px;
+}
+
+.ci-visual-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 12px;
+    color: #8ebfc7;
+    font-size: 9px;
+}
+
+.ci-visual-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.ci-visual-legend i {
+    width: 8px;
+    height: 8px;
+    border: 1px solid #8ebfc7;
+}
+
+.ci-visual-legend .ci-legend-selected {
+    background: #ffb547;
+    border-color: #ffb547;
+}
+
+.ci-visual-legend .ci-legend-active {
+    background: #55d67a;
+    border-color: #55d67a;
+}
+
+@media (max-width: 600px) {
+    .ci-controller-visual {
+        padding: 10px;
+    }
+
+    .ci-visual-title {
+        font-size: 13px;
+    }
+
+    .ci-visual-status {
+        font-size: 8px;
+    }
+}
+/* .152 Interactive Controller Schematic */
+
+.ci-controller-diagram {
+    aspect-ratio: 600 / 320;
+    min-height: 0;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.ci-visual-controller-body {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.ci-visual-controller-body svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.ci-visual-center-label {
+    position: absolute;
+    top: 42%;
+    left: 50%;
+    width: 32%;
+    transform: translate(-50%,-50%);
+    text-align: center;
+    color: #8ebfc7;
+    font-size: clamp(7px,1.3vw,13px);
+    letter-spacing: 1px;
+    pointer-events: none;
+}
+
+#controllerConfigMenu button.ci-visual-control {
+    position: absolute;
+    transform: translate(-50%,-50%);
+    width: 6%;
+    height: 11%;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 1px solid #78939e;
+    border-radius: 50%;
+    background: #243d47;
+    color: #e1edf0;
+    display: grid;
+    place-items: center;
+    font-size: clamp(8px,1.4vw,14px);
+    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+#controllerConfigMenu button.ci-visual-shoulder {
+    width: 16%;
+    height: 8%;
+    border-radius: 5px;
+}
+
+#controllerConfigMenu button.ci-visual-system {
+    width: 13%;
+    height: 8%;
+    border-radius: 5px;
+    font-size: clamp(6px,1.1vw,11px);
+}
+
+#controllerConfigMenu button.ci-visual-stick {
+    width: 10%;
+    height: 18%;
+    background: #14252d;
+}
+
+#controllerConfigMenu button.ci-visual-control.selected {
+    border-color: #ffb547;
+    background: #62471f;
+    color: #ffdf9f;
+}
+
+#controllerConfigMenu button.ci-visual-control.active {
+    border-color: #55d67a;
+    background: #55d67a;
+    color: #091419;
+}
+
+.ci-visual-physical-label {
+    position: relative;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.ci-visual-stick-position {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 55%;
+    height: 55%;
+    border: 1px solid #78939e;
+    border-radius: 50%;
+    background: #344c56;
+    transform: translate(-50%,-50%);
+    pointer-events: none;
+}
+
+/* .152 RG556 Hardware Refinement */
+
+.ci-visual-handheld .ci-visual-center-label {
+    top: 46%;
+    left: 50%;
+    width: 44%;
+    height: 45%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4%;
+    letter-spacing: 0;
+}
+
+.ci-rg556-screen-brand {
+    color: #8ebfc7;
+    font-size: clamp(6px,1vw,11px);
+    letter-spacing: 2px;
+}
+
+.ci-rg556-screen-heading {
+    width: 92%;
+    border-top: 1px solid #354d56;
+    padding-top: 5%;
+    color: #8ebfc7;
+    font-size: clamp(6px,1.1vw,12px);
+    letter-spacing: 1px;
+}
+
+.ci-rg556-screen-control {
+    color: #ffb547;
+    font-size: clamp(13px,3vw,32px);
+    line-height: 1.1;
+}
+
+.ci-rg556-screen-action {
+    color: #e1edf0;
+    font-size: clamp(7px,1.3vw,15px);
+    font-weight: 700;
+    text-align: center;
+}
+
+.ci-rg556-screen-caption {
+    color: #607d86;
+    font-size: clamp(5px,.8vw,9px);
+    letter-spacing: .5px;
+}
+
+#controllerConfigMenu
+.ci-visual-handheld button.ci-visual-control {
+    width: 3.8%;
+    height: 7.125%;
+    background: #101c23;
+    border-color: #78939e;
+}
+
+#controllerConfigMenu
+.ci-visual-handheld button.ci-visual-shoulder {
+    width: 13%;
+    height: 6.5%;
+    border-radius: 6px;
+}
+
+#controllerConfigMenu
+.ci-visual-handheld button.ci-visual-stick {
+    width: 7.5%;
+    height: 14.0625%;
+    background: #14252d;
+    border-color: #78939e;
+}
+
+#controllerConfigMenu
+.ci-visual-handheld button.ci-visual-system {
+    width: 6.5%;
+    height: 5.5%;
+    border-radius: 12px;
+    font-size: clamp(5px,.85vw,10px);
+}
+
+#controllerConfigMenu
+.ci-visual-handheld button[data-physical="UP"],
+#controllerConfigMenu
+.ci-visual-handheld button[data-physical="DOWN"],
+#controllerConfigMenu
+.ci-visual-handheld button[data-physical="LEFT"],
+#controllerConfigMenu
+.ci-visual-handheld button[data-physical="RIGHT"] {
+    width: 4.3%;
+    height: 8%;
+    border-radius: 3px;
+    border-color: transparent;
+    background: transparent;
+}
+
+#controllerConfigMenu
+.ci-visual-handheld button[data-physical="X"] {
+    color: #79a7ff;
+}
+
+#controllerConfigMenu
+.ci-visual-handheld button[data-physical="A"] {
+    color: #ff7676;
+}
+
+#controllerConfigMenu
+.ci-visual-handheld button[data-physical="B"] {
+    color: #f5d46b;
+}
+
+#controllerConfigMenu
+.ci-visual-handheld button[data-physical="Y"] {
+    color: #69db8b;
+}
+
+#controllerConfigMenu
+.ci-visual-handheld button.ci-visual-control.selected {
+    background: #62471f;
+    border-color: #ffb547;
+    color: #ffdf9f;
+    box-shadow: 0 0 8px rgba(255,181,71,.35);
+}
+
+#controllerConfigMenu
+.ci-visual-handheld button.ci-visual-control.active {
+    background: #55d67a;
+    border-color: #55d67a;
+    color: #091419;
+    box-shadow: 0 0 8px rgba(85,214,122,.35);
+}
+
+/* .152 Isolated Schematic Alignment */
+
+#controllerConfigMenu .ci-controller-visual {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+}
+
+#controllerConfigMenu #ciControllerDiagram {
+    position: relative;
+    display: block;
+    box-sizing: content-box;
+    width: min(100%, 900px, 100vh);
+    height: auto;
+    aspect-ratio: 600 / 320;
+    min-height: 0;
+    max-height: none;
+    padding: 0;
+    margin: 0 auto;
+    overflow: hidden;
+    container-type: inline-size;
+}
+
+#controllerConfigMenu #ciControllerDiagram
+.ci-visual-controller-body {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    margin: 0;
+    pointer-events: none;
+}
+
+#controllerConfigMenu #ciControllerDiagram
+.ci-visual-controller-body svg {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* Isolate schematic controls from global menu buttons */
+
+#controllerConfigMenu #ciControllerDiagram
+button.ci-visual-control {
+    appearance: none !important;
+    position: absolute !important;
+    display: grid !important;
+    place-items: center !important;
+    box-sizing: border-box !important;
+    transform: translate(-50%,-50%) !important;
+    translate: none !important;
+    scale: none !important;
+    rotate: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    max-height: none !important;
+    border: 1px solid #78939e !important;
+    border-radius: 50% !important;
+    background: #101c23 !important;
+    color: #e1edf0 !important;
+    box-shadow: none !important;
+    font-size: 2.1cqw !important;
+    line-height: 1 !important;
+    letter-spacing: 0 !important;
+    cursor: pointer;
+    z-index: 3;
+}
+
+#controllerConfigMenu #ciControllerDiagram
+button.ci-visual-control::before,
+#controllerConfigMenu #ciControllerDiagram
+button.ci-visual-control::after {
+    content: none !important;
+    display: none !important;
+}
+
+/* RG556 face buttons */
+
+#controllerConfigMenu #ciControllerDiagram.ci-visual-handheld
+button.ci-visual-control {
+    width: 3.8% !important;
+    height: 7.125% !important;
+}
+
+#controllerConfigMenu #ciControllerDiagram.ci-visual-handheld
+button[data-physical="X"] {
+    color: #79a7ff !important;
+}
+
+#controllerConfigMenu #ciControllerDiagram.ci-visual-handheld
+button[data-physical="A"] {
+    color: #ff7676 !important;
+}
+
+#controllerConfigMenu #ciControllerDiagram.ci-visual-handheld
+button[data-physical="B"] {
+    color: #f5d46b !important;
+}
+
+#controllerConfigMenu #ciControllerDiagram.ci-visual-handheld
+button[data-physical="Y"] {
+    color: #69db8b !important;
+}
+
+/* Shoulder buttons */
+
+#controllerConfigMenu #ciControllerDiagram
+button.ci-visual-shoulder {
+    width: 16% !important;
+    height: 8% !important;
+    border-radius: 5px !important;
+}
+
+#controllerConfigMenu #ciControllerDiagram.ci-visual-handheld
+button.ci-visual-shoulder {
+    width: 13% !important;
+    height: 6.5% !important;
+}
+
+/* Analog sticks */
+
+#controllerConfigMenu #ciControllerDiagram
+button.ci-visual-stick {
+    width: 10% !important;
+    height: 18% !important;
+    background: #14252d !important;
+}
+
+#controllerConfigMenu #ciControllerDiagram.ci-visual-handheld
+button.ci-visual-stick {
+    width: 7.5% !important;
+    height: 14.0625% !important;
+}
+
+/* Select and Start */
+
+#controllerConfigMenu #ciControllerDiagram
+button.ci-visual-system {
+    width: 13% !important;
+    height: 8% !important;
+    border-radius: 6px !important;
+    font-size: 1.5cqw !important;
+}
+
+#controllerConfigMenu #ciControllerDiagram.ci-visual-handheld
+button.ci-visual-system {
+    width: 6.5% !important;
+    height: 5.5% !important;
+    border-radius: 12px !important;
+    font-size: 1.35cqw !important;
+}
+
+/* Integrated D-pad */
+
+#controllerConfigMenu #ciControllerDiagram.ci-visual-handheld
+button[data-physical="UP"],
+#controllerConfigMenu #ciControllerDiagram.ci-visual-handheld
+button[data-physical="DOWN"],
+#controllerConfigMenu #ciControllerDiagram.ci-visual-handheld
+button[data-physical="LEFT"],
+#controllerConfigMenu #ciControllerDiagram.ci-visual-handheld
+button[data-physical="RIGHT"] {
+    width: 4.3% !important;
+    height: 8% !important;
+    border-radius: 3px !important;
+    border-color: transparent !important;
+    background: transparent !important;
+}
+
+/* Interaction states */
+
+#controllerConfigMenu #ciControllerDiagram
+button.ci-visual-control.selected {
+    background: #62471f !important;
+    border-color: #ffb547 !important;
+    color: #ffdf9f !important;
+    box-shadow: 0 0 8px rgba(255,181,71,.35) !important;
+}
+
+#controllerConfigMenu #ciControllerDiagram
+button.ci-visual-control.active {
+    background: #55d67a !important;
+    border-color: #55d67a !important;
+    color: #091419 !important;
+    box-shadow: 0 0 8px rgba(85,214,122,.35) !important;
+}
+
+#controllerConfigMenu #ciControllerDiagram
+button.ci-visual-control:focus-visible {
+    outline: 2px solid #e1edf0 !important;
+    outline-offset: 2px;
+}
+
+/* Proportional illustrated screen */
+
+#controllerConfigMenu #ciControllerDiagram.ci-visual-handheld
+.ci-visual-center-label {
+    box-sizing: border-box;
+    top: 45.9375%;
+    left: 50%;
+    width: 47.3333%;
+    height: 49.921875%;
+    padding: 2%;
+    transform: translate(-50%,-50%);
+    overflow: hidden;
+}
+
+.ci-rg556-screen-brand {
+    font-size: 1.65cqw;
+    letter-spacing: .3cqw;
+}
+
+.ci-rg556-screen-heading {
+    font-size: 1.8cqw;
+    letter-spacing: .15cqw;
+}
+
+.ci-rg556-screen-control {
+    font-size: 4.5cqw;
+}
+
+.ci-rg556-screen-action {
+    font-size: 2.1cqw;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.ci-rg556-screen-caption {
+    font-size: 1.3cqw;
+    letter-spacing: .1cqw;
+}
+
+/* Compact landscape displays */
+
+@media (orientation: landscape) and (max-height: 650px) {
+    #controllerConfigMenu #ciControllerDiagram {
+        width: min(100%, 120vh);
+    }
+
+    #controllerConfigMenu .ci-controller-visual {
+        padding: 8px;
+        margin-block: 8px;
+    }
+
+    #controllerConfigMenu .ci-visual-description {
+        margin-block: 6px;
+    }
+
+    #controllerConfigMenu .ci-visual-detail {
+        padding: 8px;
+        margin-top: 6px;
+    }
+}
+
+/* .152 Graphical Assignment Directory */
+
+#controllerConfigMenu .ci-assignment-directory {
+    width: 100%;
+    box-sizing: border-box;
+    margin: 14px 0;
+    padding: 0;
+    text-align: left;
+}
+
+#controllerConfigMenu .ci-assignment-heading {
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #354d56;
+    color: #d8b65c;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-align: center;
+}
+
+#controllerConfigMenu .ci-assignment-grid {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 6px;
+}
+
+#controllerConfigMenu
+.ci-assignment-grid button.ci-assignment-entry {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    height: auto !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 6px !important;
+    transform: none !important;
+    background: #112229 !important;
+    border: 1px solid #354d56 !important;
+    border-radius: 4px !important;
+    color: #e1edf0 !important;
+    text-align: left !important;
+    letter-spacing: 0 !important;
+}
+
+#controllerConfigMenu
+.ci-assignment-grid button.ci-assignment-entry::before,
+#controllerConfigMenu
+.ci-assignment-grid button.ci-assignment-entry::after {
+    content: none !important;
+    display: none !important;
+}
+
+#controllerConfigMenu .ci-assignment-icon {
+    flex: 0 0 34px;
+    width: 34px;
+    pointer-events: none;
+}
+
+#controllerConfigMenu .ci-assignment-icon svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+#controllerConfigMenu .ci-assignment-function {
+    flex: 1;
+    min-width: 0;
+    color: inherit;
+    font-size: 10px;
+    line-height: 1.35;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+}
+
+#controllerConfigMenu
+.ci-assignment-grid button.ci-assignment-entry.selected {
+    background: #302719 !important;
+    border-color: #ffb547 !important;
+    color: #ffdf9f !important;
+}
+
+#controllerConfigMenu
+.ci-assignment-grid button.ci-assignment-entry:focus-visible {
+    outline: 2px solid #e1edf0 !important;
+    outline-offset: 1px;
+}
+
+@media (max-width: 600px) {
+    #controllerConfigMenu .ci-assignment-grid {
+        gap: 4px;
+    }
+
+    #controllerConfigMenu
+    .ci-assignment-grid button.ci-assignment-entry {
+        gap: 5px !important;
+        padding: 4px !important;
+    }
+
+    #controllerConfigMenu .ci-assignment-icon {
+        flex-basis: 26px;
+        width: 26px;
+    }
+
+    #controllerConfigMenu .ci-assignment-function {
+        font-size: 9px;
+    }
+}
+
+
+/* .152 Press-to-Bind Overlay */
+
+#ciControllerCaptureDialog {
+    position: fixed !important;
+    inset: 0 !important;
+    margin: auto !important;
+    box-sizing: border-box;
+    width: min(440px,92vw);
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 22px;
+    border: 1px solid #d9a348;
+    border-radius: 8px;
+    background: #101f27;
+    color: #e1edf0;
+    text-align: center;
+    box-shadow: 0 16px 60px #000b;
+    overscroll-behavior: contain;
+}
+
+#ciControllerCaptureDialog:not([open]) {
+    display: none !important;
+}
+
+#ciControllerCaptureDialog[open] {
+    display: block !important;
+}
+
+#ciControllerCaptureDialog::backdrop {
+    background: rgba(2,8,12,.82);
+    backdrop-filter: blur(3px);
+}
+
+#ciControllerCaptureDialog .ci-capture-kicker {
+    color: #91aab4;
+    font-size: 10px;
+    letter-spacing: 1.4px;
+    margin-bottom: 16px;
+}
+
+#ciControllerCaptureDialog .ci-capture-subtitle {
+    color: #91aab4;
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+
+#ciControllerCaptureDialog .ci-capture-action {
+    font-size: clamp(18px,4vw,26px);
+    font-weight: 700;
+    margin: 8px 0;
+}
+
+#ciControllerCaptureDialog .ci-capture-icon {
+    width: 78px;
+    height: 72px;
+    margin: 10px auto;
+}
+
+#ciControllerCaptureDialog .ci-capture-icon svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+#ciControllerCaptureDialog .ci-capture-status {
+    color: #ffb547;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin: 12px 0 8px;
+}
+
+#ciControllerCaptureDialog .ci-capture-instruction {
+    color: #c0d2da;
+    font-size: 12px;
+    line-height: 1.5;
+    min-height: 36px;
+}
+
+#ciControllerCaptureDialog .ci-capture-progress {
+    height: 4px;
+    background: #30424a;
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 14px 0 8px;
+}
+
+#ciCaptureProgressFill {
+    width: 100%;
+    height: 100%;
+    background: #ffb547;
+    transition: width .1s linear;
+}
+
+#ciControllerCaptureDialog .ci-capture-countdown {
+    color: #91aab4;
+    font-size: 10px;
+    letter-spacing: .8px;
+}
+
+#ciControllerCaptureDialog .ci-capture-note {
+    margin: 14px 0;
+    color: #91aab4;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+#ciControllerCaptureDialog .ci-capture-cancel {
+    display: block !important;
+    position: static !important;
+    transform: none !important;
+    box-sizing: border-box;
+    width: 100% !important;
+    min-height: 42px;
+    padding: 10px !important;
+    margin: 8px 0 !important;
+    border: 1px solid #526b73 !important;
+    border-radius: 4px !important;
+    background: #172b34 !important;
+    color: #e1edf0 !important;
+    font-size: 11px !important;
+    letter-spacing: .7px;
+    cursor: pointer;
+}
+
+#ciControllerCaptureDialog .ci-capture-cancel:focus-visible {
+    outline: 2px solid #ffb547;
+    outline-offset: 2px;
+}
+
+#ciControllerCaptureDialog .ci-capture-footer {
+    margin-top: 14px;
+    color: #69db8b;
+    font-size: 9px;
+    letter-spacing: 1px;
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+    #ciControllerCaptureDialog {
+        padding: 12px 18px;
+    }
+
+    #ciControllerCaptureDialog .ci-capture-kicker {
+        margin-bottom: 8px;
+    }
+
+    #ciControllerCaptureDialog .ci-capture-icon {
+        width: 54px;
+        height: 48px;
+        margin: 4px auto;
+    }
+
+    #ciControllerCaptureDialog .ci-capture-status {
+        margin: 6px 0;
+    }
+
+    #ciControllerCaptureDialog .ci-capture-note {
+        margin: 8px 0;
+    }
+
+    #ciControllerCaptureDialog .ci-capture-footer {
+        margin-top: 6px;
+    }
+}
+
+/* End .152 Press-to-Bind Overlay */
+
+
+/* .152 Individual Factory Restoration Control */
+
+#ciControllerCaptureDialog .ci-capture-restore {
+    border-color: #d9a348 !important;
+    background: #26302d !important;
+    color: #ffb547 !important;
+}
+
+#ciControllerCaptureDialog .ci-capture-restore:disabled {
+    border-color: #38564a !important;
+    background: #172923 !important;
+    color: #69db8b !important;
+    opacity: .75 !important;
+    cursor: default !important;
+    pointer-events: none;
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+    #ciControllerCaptureDialog .ci-capture-cancel {
+        min-height: 34px;
+        padding: 7px !important;
+        margin: 5px 0 !important;
+    }
+
+    #ciControllerCaptureDialog .ci-capture-instruction {
+        min-height: 24px;
+    }
+
+    #ciControllerCaptureDialog .ci-capture-progress {
+        margin: 8px 0 5px;
+    }
+}
+
+/* End .152 Individual Factory Restoration Control */
+
+
+/* .152 Streamlined Controller Configuration */
+
+#controllerConfigMenu #ciControllerLegacyControls,
+#controllerConfigMenu #ciControllerDiagnosticsBody[hidden] {
+    display: none !important;
+}
+
+#controllerConfigMenu .ci-gameplay-assignments {
+    min-width: 0;
+}
+
+#controllerConfigMenu .ci-advanced-diagnostics {
+    min-width: 0;
+}
+
+#controllerConfigMenu #ciControllerDiagnosticsToggle {
+    width: 100%;
+    margin: 0;
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: left;
+}
+
+#controllerConfigMenu #ciControllerDiagnosticsIndicator {
+    color: #91aab4;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+#controllerConfigMenu
+#ciControllerDiagnosticsToggle[aria-expanded="true"]
+#ciControllerDiagnosticsIndicator {
+    color: #ffb547;
+}
+
+#controllerConfigMenu #ciControllerDiagnosticsBody {
+    margin-top: 12px;
+}
+
+
+/* .152 Dynamic Gameplay Prompt Presentation */
+
+button[data-ci-controller-prompt]::before {
+    content: attr(data-ci-controller-prompt);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+    box-sizing: border-box;
+    min-width: 1.55em;
+    height: 1.55em;
+    padding: 0 .22em;
+    margin-right: .45em;
+    border: 1px solid currentColor;
+    border-radius: 3px;
+    background: rgba(4,12,17,.88);
+    color: #b4cbd2;
+    font-family: ui-monospace, monospace;
+    font-size: .92em;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0;
+    pointer-events: none;
+}
+
+button[data-ci-controller-physical="A"]::before,
+button[data-ci-controller-physical="B"]::before,
+button[data-ci-controller-physical="X"]::before,
+button[data-ci-controller-physical="Y"]::before {
+    border-radius: 50%;
+}
+
+button[data-ci-controller-profile="standard"]
+[data-ci-controller-physical="A"] {
+    color: inherit;
+}
+
+button[data-ci-controller-profile="standard"][data-ci-controller-physical="A"]::before {
+    color: #69c98a;
+}
+
+button[data-ci-controller-profile="standard"][data-ci-controller-physical="B"]::before {
+    color: #ff7676;
+}
+
+button[data-ci-controller-physical="X"]::before {
+    color: #79a7ff;
+}
+
+button[data-ci-controller-profile="standard"][data-ci-controller-physical="Y"]::before {
+    color: #f5d46b;
+}
+
+button[data-ci-controller-profile^="rg556"][data-ci-controller-physical="A"]::before {
+    color: #ff7676;
+}
+
+button[data-ci-controller-profile^="rg556"][data-ci-controller-physical="B"]::before {
+    color: #f5d46b;
+}
+
+button[data-ci-controller-profile^="rg556"][data-ci-controller-physical="Y"]::before {
+    color: #69c98a;
+}
+
+button[data-ci-controller-prompt]:disabled::before {
+    opacity: .45;
+}
+
+
+/* .152 Contextual Gameplay Guidance */
+
+#mapWrap .ci-contextual-gameplay-hint {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 6px 8px;
+    border: 1px solid rgba(127,146,155,.38);
+    border-left: 2px solid #d8a83e;
+    border-radius: 3px;
+    background: rgba(7,15,19,.88);
+    color: #b4cbd2;
+    font-family: ui-monospace, monospace;
+    font-size: 9px;
+    line-height: 1.25;
+    letter-spacing: .025em;
+    overflow-wrap: anywhere;
+    pointer-events: none !important;
+}
+
+#mapWrap .ci-contextual-gameplay-hint b {
+    color: #d8a83e;
+    font-size: .92em;
+    font-weight: 700;
+    letter-spacing: .08em;
+}
+
+#mapWrap .ci-contextual-gameplay-hint span {
+    display: block;
+}
+
+#mapWrap .ci-contextual-gameplay-hint[hidden] {
+    display: none !important;
+}
+
+@media (max-width:900px),(max-height:650px) {
+    #mapWrap .ci-contextual-gameplay-hint {
+        padding: 4px 6px;
+        gap: 2px;
+        font-size: 8px;
+    }
+}
+
+
+/* .152 Factory Menu Guidance */
+
+.ci-factory-menu-guidance {
+    position: fixed;
+    left: 50%;
+    bottom: max(5px,env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 100;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 4px 12px;
+    width: max-content;
+    max-width: min(76vw,760px);
+    box-sizing: border-box;
+    padding: 5px 9px;
+    border: 1px solid rgba(127,146,155,.32);
+    border-radius: 4px;
+    background: rgba(7,15,19,.92);
+    color: #b4cbd2;
+    font-family: ui-monospace,monospace;
+    font-size: 10px;
+    line-height: 1.2;
+    letter-spacing: .035em;
+    pointer-events: none !important;
+    user-select: none;
+}
+
+.ci-factory-menu-guidance[hidden] {
+    display: none !important;
+}
+
+.ci-menu-hint-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+
+.ci-menu-hint-item b {
+    color: #d8a83e;
+    border: 1px solid rgba(216,168,62,.42);
+    border-radius: 3px;
+    padding: 2px 4px;
+    font-weight: 700;
+}
+
+@media (max-height:650px),(max-width:900px) {
+    .ci-factory-menu-guidance {
+        font-size: 8px;
+        gap: 3px 8px;
+        padding: 3px 6px;
+    }
+}
+
+
+/* .152 Global Operations Guidance Placement */
+
+#globalMenu .ci-factory-menu-guidance {
+    top: calc(env(safe-area-inset-top, 0px) + 64px);
+    bottom: auto;
+    left: calc(env(safe-area-inset-left, 0px) + 24px);
+    right: auto;
+    transform: none;
+    max-width: min(62vw,760px);
+    justify-content: flex-start;
+}
+
+@media (max-height:650px) {
+    #globalMenu .ci-factory-menu-guidance {
+        top: calc(env(safe-area-inset-top, 0px) + 54px);
+        left: calc(env(safe-area-inset-left, 0px) + 16px);
+    }
+}
+
+
+/* .152 Performance Telemetry */
+
+.ci-fps-counter {
+    position: absolute;
+    z-index: 90;
+    top: 8px;
+    right: 10px;
+    box-sizing: border-box;
+    padding: 3px 6px;
+    border: 1px solid rgba(127,146,155,.28);
+    border-radius: 3px;
+    background: rgba(7,15,19,.86);
+    color: #b4cbd2;
+    font-family: ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    letter-spacing: .035em;
+    white-space: nowrap;
+    pointer-events: none !important;
+    user-select: none;
+}
+
+#mainMenu .ci-fps-counter {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 10px);
+    right: calc(env(safe-area-inset-right, 0px) + 12px);
+}
+
+#mapWrap .ci-fps-counter {
+    top: 8px;
+    right: 10px;
+}
+
+.ci-fps-counter[hidden] {
+    display: none !important;
+}
+
+@media (max-height:650px), (max-width:900px) {
+    .ci-fps-counter {
+        font-size: 9px;
+        padding: 3px 5px;
+    }
+}
+
+/* End .152 Performance Telemetry */
+
+
+/* .152 Gameplay FPS Placement Correction */
+
+#mapWrap > .ci-fps-counter[data-mode="gameplay"] {
+    top: 38px !important;
+    right: 10px !important;
+    left: auto !important;
+    bottom: auto !important;
+}
+
+@media (max-height:650px), (max-width:900px) {
+    #mapWrap > .ci-fps-counter[data-mode="gameplay"] {
+        top: 32px !important;
+        right: 10px !important;
+    }
+}
+
+/* End .152 Gameplay FPS Placement Correction */

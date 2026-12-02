@@ -1,9 +1,9 @@
-// v0.11.6.151 // CONTROLLER SUPPORT
+// v0.11.6.152 // CONTROLLER EXPERIENCE & PERFORMANCE TELEMETRY
 // Incorporates MIRAGE 04-05 analytic assessment and six-campaign
 // progression/UI corrections accumulated since v0.11.6.142.
 // Release validation pending.
 (()=>{function ciPhysicalPhoneMapFit(){const m=document.getElementById('map'),w=document.getElementById('mapWrap');if(!m||!w)return;m.setAttribute('viewBox','0 0 900 650');const phone=window.innerWidth>680&&window.innerHeight<=500&&window.matchMedia('(pointer: coarse)').matches;if(!phone){m.style.removeProperty('width');m.style.removeProperty('height');m.style.removeProperty('left');m.style.removeProperty('right');m.style.removeProperty('top');m.style.removeProperty('bottom');return;}const cs=getComputedStyle(w),sl=parseFloat(cs.getPropertyValue('--phone-safe-left'))||8,sr=parseFloat(cs.getPropertyValue('--phone-safe-right'))||8,st=parseFloat(cs.getPropertyValue('--phone-safe-top'))||8,sb=parseFloat(cs.getPropertyValue('--phone-safe-bottom'))||8,aw=Math.max(1,w.clientWidth-sl-sr),ah=Math.max(1,w.clientHeight-st-sb),scale=Math.min(aw/900,ah/650),mw=Math.floor(900*scale),mh=Math.floor(650*scale);m.style.width=mw+'px';m.style.height=mh+'px';m.style.left=(sl+Math.max(0,(aw-mw)/2))+'px';m.style.right='auto';m.style.top=(st+Math.max(0,(ah-mh)/2))+'px';m.style.bottom='auto';}window.ciPhysicalPhoneMapFit=ciPhysicalPhoneMapFit;ciPhysicalPhoneMapFit();window.addEventListener('resize',ciPhysicalPhoneMapFit,{passive:true});window.visualViewport?.addEventListener('resize',ciPhysicalPhoneMapFit,{passive:true});const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg',D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),H=(x,y)=>(Math.atan2(x,-y)*180/Math.PI+360)%360;
-const CI_VERSION='0.11.6.151';
+const CI_VERSION='0.11.6.152';
 const CI_INTERSTITIAL_COOLDOWN_MS=180000;
 let ciInterstitialLastShown=0;
 let ciInterstitialPreloadPending=false;
@@ -3222,7 +3222,7 @@ function ciPrimeBootAudio(){
 function installMenuButtonAudio(){document.querySelectorAll('button').forEach(btn=>{if(btn.dataset.audioUi)return;btn.dataset.audioUi='1';btn.addEventListener('mouseenter',()=>{if(btn.disabled||!audioReady)return;const n=performance.now();if(n-lastHoverTone<45)return;lastHoverTone=n;sound('hover')});btn.addEventListener('pointerdown',()=>{audioUnlock();if(!btn.disabled){setTimeout(()=>sound('click'),0)}},{capture:true})})}
 installMenuButtonAudio();
 document.addEventListener('pointerdown',audioUnlock,{capture:true});document.addEventListener('touchstart',audioUnlock,{capture:true,passive:true});document.addEventListener('keydown',audioUnlock,{capture:true});function point(e){let p=$('#map').createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform($('#map').getScreenCTM().inverse())}function valid(p){return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)}function stopCollect(){if(ct)clearTimeout(ct);if(ci)clearInterval(ci);ct=ci=null;if(col)col.collecting=false;col=null;pct=0}function acquire(){if(verdantTrafficSel){verdantTrafficSel=null;updateSpotReport(null,false)}if(mirageSiteSel||mirageTrafficSel){mirageSiteSel=null;mirageTrafficSel=null;updateSpotReport(null,false)}C.isr++;tutorialAdvance('acquire');rec('ISR_CLICK',`mode=${A.mode} pos=${A.x.toFixed(1)},${A.y.toFixed(1)}`);stopCollect();sel=null;A.controlSelected=true;stallLogged=false;log('ISR CONTROL // ACQUIRED');sound('acquire');ui(true)}
-/* Controller flight integration - v0.11.6.151 */
+/* Controller flight integration - v0.11.6.152 */
 
 let ciControllerFlightArmed = false;
 
@@ -5068,7 +5068,7 @@ if(stall&&!stallLogged){
  rec('STALL',`mode=${A.mode} pos=${A.x.toFixed(2)},${A.y.toFixed(2)} dest=${A.dest.x.toFixed(2)},${A.dest.y.toFixed(2)} age=${age} gap=${C.maxGap.toFixed(1)}`);
 }
 if(!$('#devPanel')?.open)return;
-$('#diagStatus').textContent=stall?'ISR STALL DETECTED':'NOMINAL';$('#diagStatus').classList.toggle('stall',stall);$('#diag1').textContent=`FPS ${C.fps} | RAF ${C.raf} | GAP ${Math.round(C.maxGap)}ms | ERR ${C.errors}`;$('#diag2').textContent=`ISR POINTER ${C.isr} | MAP POINTER ${C.map} | TRACK POINTER ${C.track} | ORDERS ${C.orders}`;$('#diag3').textContent=`MODE ${A.mode} | POS ${A.x.toFixed(1)},${A.y.toFixed(1)} | DEST ${valid(A.dest)?A.dest.x.toFixed(1)+','+A.dest.y.toFixed(1):'--'} | MOVE AGE ${age}ms`;let vv=window.visualViewport,vw=Math.round(window.innerWidth),vh=Math.round(window.innerHeight),vww=vv?Math.round(vv.width):vw,vvh=vv?Math.round(vv.height):vh,vs=vv?vv.scale:1;$('#viewportDiag').textContent=`VIEWPORT // ${vw}x${vh} -> ${vww}x${vvh} | SCALE ${vs.toFixed(2)}`;}function diagText(){return [`CONTACT IMMINENT v0.11.6.151 OA KESTREL / OA VANTAGE CAMPAIGN RUNTIME DIAGNOSTICS`,new Date().toISOString(),`running=${running} phase=${phase} score=${Math.round(score)} integrity=${integrity} compromise=${compromise().toFixed(2)}`,`fps=${C.fps} raf=${C.raf} maxGapMs=${C.maxGap.toFixed(1)} errors=${C.errors}`,`isrClicks=${C.isr} mapClicks=${C.map} trackClicks=${C.track} orders=${C.orders}`,`mode=${A.mode} pos=${A.x.toFixed(2)},${A.y.toFixed(2)} dest=${valid(A.dest)?A.dest.x.toFixed(2)+','+A.dest.y.toFixed(2):'--'} moveAgeMs=${Math.round(performance.now()-A.lastMove)}`,'','ROLLING DEBUG LOG',...dbg].join('\n')}async function copyDiag(){let t=diagText();try{await navigator.clipboard.writeText(t);log('DIAGNOSTICS // COPIED')}catch(e){rec('COPY_FAIL',String(e));let ta=document.createElement('textarea');ta.value=t;document.body.append(ta);ta.select();document.execCommand('copy');ta.remove();log('DIAGNOSTICS // COPIED')}}function saveDiag(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([diagText()],{type:'text/plain'}));a.download='contact-imminent-v0.11.6.151-debug.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),(cpFusionActive()?600:1000));log('DIAGNOSTICS // SAVED')}function cpFailKestrelTimeout(){
+$('#diagStatus').textContent=stall?'ISR STALL DETECTED':'NOMINAL';$('#diagStatus').classList.toggle('stall',stall);$('#diag1').textContent=`FPS ${C.fps} | RAF ${C.raf} | GAP ${Math.round(C.maxGap)}ms | ERR ${C.errors}`;$('#diag2').textContent=`ISR POINTER ${C.isr} | MAP POINTER ${C.map} | TRACK POINTER ${C.track} | ORDERS ${C.orders}`;$('#diag3').textContent=`MODE ${A.mode} | POS ${A.x.toFixed(1)},${A.y.toFixed(1)} | DEST ${valid(A.dest)?A.dest.x.toFixed(1)+','+A.dest.y.toFixed(1):'--'} | MOVE AGE ${age}ms`;let vv=window.visualViewport,vw=Math.round(window.innerWidth),vh=Math.round(window.innerHeight),vww=vv?Math.round(vv.width):vw,vvh=vv?Math.round(vv.height):vh,vs=vv?vv.scale:1;$('#viewportDiag').textContent=`VIEWPORT // ${vw}x${vh} -> ${vww}x${vvh} | SCALE ${vs.toFixed(2)}`;}function diagText(){return [`CONTACT IMMINENT v0.11.6.152 OA KESTREL / OA VANTAGE CAMPAIGN RUNTIME DIAGNOSTICS`,new Date().toISOString(),`running=${running} phase=${phase} score=${Math.round(score)} integrity=${integrity} compromise=${compromise().toFixed(2)}`,`fps=${C.fps} raf=${C.raf} maxGapMs=${C.maxGap.toFixed(1)} errors=${C.errors}`,`isrClicks=${C.isr} mapClicks=${C.map} trackClicks=${C.track} orders=${C.orders}`,`mode=${A.mode} pos=${A.x.toFixed(2)},${A.y.toFixed(2)} dest=${valid(A.dest)?A.dest.x.toFixed(2)+','+A.dest.y.toFixed(2):'--'} moveAgeMs=${Math.round(performance.now()-A.lastMove)}`,'','ROLLING DEBUG LOG',...dbg].join('\n')}async function copyDiag(){let t=diagText();try{await navigator.clipboard.writeText(t);log('DIAGNOSTICS // COPIED')}catch(e){rec('COPY_FAIL',String(e));let ta=document.createElement('textarea');ta.value=t;document.body.append(ta);ta.select();document.execCommand('copy');ta.remove();log('DIAGNOSTICS // COPIED')}}function saveDiag(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([diagText()],{type:'text/plain'}));a.download='contact-imminent-v0.11.6.152-debug.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),(cpFusionActive()?600:1000));log('DIAGNOSTICS // SAVED')}function cpFailKestrelTimeout(){
  if(campaignFinished)return;
  const id=campaignMission;
  if(!/^01-0[1-3]$/.test(id||''))return;
@@ -5163,6 +5163,11 @@ let ciGameplayPageHidden=false;
 let ciControllerMenuFrame = null;
 let ciControllerMenuFaulted = false;
 let ciControllerMenuOwner = null;
+
+/* .152 Pointer Interaction Protection */
+let ciControllerPointerMode = false;
+let ciControllerPointerHeld = false;
+let ciControllerPointerReleaseRequired = false;
 
 
 
@@ -6014,10 +6019,12 @@ function ciControllerMenuSchedule() {
 
         try {
             const root = ciControllerMenuContext();
+            ciFpsMenuTick(root,now);
             const menu = window.CIControllerMenu;
             const controller = window.CIController;
 
             if (!root || !menu || !controller) {
+                ciMenuHintClear();
                 if (ciControllerMenuOwner) {
                     menu?.leave();
                     ciControllerGlobeHide();
@@ -6025,6 +6032,63 @@ function ciControllerMenuSchedule() {
                     ciControllerMenuOwner = null;
                 }
                 return;
+            }
+
+            /* .152 Capture and pointer interaction isolation */
+
+            const capture = controller.getCaptureState();
+
+            if (capture.active ||
+                capture.phase === 'settling') {
+                ciMenuHintClear();
+
+                controller.poll();
+                return;
+            }
+
+            if (
+            document.getElementById(
+                'ciControllerCaptureDialog'
+            )?.open
+        ) {
+            ciMenuHintClear();
+            controller.poll();
+            return;
+        }
+
+        if (ciControllerPointerMode) {
+                const pointerInput = controller.poll();
+                ciMenuHintRefresh(root,pointerInput,now);
+
+                if (ciControllerPointerHeld ||
+                    !pointerInput.connected ||
+                    !pointerInput.profile) return;
+
+                const buttons = Object.values(
+                    pointerInput.buttons || {}
+                ).some(Boolean);
+
+                const movement =
+                    Math.hypot(
+                        pointerInput.left?.x || 0,
+                        pointerInput.left?.y || 0
+                    ) > .35 ||
+                    Math.hypot(
+                        pointerInput.right?.x || 0,
+                        pointerInput.right?.y || 0
+                    ) > .35;
+
+                if (ciControllerPointerReleaseRequired) {
+                    if (!buttons && !movement) {
+                        ciControllerPointerReleaseRequired = false;
+                    }
+
+                    return;
+                }
+
+                if (!buttons && !movement) return;
+
+                ciControllerPointerMode = false;
             }
 
             if (ciControllerMenuOwner !== root) {
@@ -6045,6 +6109,7 @@ function ciControllerMenuSchedule() {
             const input = controller.poll();
 
             if (!input.connected || !input.profile) {
+                ciMenuHintClear();
                 ciControllerGlobeHide();
                 ciControllerPlanningCursorHide();
                 menu.leave();
@@ -6053,9 +6118,11 @@ function ciControllerMenuSchedule() {
 
             menu.enter(root);
             ciControllerMenuDispatch(root,input,now);
+            ciMenuHintRefresh(ciControllerMenuContext(),input,now);
 
         } catch (error) {
             ciControllerMenuFaulted = true;
+            ciMenuHintClear();
             console.error('Controller menu suspended:',error);
             window.CIControllerMenu?.leave();
             ciControllerGlobeHide();
@@ -6068,14 +6135,29 @@ function ciControllerMenuSchedule() {
 }
 
 document.addEventListener('pointerdown',()=>{
+    ciControllerPointerMode = true;
+    ciControllerPointerHeld = true;
+    ciControllerPointerReleaseRequired = true;
+
     window.CIControllerMenu?.leave();
     ciControllerGlobeHide();
                 ciControllerPlanningCursorHide();
     ciControllerMenuOwner = null;
 },{capture:true});
 
+for (const eventName of ['pointerup','pointercancel']) {
+    document.addEventListener(eventName,()=>{
+        ciControllerPointerHeld = false;
+    },{capture:true});
+}
+
+window.addEventListener('blur',()=>{
+    ciControllerPointerHeld = false;
+});
+
 document.addEventListener('visibilitychange',()=>{
     if (document.hidden) {
+        ciControllerPointerHeld = false;
         ciControllerResolveConfirmation(false);
         ciControllerGlobeHide();
                 ciControllerPlanningCursorHide();
@@ -6097,6 +6179,8 @@ function ciGameplayEligible(){
 }
 
 function ciGameplaySuspend(){ciDeploymentSuspend();ciEwoSuspend();
+    ciFpsClear();
+    ciContextHintClear();
     ciControllerPauseStop();
     ciControllerFlightArmed = false;
     window.CIController?.reset();
@@ -6193,7 +6277,7 @@ function ciGameplayInstallLifecycle(){
     });
 }
 /* END CI GAMEPLAY SCHEDULER */
-function loop(now){ciCommendationArcadeTick(now);if(window.CP_PAUSED||window.CP_MENU){ciControllerCursorHide();ciControllerFlightArmed=false;window.CIController?.reset();last=now;return;}C.raf++;let gap=now-C.lastRaf;C.lastRaf=now;if(gap>C.maxGap)C.maxGap=gap;C.fpsFrames++;if(now-C.fpsAt>=1000){C.fps=Math.round(C.fpsFrames*1000/(now-C.fpsAt));C.fpsFrames=0;C.fpsAt=now}let dt=Math.min(.05,(now-last)/1000);last=now;if(running){campaignHintTick(now);cpPolarisWindowTick(now);let elapsed=(now-start)/1000,left=Math.max(0,180-elapsed),np=elapsed<60?1:elapsed<120?2:3;if(campaignMission==='RETRO'){let s=Math.floor(elapsed);ciRenderText($('#clock'),String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'));ciRenderText($('#phase'),headerMissionTitle());if(compromise()>=99.9){running=false;stopCollect();A.dest=null;A.mode='IDLE';$('#endTitle').textContent='OE LOST // SURVIVED '+$('#clock').textContent;$('#fs').textContent=Math.max(0,Math.round(score));$('#fr').textContent=resolved;$('#fi').textContent=ints;$('#fc').textContent=Math.round(compromise())+'%';$('#end').classList.add('show')}}else if(campaignMission==='ARCADE'){arcadeThreatLevel=1+Math.floor(elapsed/75);if(arcadeThreatLevel!==phase){phase=arcadeThreatLevel;let nm='THREAT LEVEL '+arcadeThreatLevel;ciRenderText($('#phase'),headerMissionTitle());ciThreatEscalationNotice(nm);sound('level');log(nm)}let s=Math.floor(elapsed);ciRenderText($('#clock'),String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'))}else if(/^05-0[1-5]$/.test(campaignMission||'')){let seconds=Math.floor(elapsed);ciRenderText($('#clock'),String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'));ciRenderText($('#phase'),headerMissionTitle())}else if(/^04-0[1-5]$/.test(campaignMission||'')){ciRenderText($('#phase'),headerMissionTitle());let missionSeconds=Math.floor(elapsed);ciRenderText($('#clock'),String(Math.floor(missionSeconds/60)).padStart(2,'0')+':'+String(missionSeconds%60).padStart(2,'0'))}else if(/^03-0[1-5]$/.test(campaignMission||'')){ciRenderText($('#phase'),headerMissionTitle())}else{if(np!==phase){phase=np;let nm=phase===2?'PHASE II // CONTEST':'PHASE III // DOMINATE';ciRenderText($('#phase'),headerMissionTitle());log(nm)}let s=Math.ceil(left);ciRenderText($('#clock'),String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'))}if(campaignMission!=='ARCADE'&&campaignMission!=='RETRO'&&campaignMission!=='TUTORIAL'&&!/^05-0[1-5]$/.test(campaignMission||'')&&!/^0[34]-/.test(campaignMission||'')&&left<=0)finish();else{let p=parms();if(campaignMission!=='TUTORIAL'&&!/^05-0[1-5]$/.test(campaignMission||'')&&!/^0[34]-/.test(campaignMission||'')&&(now-lastSpawn)/1000>=p.gap&&T.filter(t=>!t.done).length<p.cap){spawn();lastSpawn=now}T.forEach(t=>{if(t.done||t.stationary||t.maritime)return;t.x+=t.vx*dt;t.y+=t.vy*dt;if(t.x<35||t.x>865)t.vx*=-1;if(t.y<35||t.y>615)t.vy*=-1});naiTick(now);enemy(dt);cpContestedTick(dt);cpIntelDropTick();cpCyberTick();reconstitutionTick(now);cpTrackStallGuard();ciControllerFlightTick(now,dt);if(!running||window.CP_MENU||window.CP_PAUSED)return;const postureTarget=(A.mode==='LOITER'||A.mode==='LOITER_ENTRY'||A.mode==='LOITER_APPROACH')?.75:1;A.sensorPosture+=(postureTarget-A.sensorPosture)*Math.min(1,dt/.65);if(A.mode==='LOITER_EXIT'&&valid(A.dest)){const desired=H(A.dest.x-A.x,A.dest.y-A.y),delta=cpHeadingDelta(A.heading,desired),maxTurn=(A.exitTurnCommitted?95:110)*dt;let remaining=Math.abs(delta);if(A.exitTurnCommitted){const dir=A.exitTurnDir||1;remaining=dir>0?(desired-A.heading+360)%360:(A.heading-desired+360)%360;const turn=Math.min(maxTurn,remaining);A.heading=(A.heading+dir*turn+360)%360}else A.heading=(A.heading+Math.max(-maxTurn,Math.min(maxTurn,delta))+360)%360;const rad=A.heading*Math.PI/180,step=cpEffectiveISRSpeed()*dt;A.x+=Math.sin(rad)*step;A.y-=Math.cos(rad)*step;A.lastMove=now;stallLogged=false;const exitAge=now-(A.exitStarted||now),aligned=A.exitTurnCommitted?remaining<7:Math.abs(delta)<7;if(exitAge>=220&&aligned){const committed=A.exitTurnCommitted;A.loiterCenter=null;A.exitTurnCommitted=false;A.exitTurnDir=0;A.mode='ENROUTE';ciRadioEvent('isrOrbitExit');rec('LOITER_EXIT_COMPLETE',`heading=${A.heading.toFixed(1)} delta=${delta.toFixed(1)} age=${Math.round(exitAge)}${committed?' committed-turn':''}`)}else if(now>=A.exitUntil&&exitAge%1000<60){rec('LOITER_EXIT_HOLD',`heading=${A.heading.toFixed(1)} target=${desired.toFixed(1)} remaining=${remaining.toFixed(1)}`)}}else if(A.mode==='ENROUTE'&&valid(A.dest)){const rx=57,ry=32,approach=108;let dx=A.dest.x-A.x,dy=A.dest.y-A.y,d=Math.hypot(dx,dy);if(d<=approach){A.loiterCenter={x:A.dest.x,y:A.dest.y};let th=Math.atan2((A.y-A.dest.y)/ry,(A.x-A.dest.x)/rx);if(!Number.isFinite(th))th=0;const tangentHeading=dir=>H(-rx*Math.sin(th)*dir,ry*Math.cos(th)*dir),cw=tangentHeading(1),ccw=tangentHeading(-1);A.loiterDir=Math.abs(cpHeadingDelta(A.heading,cw))<=Math.abs(cpHeadingDelta(A.heading,ccw))?1:-1;A.approachAngle=th;A.mode='LOITER_APPROACH';ciRadioEvent('isrOrbitEntry');A.lastMove=now;stallLogged=false;rec('LOITER_APPROACH',`distance=${d.toFixed(2)} dir=${A.loiterDir>0?'CW':'CCW'} heading=${A.heading.toFixed(1)}`)}else{A.heading=H(dx,dy);let q=Math.min(cpEffectiveISRSpeed()*dt,Math.max(.08,d-approach)),ox=A.x,oy=A.y;A.x+=dx/d*q;A.y+=dy/d*q;if(Math.hypot(A.x-ox,A.y-oy)>.0001){A.lastMove=now;stallLogged=false}}}else if(A.mode==='LOITER_APPROACH'&&valid(A.loiterCenter)){const rx=57,ry=32,base=cpEffectiveISRSpeed(),loiterSpeed=base*.70,tx=A.loiterCenter.x+Math.cos(A.approachAngle)*rx,ty=A.loiterCenter.y+Math.sin(A.approachAngle)*ry,dx=tx-A.x,dy=ty-A.y,d=Math.hypot(dx,dy),desired=d>2?H(dx,dy):H(-rx*Math.sin(A.approachAngle)*A.loiterDir,ry*Math.cos(A.approachAngle)*A.loiterDir),delta=cpHeadingDelta(A.heading,desired),maxTurn=105*dt;A.heading+=Math.max(-maxTurn,Math.min(maxTurn,delta));const centerD=Math.hypot(A.x-A.loiterCenter.x,A.y-A.loiterCenter.y),blend=Math.max(0,Math.min(1,(centerD-59)/(108-59))),speed=loiterSpeed+(base-loiterSpeed)*blend,rad=A.heading*Math.PI/180,step=Math.min(speed*dt,Math.max(.35,d));A.x+=Math.sin(rad)*step;A.y-=Math.cos(rad)*step;A.lastMove=now;stallLogged=false;if(d<=3.5&&Math.abs(cpHeadingDelta(A.heading,H(-rx*Math.sin(A.approachAngle)*A.loiterDir,ry*Math.cos(A.approachAngle)*A.loiterDir)))<24){A.loiterAngle=A.approachAngle;A.dest=null;A.mode='LOITER';ciRadioEvent('arrival');rec('LOITER_CAPTURE',`dir=${A.loiterDir>0?'CW':'CCW'} merge=${d.toFixed(2)}`)}}else if(A.mode==='LOITER_ENTRY'&&valid(A.loiterCenter)){const rx=57,ry=32;A.loiterAngle=Math.atan2((A.y-A.loiterCenter.y)/ry,(A.x-A.loiterCenter.x)/rx);if(!Number.isFinite(A.loiterAngle))A.loiterAngle=0;A.dest=null;A.mode='LOITER';A.lastMove=now;stallLogged=false}else if(A.mode==='LOITER'&&valid(A.loiterCenter)){const rx=57,ry=32,loiterSpeed=cpEffectiveISRSpeed()*.70,omega=loiterSpeed/Math.max(1,(rx+ry)*.5);A.loiterAngle=(A.loiterAngle+(A.loiterDir||1)*omega*dt)%(Math.PI*2);const nx=A.loiterCenter.x+Math.cos(A.loiterAngle)*rx,ny=A.loiterCenter.y+Math.sin(A.loiterAngle)*ry,dx=nx-A.x,dy=ny-A.y;if(Math.hypot(dx,dy)>.01)A.heading=H(dx,dy);A.x=nx;A.y=ny;A.lastMove=now;stallLogged=false}}}if(running){mirageTick(dt);verdantSmartTick(dt);verdantTrafficTick(dt);cpTempestVesselTick(dt);cpTempestMissionTick(dt,now);cpPriorityNAITick(now);vantageAffinityTick(now);updateTrackMemory(now);networkTick(now);}if(/^02-/.test(campaignMission||''))cpCheckCampaign02();geometry();ui();diagnostic(now);ciGameplaySchedule()}function supplyTargetFromPoint(p){if(!supplyRepairMode||supplyPackages<1||!valid(p))return false;const candidates=B.filter(b=>b.degraded&&!b.reconstituting).map(b=>({b,d:Math.hypot(b.x-p.x,b.y-p.y)})).sort((a,b)=>a.d-b.d);if(!candidates.length)return false;const hit=candidates[0];if(hit.d>62){cpNotice('SUPPLY TARGETING','SELECT A HIGHLIGHTED DEGRADED SITE','intel');return false;}reconstituteSite(hit.b);return true}
+function loop(now){ciCommendationArcadeTick(now);if(window.CP_PAUSED||window.CP_MENU){ciGameplayPromptClear();ciControllerCursorHide();ciControllerFlightArmed=false;window.CIController?.reset();last=now;return;}C.raf++;let gap=now-C.lastRaf;C.lastRaf=now;if(gap>C.maxGap)C.maxGap=gap;C.fpsFrames++;if(now-C.fpsAt>=1000){C.fps=Math.round(C.fpsFrames*1000/(now-C.fpsAt));C.fpsFrames=0;C.fpsAt=now}ciFpsGameplayTick(now);let dt=Math.min(.05,(now-last)/1000);last=now;if(running){campaignHintTick(now);cpPolarisWindowTick(now);let elapsed=(now-start)/1000,left=Math.max(0,180-elapsed),np=elapsed<60?1:elapsed<120?2:3;if(campaignMission==='RETRO'){let s=Math.floor(elapsed);ciRenderText($('#clock'),String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'));ciRenderText($('#phase'),headerMissionTitle());if(compromise()>=99.9){running=false;stopCollect();A.dest=null;A.mode='IDLE';$('#endTitle').textContent='OE LOST // SURVIVED '+$('#clock').textContent;$('#fs').textContent=Math.max(0,Math.round(score));$('#fr').textContent=resolved;$('#fi').textContent=ints;$('#fc').textContent=Math.round(compromise())+'%';$('#end').classList.add('show')}}else if(campaignMission==='ARCADE'){arcadeThreatLevel=1+Math.floor(elapsed/75);if(arcadeThreatLevel!==phase){phase=arcadeThreatLevel;let nm='THREAT LEVEL '+arcadeThreatLevel;ciRenderText($('#phase'),headerMissionTitle());ciThreatEscalationNotice(nm);sound('level');log(nm)}let s=Math.floor(elapsed);ciRenderText($('#clock'),String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'))}else if(/^05-0[1-5]$/.test(campaignMission||'')){let seconds=Math.floor(elapsed);ciRenderText($('#clock'),String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'));ciRenderText($('#phase'),headerMissionTitle())}else if(/^04-0[1-5]$/.test(campaignMission||'')){ciRenderText($('#phase'),headerMissionTitle());let missionSeconds=Math.floor(elapsed);ciRenderText($('#clock'),String(Math.floor(missionSeconds/60)).padStart(2,'0')+':'+String(missionSeconds%60).padStart(2,'0'))}else if(/^03-0[1-5]$/.test(campaignMission||'')){ciRenderText($('#phase'),headerMissionTitle())}else{if(np!==phase){phase=np;let nm=phase===2?'PHASE II // CONTEST':'PHASE III // DOMINATE';ciRenderText($('#phase'),headerMissionTitle());log(nm)}let s=Math.ceil(left);ciRenderText($('#clock'),String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'))}if(campaignMission!=='ARCADE'&&campaignMission!=='RETRO'&&campaignMission!=='TUTORIAL'&&!/^05-0[1-5]$/.test(campaignMission||'')&&!/^0[34]-/.test(campaignMission||'')&&left<=0)finish();else{let p=parms();if(campaignMission!=='TUTORIAL'&&!/^05-0[1-5]$/.test(campaignMission||'')&&!/^0[34]-/.test(campaignMission||'')&&(now-lastSpawn)/1000>=p.gap&&T.filter(t=>!t.done).length<p.cap){spawn();lastSpawn=now}T.forEach(t=>{if(t.done||t.stationary||t.maritime)return;t.x+=t.vx*dt;t.y+=t.vy*dt;if(t.x<35||t.x>865)t.vx*=-1;if(t.y<35||t.y>615)t.vy*=-1});naiTick(now);enemy(dt);cpContestedTick(dt);cpIntelDropTick();cpCyberTick();reconstitutionTick(now);cpTrackStallGuard();ciControllerFlightTick(now,dt);ciGameplayPromptRefresh(now);ciContextHintRefresh(now);if(!running||window.CP_MENU||window.CP_PAUSED)return;const postureTarget=(A.mode==='LOITER'||A.mode==='LOITER_ENTRY'||A.mode==='LOITER_APPROACH')?.75:1;A.sensorPosture+=(postureTarget-A.sensorPosture)*Math.min(1,dt/.65);if(A.mode==='LOITER_EXIT'&&valid(A.dest)){const desired=H(A.dest.x-A.x,A.dest.y-A.y),delta=cpHeadingDelta(A.heading,desired),maxTurn=(A.exitTurnCommitted?95:110)*dt;let remaining=Math.abs(delta);if(A.exitTurnCommitted){const dir=A.exitTurnDir||1;remaining=dir>0?(desired-A.heading+360)%360:(A.heading-desired+360)%360;const turn=Math.min(maxTurn,remaining);A.heading=(A.heading+dir*turn+360)%360}else A.heading=(A.heading+Math.max(-maxTurn,Math.min(maxTurn,delta))+360)%360;const rad=A.heading*Math.PI/180,step=cpEffectiveISRSpeed()*dt;A.x+=Math.sin(rad)*step;A.y-=Math.cos(rad)*step;A.lastMove=now;stallLogged=false;const exitAge=now-(A.exitStarted||now),aligned=A.exitTurnCommitted?remaining<7:Math.abs(delta)<7;if(exitAge>=220&&aligned){const committed=A.exitTurnCommitted;A.loiterCenter=null;A.exitTurnCommitted=false;A.exitTurnDir=0;A.mode='ENROUTE';ciRadioEvent('isrOrbitExit');rec('LOITER_EXIT_COMPLETE',`heading=${A.heading.toFixed(1)} delta=${delta.toFixed(1)} age=${Math.round(exitAge)}${committed?' committed-turn':''}`)}else if(now>=A.exitUntil&&exitAge%1000<60){rec('LOITER_EXIT_HOLD',`heading=${A.heading.toFixed(1)} target=${desired.toFixed(1)} remaining=${remaining.toFixed(1)}`)}}else if(A.mode==='ENROUTE'&&valid(A.dest)){const rx=57,ry=32,approach=108;let dx=A.dest.x-A.x,dy=A.dest.y-A.y,d=Math.hypot(dx,dy);if(d<=approach){A.loiterCenter={x:A.dest.x,y:A.dest.y};let th=Math.atan2((A.y-A.dest.y)/ry,(A.x-A.dest.x)/rx);if(!Number.isFinite(th))th=0;const tangentHeading=dir=>H(-rx*Math.sin(th)*dir,ry*Math.cos(th)*dir),cw=tangentHeading(1),ccw=tangentHeading(-1);A.loiterDir=Math.abs(cpHeadingDelta(A.heading,cw))<=Math.abs(cpHeadingDelta(A.heading,ccw))?1:-1;A.approachAngle=th;A.mode='LOITER_APPROACH';ciRadioEvent('isrOrbitEntry');A.lastMove=now;stallLogged=false;rec('LOITER_APPROACH',`distance=${d.toFixed(2)} dir=${A.loiterDir>0?'CW':'CCW'} heading=${A.heading.toFixed(1)}`)}else{A.heading=H(dx,dy);let q=Math.min(cpEffectiveISRSpeed()*dt,Math.max(.08,d-approach)),ox=A.x,oy=A.y;A.x+=dx/d*q;A.y+=dy/d*q;if(Math.hypot(A.x-ox,A.y-oy)>.0001){A.lastMove=now;stallLogged=false}}}else if(A.mode==='LOITER_APPROACH'&&valid(A.loiterCenter)){const rx=57,ry=32,base=cpEffectiveISRSpeed(),loiterSpeed=base*.70,tx=A.loiterCenter.x+Math.cos(A.approachAngle)*rx,ty=A.loiterCenter.y+Math.sin(A.approachAngle)*ry,dx=tx-A.x,dy=ty-A.y,d=Math.hypot(dx,dy),desired=d>2?H(dx,dy):H(-rx*Math.sin(A.approachAngle)*A.loiterDir,ry*Math.cos(A.approachAngle)*A.loiterDir),delta=cpHeadingDelta(A.heading,desired),maxTurn=105*dt;A.heading+=Math.max(-maxTurn,Math.min(maxTurn,delta));const centerD=Math.hypot(A.x-A.loiterCenter.x,A.y-A.loiterCenter.y),blend=Math.max(0,Math.min(1,(centerD-59)/(108-59))),speed=loiterSpeed+(base-loiterSpeed)*blend,rad=A.heading*Math.PI/180,step=Math.min(speed*dt,Math.max(.35,d));A.x+=Math.sin(rad)*step;A.y-=Math.cos(rad)*step;A.lastMove=now;stallLogged=false;if(d<=3.5&&Math.abs(cpHeadingDelta(A.heading,H(-rx*Math.sin(A.approachAngle)*A.loiterDir,ry*Math.cos(A.approachAngle)*A.loiterDir)))<24){A.loiterAngle=A.approachAngle;A.dest=null;A.mode='LOITER';ciRadioEvent('arrival');rec('LOITER_CAPTURE',`dir=${A.loiterDir>0?'CW':'CCW'} merge=${d.toFixed(2)}`)}}else if(A.mode==='LOITER_ENTRY'&&valid(A.loiterCenter)){const rx=57,ry=32;A.loiterAngle=Math.atan2((A.y-A.loiterCenter.y)/ry,(A.x-A.loiterCenter.x)/rx);if(!Number.isFinite(A.loiterAngle))A.loiterAngle=0;A.dest=null;A.mode='LOITER';A.lastMove=now;stallLogged=false}else if(A.mode==='LOITER'&&valid(A.loiterCenter)){const rx=57,ry=32,loiterSpeed=cpEffectiveISRSpeed()*.70,omega=loiterSpeed/Math.max(1,(rx+ry)*.5);A.loiterAngle=(A.loiterAngle+(A.loiterDir||1)*omega*dt)%(Math.PI*2);const nx=A.loiterCenter.x+Math.cos(A.loiterAngle)*rx,ny=A.loiterCenter.y+Math.sin(A.loiterAngle)*ry,dx=nx-A.x,dy=ny-A.y;if(Math.hypot(dx,dy)>.01)A.heading=H(dx,dy);A.x=nx;A.y=ny;A.lastMove=now;stallLogged=false}}}if(running){mirageTick(dt);verdantSmartTick(dt);verdantTrafficTick(dt);cpTempestVesselTick(dt);cpTempestMissionTick(dt,now);cpPriorityNAITick(now);vantageAffinityTick(now);updateTrackMemory(now);networkTick(now);}if(/^02-/.test(campaignMission||''))cpCheckCampaign02();geometry();ui();diagnostic(now);ciGameplaySchedule()}function supplyTargetFromPoint(p){if(!supplyRepairMode||supplyPackages<1||!valid(p))return false;const candidates=B.filter(b=>b.degraded&&!b.reconstituting).map(b=>({b,d:Math.hypot(b.x-p.x,b.y-p.y)})).sort((a,b)=>a.d-b.d);if(!candidates.length)return false;const hit=candidates[0];if(hit.d>62){cpNotice('SUPPLY TARGETING','SELECT A HIGHLIGHTED DEGRADED SITE','intel');return false;}reconstituteSite(hit.b);return true}
 $('#map').addEventListener('pointerdown',e=>{if(!running||!supplyRepairMode)return;const p=point(e);if(supplyTargetFromPoint(p)){e.preventDefault();e.stopImmediatePropagation();}},true);
 function cpTrackUnderISRPointer(e){if(!running)return null;const p=point(e);return T.filter(t=>!t.done&&t.el?.getAttribute('visibility')!=='hidden').map(t=>({t,d:Math.hypot(t.x-p.x,t.y-p.y)})).filter(o=>o.d<=34).sort((a,b)=>a.d-b.d)[0]?.t||null}
 $('#asset').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!running)return;const t=cpTrackUnderISRPointer(e);if(t){C.track++;rec('TRACK_THROUGH_ISR',`${t.id} mode=${A.mode}`);sel=t;ui(true);return}acquire()});$('#map').addEventListener('pointerdown',e=>{e.preventDefault();if(verdantTrafficSel){verdantTrafficSel=null;updateSpotReport(null,false)}if(mirageSiteSel||mirageTrafficSel){mirageSiteSel=null;mirageTrafficSel=null;updateSpotReport(null,false)}C.map++;rec('MAP_POINTER',`mode=${A.mode}`);if(!running)return;if(passiveDeployMode){passivePlace(point(e));return}if(ewoTargetMode){ewoFire(point(e));return}if(!A.controlSelected)return;order(point(e));ui(true)});function actionPointer(el,fn){el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn();requestAnimationFrame(()=>el.blur())});el.addEventListener('click',e=>e.preventDefault())}actionPointer($('#collect'),collect);actionPointer($('#isrTask'),()=>{if(A.controlSelected){A.controlSelected=false;ui(true)}else acquire()});actionPointer($('#clear'),()=>decide('CLEAR'));actionPointer($('#intercept'),()=>decide('INTERCEPT'));actionPointer($('#tempestPriority'),cpTempestPrioritize);actionPointer($('#assessRoutine'),()=>mirageSelectJudgment('ROUTINE'));actionPointer($('#assessElevated'),()=>mirageSelectJudgment('ELEVATED'));actionPointer($('#assessWarning'),()=>mirageSelectJudgment('WARNING'));actionPointer($('#mirageSubmitJudgment'),mirageConfirmAssessment);actionPointer($('#mirageReturnToMap'),mirageCloseAssessment);actionPointer($('#mirageReopenAssessment'),mirageShowAssessment);actionPointer($('#passiveDeploy'),passiveToggleDeploy);actionPointer($('#ewoSweep'),ewoSweep);actionPointer($('#supplyUse'),supplyActivate);function deploy(){ciControllerManualEnabled=true;ciControllerClearIntelFocus();ciControllerPauseStop();ciControllerCursorHide();ciControllerFlightArmed=false;window.CIController?.reset();window.CP_MENU=false;window.CP_PAUSED=false;ciGameplayDeploy();ciRuntimeInvalidate();ciRadioResetOperation();ciRadioThreatReset();ciCommendationBeginOperation();cpRenderStrategicPriorityNAI();stopCollect();passiveReset();cpCyberReset();Object.assign(C,{raf:0,isr:0,map:0,track:0,orders:0,errors:0,lastRaf:performance.now(),maxGap:0,fps:0,fpsFrames:0,fpsAt:performance.now()});dbg=[];rec('DEPLOY','diagnostic session started');T.forEach(t=>{t.el?.remove();t.ring?.remove();t.lkp?.g?.remove()});T=[];sel=null;next=1;score=0;integrity=100;decisionCorrect=0;decisionTotal=0;resolved=0;ints=0;phase=1;campaignStationarySpawned=0;stallLogged=false;Object.assign(A,{x:145,y:510,dest:null,mode:'IDLE',heading:0,lastMove:performance.now(),loiterCenter:null,loiterAngle:0,loiterDir:1,approachAngle:0,exitUntil:0,exitStarted:0,exitTurnDir:0,exitTurnCommitted:false,sensorPosture:1,controlSelected:false});if(/^04-0[1-5]$/.test(campaignMission||'')){verdantSmartActive=false;Object.assign(A,{x:450,y:610,dest:null,mode:'IDLE',heading:0,lastMove:performance.now()});mirageReset();updateSpotReport(null,false);}else if(/^03-0[1-5]$/.test(campaignMission||'')){const vc=VERDANT_DEPLOY[campaignMission];verdantSmartActive=true;verdantTrafficSel=null;Object.assign(A,{x:vc.isr.x,y:vc.isr.y,dest:null,mode:'IDLE',heading:0,lastMove:performance.now()});verdantMissionReset();verdantResetSmartRoutes();verdantTrafficReset();updateSpotReport(null,false);}else if(campaignMission==='TUTORIAL'){Object.assign(A,{x:450,y:560,dest:null,mode:'IDLE',heading:0,lastMove:performance.now()});verdantSmartActive=false;}else{verdantSmartActive=false;}cpTempestVesselInit();$('#phase').textContent=headerMissionTitle();if(/^03-0[1-5]$/.test(campaignMission||''))verdantMissionProgress();$('#log').textContent='';$('#enemyRings').textContent='';let lk=$('#lastKnownPositions');if(lk)lk.textContent='';let df=$('#decisionFeedback');if(df)df.textContent='';$('#end').classList.remove('show');initBlue();running=false;$('#clock').textContent=(campaignMission==='ARCADE'||campaignMission==='RETRO')?'00:00':campaignMission==='TUTORIAL'?'TRAIN':/^03-0[1-5]$/.test(campaignMission||'')?'':'03:00';if(/^03-0[1-5]$/.test(campaignMission||''))verdantUpdateHud();let n=campaignMission==='TUTORIAL'?1:5;ciRadioMissionStandby();banner(campaignMission==='TUTORIAL'?'TRAINING ENVIRONMENT':String(n),700);const deploymentGeneration=ciRuntimeGeneration,deploymentMission=campaignMission;function countdownStep(){if(!ciRuntimeCurrent(deploymentGeneration,deploymentMission))return;n--;if(n>0){banner(String(n),700);ciDeploymentSchedule(countdownStep,850)}else{banner(campaignMission==='TUTORIAL'?'TRAINING // SYSTEMS ONLINE':campaignMission==='RETRO'?'SURVIVE':'PREPARE THE OPERATIONAL ENVIRONMENT',1600);if(campaignMission==='TUTORIAL'){ciRadioEvent('training')}else if(campaignMission!=='RETRO'){ciRadioEvent('prepare')}ciDeploymentSchedule(()=>{if(!ciRuntimeCurrent(deploymentGeneration,deploymentMission))return;running=true;A.mode='ON_STATION';ciRadioHangarDeployment();start=performance.now();lastSpawn=start;A.lastMove=start;if(campaignMission!=='TUTORIAL'){ciRadioEvent('commence')}if(campaignMission!=='RETRO')ciRadioEvent('isrOperational');if(campaignMission==='01-02'){spawn(false);spawn(true);spawn(true)}else if(/^06-0[1-5]$/.test(campaignMission||'')){spawn();spawn();spawn()}
@@ -6201,7 +6285,7 @@ else if(campaignMission==='01-03'||campaignMission==='01-04'||campaignMission===
 else if(/^05-0[1-5]$/.test(campaignMission||'')){cpTempestMissionStart()}
 else if(campaignMission==='TUTORIAL'){/* Guided contacts are created by the tutorial steps. */}
 else if(!/^04-0[1-5]$/.test(campaignMission||'')&&!/^03-0[1-5]$/.test(campaignMission||'')){spawn(false);spawn(false);spawn(true)}
-log(campaignMission==='RETRO'?'MISSION START // CONTACT IMMINENT // RETRO':'MISSION START // CONTACT IMMINENT 0.11.6.151 // OA RUNTIME');if(/^04-0[1-5]$/.test(campaignMission||'')){const mm=mirageMissionConfig();cpNotice(campaignMission+' // '+mm.title,campaignMission==='04-03'?'ESTABLISH BASELINE // IDENTIFY DEVIATION':'ESTABLISH THE OPERATING PICTURE','intel')}else if(/^03-0[1-5]$/.test(campaignMission||'')){const vm=VERDANT_MISSIONS[campaignMission];cpNotice(campaignMission+' // '+vm.title,vm.notice,'intel')}},900)}}ciDeploymentSchedule(countdownStep,850);ui(true)}$('#copyDiag').addEventListener('click',copyDiag);$('#saveDiag').addEventListener('click',saveDiag);$('#again').addEventListener('click',deploy);document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});window.visualViewport?.addEventListener('resize',()=>rec('VIEWPORT',`${Math.round(innerWidth)}x${Math.round(innerHeight)} scale=${visualViewport.scale}`));initBlue();running=false;$('#clock').textContent=(campaignMission==='ARCADE'||campaignMission==='RETRO')?'00:00':campaignMission==='TUTORIAL'?'TRAIN':'03:00';$('#phase').textContent='MISSION STANDBY';ui(true);
+log(campaignMission==='RETRO'?'MISSION START // CONTACT IMMINENT // RETRO':'MISSION START // CONTACT IMMINENT 0.11.6.152 // OA RUNTIME');if(/^04-0[1-5]$/.test(campaignMission||'')){const mm=mirageMissionConfig();cpNotice(campaignMission+' // '+mm.title,campaignMission==='04-03'?'ESTABLISH BASELINE // IDENTIFY DEVIATION':'ESTABLISH THE OPERATING PICTURE','intel')}else if(/^03-0[1-5]$/.test(campaignMission||'')){const vm=VERDANT_MISSIONS[campaignMission];cpNotice(campaignMission+' // '+vm.title,vm.notice,'intel')}},900)}}ciDeploymentSchedule(countdownStep,850);ui(true)}$('#copyDiag').addEventListener('click',copyDiag);$('#saveDiag').addEventListener('click',saveDiag);$('#again').addEventListener('click',deploy);document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});window.visualViewport?.addEventListener('resize',()=>rec('VIEWPORT',`${Math.round(innerWidth)}x${Math.round(innerHeight)} scale=${visualViewport.scale}`));initBlue();running=false;$('#clock').textContent=(campaignMission==='ARCADE'||campaignMission==='RETRO')?'00:00':campaignMission==='TUTORIAL'?'TRAIN':'03:00';$('#phase').textContent='MISSION STANDBY';ui(true);
 $('#startMission').addEventListener('click',()=>{$('#startScreen').style.display='none';deploy()});
 window.CP_PAUSED=false;window.CP_MENU=true;window.CP_PAUSE_AT=0;
 function strategicPriorityNAIIdentifier(){const mission=String(campaignMission||''),match=mission.match(/^(\d{2}-\d{2})$/);if(match)return 'NAI-'+match[1];const series=({KESTREL:'01',VANTAGE:'02',VERDANT:'03',MIRAGE:'04',TEMPEST:'05',ARCTIC:'06'})[activeOA]||'00';return 'NAI-'+series+'-69'}
@@ -6987,7 +7071,7 @@ function cpTempestRoutePreview(){
  }
 }
 function cpTempestRaster(){const im=document.getElementById('tempestRaster');if(!im)return;if(activeOA!=='TEMPEST'){im.setAttribute('visibility','hidden');im.removeAttribute('href');return}im.removeAttribute('href');im.setAttribute('visibility','hidden')}
-function cpSetOAVisual(oa){cpInvalidateVerdantAspect();const w=$('#mapWrap'),brand=document.querySelector('.brand-block small'),map=$('#map');if(!w)return;const retroDisplay=oa==='RETRO';activeOA=['VANTAGE','VERDANT','MIRAGE','TEMPEST','ARCTIC'].includes(oa)?oa:'KESTREL';['vantage','verdant','mirage','tempest','arctic'].forEach(k=>w.classList.toggle('oa-'+k,activeOA===k.toUpperCase()));if(map)map.setAttribute('preserveAspectRatio',activeOA==='VERDANT'?'none':'xMidYMid meet');if(brand)brand.textContent=retroDisplay?'v0.11.6.151 // OA RETRO // BLANK CANVAS // RETRO CONTACT IMMINENT':'v0.11.6.151 // OA '+(activeOA==='ARCTIC'?'POLARIS':activeOA)+' // GEOMETRIC GRID';initBlue();if(activeOA!=='MIRAGE'){if($('#mirageSites'))$('#mirageSites').textContent='';if($('#mirageTraffic'))$('#mirageTraffic').textContent='';if($('#miragePopulation'))$('#miragePopulation').textContent='';}cpVerdantRaster();cpTempestRaster();cpTempestRoutePreview();cpRenderStrategicPriorityNAI();cpRenderVerdantRoutes();requestAnimationFrame(()=>{window.ciPhysicalPhoneMapFit?.();cpVerdantHexAspect();requestAnimationFrame(()=>{window.ciPhysicalPhoneMapFit?.();cpVerdantHexAspect()})});}
+function cpSetOAVisual(oa){cpInvalidateVerdantAspect();const w=$('#mapWrap'),brand=document.querySelector('.brand-block small'),map=$('#map');if(!w)return;const retroDisplay=oa==='RETRO';activeOA=['VANTAGE','VERDANT','MIRAGE','TEMPEST','ARCTIC'].includes(oa)?oa:'KESTREL';['vantage','verdant','mirage','tempest','arctic'].forEach(k=>w.classList.toggle('oa-'+k,activeOA===k.toUpperCase()));if(map)map.setAttribute('preserveAspectRatio',activeOA==='VERDANT'?'none':'xMidYMid meet');if(brand)brand.textContent=retroDisplay?'v0.11.6.152 // OA RETRO // BLANK CANVAS // RETRO CONTACT IMMINENT':'v0.11.6.152 // OA '+(activeOA==='ARCTIC'?'POLARIS':activeOA)+' // GEOMETRIC GRID';initBlue();if(activeOA!=='MIRAGE'){if($('#mirageSites'))$('#mirageSites').textContent='';if($('#mirageTraffic'))$('#mirageTraffic').textContent='';if($('#miragePopulation'))$('#miragePopulation').textContent='';}cpVerdantRaster();cpTempestRaster();cpTempestRoutePreview();cpRenderStrategicPriorityNAI();cpRenderVerdantRoutes();requestAnimationFrame(()=>{window.ciPhysicalPhoneMapFit?.();cpVerdantHexAspect();requestAnimationFrame(()=>{window.ciPhysicalPhoneMapFit?.();cpVerdantHexAspect()})});}
 
 
 function cpRefreshVerdant(){for(let n=1;n<=5;n++){const id='03-0'+n,b=$('#mission03'+String(n).padStart(2,'0')),st=$('#mission03'+String(n).padStart(2,'0')+'Status'),available=campaignMissionUnlocked(id),done=progressionComplete('ci-c03-0'+n+'-complete');if(b){b.disabled=!available;b.classList.toggle('available',available)}if(st)st.textContent=progressionStatusLabel('ci-c03-0'+n+'-complete',available,done)}}
@@ -9511,6 +9595,1845 @@ function ciControllerConfigProfile() {
     ).value;
 }
 
+/* .152 Controller Visual Map */
+
+let ciControllerVisualProfile = null;
+let ciControllerVisualSelected = null;
+
+const ciControllerVisualLabels = {
+    A:'SELECT / CONFIRM',
+    B:'CANCEL / BACK',
+    X:'COLLECT',
+    Y:'CONTEXT ACTION',
+    L1:'PREVIOUS TRACK',
+    R1:'NEXT TRACK',
+    L2:'CLEAR',
+    R2:'INTERCEPT',
+    SELECT:'MISSION INFO',
+    START:'PAUSE',
+    L3:'MANUAL FLIGHT TOGGLE',
+    R3:'RECENTER CURSOR',
+    UP:'PASSIVE ISR',
+    DOWN:'SUPPLY',
+    LEFT:'EWO',
+    RIGHT:'MISSION ACTION'
+};
+
+function ciControllerVisualPhysicalLabel(name) {
+    return {
+        UP:'▲',
+        DOWN:'▼',
+        LEFT:'◀',
+        RIGHT:'▶'
+    }[name] || name;
+}
+
+function ciControllerVisualLayout(profile) {
+    const handheld = profile !== 'standard';
+
+    const common = {
+        L2:[20,7],
+        R2:[80,7],
+        L1:[20,17],
+        R1:[80,17],
+        SELECT:[42,76],
+        START:[58,76],
+        L3:[20,37],
+        R3:[80,69],
+        UP:[20,59],
+        DOWN:[20,83],
+        LEFT:[13,71],
+        RIGHT:[27,71]
+    };
+
+    const face = handheld
+        ? {
+            X:[80,29],
+            A:[87,41],
+            B:[80,53],
+            Y:[73,41]
+        }
+        : {
+            Y:[80,29],
+            B:[87,41],
+            A:[80,53],
+            X:[73,41]
+        };
+
+    if (handheld) {
+        return {
+            L2:[15,7],
+            R2:[85,7],
+            L1:[15,15],
+            R1:[85,15],
+            L3:[14,35],
+            R3:[85,60],
+            X:[87,27],
+            A:[91,35],
+            B:[87,43],
+            Y:[83,35],
+            UP:[16,53],
+            DOWN:[16,69],
+            LEFT:[11.7,61],
+            RIGHT:[20.3,61],
+            SELECT:[83,80],
+            START:[90,80]
+        };
+    }
+
+    return {...common,...face};
+}
+
+function ciControllerVisualBuild(profile) {
+    const host = ciControllerConfigElement(
+        'ciControllerDiagram'
+    );
+
+    if (!host) return;
+
+    host.replaceChildren();
+    host.classList.toggle(
+        'ci-visual-handheld',
+        profile !== 'standard'
+    );
+
+    const body = document.createElement('div');
+    body.className = 'ci-visual-controller-body';
+
+    body.innerHTML = profile === 'standard'
+        ? `<svg viewBox="0 0 600 320"
+                aria-hidden="true">
+            <path d="M110 68 Q60 78 45 145
+                L22 245 Q12 298 58 300
+                Q85 300 110 258 L160 218
+                H440 L490 258 Q515 300 542 300
+                Q588 298 578 245 L555 145
+                Q540 78 490 68 Z"
+                fill="#182b34" stroke="#78939e"
+                stroke-width="2"/>
+            <rect x="205" y="95" width="190"
+                height="100" rx="12"
+                fill="#0b1820" stroke="#354d56"/>
+           </svg>`
+        : `<svg viewBox="0 0 600 320"
+        aria-hidden="true">
+
+        <defs>
+            <linearGradient id="ciRG556Shell"
+                x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#34434a"/>
+                <stop offset="55%" stop-color="#1e2c33"/>
+                <stop offset="100%" stop-color="#111d24"/>
+            </linearGradient>
+        </defs>
+
+        <g stroke="#78939e" stroke-width="1.5">
+
+            <!-- Shoulder assemblies -->
+            <path d="M42 46 Q42 8 83 7
+                Q117 7 137 46Z"
+                fill="#18272f"/>
+
+            <path d="M463 46 Q483 7 517 7
+                Q558 8 558 46Z"
+                fill="#18272f"/>
+
+            <!-- Contoured ergonomic housing -->
+            <path d="M48 48
+                Q80 33 142 36
+                H458
+                Q520 33 552 48
+                Q570 60 577 101
+                L591 220
+                Q597 269 570 291
+                Q542 313 516 288
+                Q491 266 465 266
+                H135
+                Q109 266 84 288
+                Q58 313 30 291
+                Q3 269 9 220
+                L23 101
+                Q30 60 48 48Z"
+                fill="url(#ciRG556Shell)"/>
+
+            <!-- Screen bezel -->
+            <rect x="150" y="54"
+                width="300" height="185"
+                rx="9" fill="#080f14"/>
+
+            <!-- 16:9 active display -->
+            <rect x="158" y="67.125"
+                width="284" height="159.75"
+                rx="3" fill="#09171e"
+                stroke="#354d56"/>
+
+            <!-- Left analog stick ring -->
+            <circle cx="84" cy="112" r="30"
+                fill="#101c23"/>
+            <circle cx="84" cy="112" r="25"
+                fill="none" stroke="#a4b7be"
+                stroke-width="2.5"/>
+
+            <!-- Right analog stick ring -->
+            <circle cx="510" cy="192" r="30"
+                fill="#101c23"/>
+            <circle cx="510" cy="192" r="25"
+                fill="none" stroke="#a4b7be"
+                stroke-width="2.5"/>
+
+            <!-- Connected physical D-pad -->
+            <circle cx="96" cy="195.2" r="37"
+                fill="#101c23" stroke="#354d56"/>
+
+            <path d="M83 157
+                H109 Q114 157 114 162
+                V177 H129 Q134 177 134 182
+                V208 Q134 213 129 213
+                H114 V228 Q114 233 109 233
+                H83 Q78 233 78 228
+                V213 H63 Q58 213 58 208
+                V182 Q58 177 63 177
+                H78 V162 Q78 157 83 157Z"
+                fill="#263d47"/>
+
+            <!-- Non-remappable system controls -->
+            <circle cx="73" cy="256" r="10"
+                fill="#101c23"/>
+            <circle cx="107" cy="256" r="10"
+                fill="#101c23"/>
+
+        </g>
+
+        <g fill="#8ebfc7" font-size="8"
+            text-anchor="middle">
+            <text x="73" y="259">FN</text>
+            <text x="107" y="259">BACK</text>
+        </g>
+
+        <g fill="#607d86" font-size="6"
+            text-anchor="middle">
+            <text x="90" y="274">SYSTEM CONTROLS</text>
+        </g>
+
+       </svg>`;
+
+    host.appendChild(body);
+
+    const center = document.createElement('div');
+    center.className = 'ci-visual-center-label';
+    if (profile === 'standard') {
+        center.textContent = 'OPERATIONAL INPUT';
+    } else {
+        center.innerHTML = `
+            <span class="ci-rg556-screen-brand">
+                CONTACT IMMINENT
+            </span>
+            <span class="ci-rg556-screen-heading">
+                CONTROLLER FUNCTION MAP
+            </span>
+            <strong class="ci-rg556-screen-control">
+                SELECT
+            </strong>
+            <span class="ci-rg556-screen-action">
+                SELECT A CONTROL
+            </span>
+            <span class="ci-rg556-screen-caption">
+                SELECT CONTROL TO INSPECT
+            </span>`;
+    }
+    host.appendChild(center);
+
+    const factory = window.CIController.profiles[profile];
+    const layout = ciControllerVisualLayout(profile);
+
+    for (const [name,index] of Object.entries(factory)) {
+        const position = layout[name];
+        if (!position) continue;
+
+        const button = document.createElement('button');
+
+        button.type = 'button';
+        button.id = 'ciVisualButton'+index;
+        button.className = 'ci-visual-control';
+        button.dataset.hardware = String(index);
+        button.dataset.physical = name;
+
+        button.style.left = position[0]+'%';
+        button.style.top = position[1]+'%';
+
+        if (['L1','L2','R1','R2'].includes(name)) {
+            button.classList.add('ci-visual-shoulder');
+        }
+
+        if (['SELECT','START'].includes(name)) {
+            button.classList.add('ci-visual-system');
+        }
+
+        if (['L3','R3'].includes(name)) {
+            button.classList.add('ci-visual-stick');
+
+            const dot = document.createElement('i');
+            dot.className = 'ci-visual-stick-position';
+            button.appendChild(dot);
+        }
+
+        const label = document.createElement('span');
+        label.className = 'ci-visual-physical-label';
+        label.textContent =
+            ciControllerVisualPhysicalLabel(name);
+
+        button.appendChild(label);
+
+        button.addEventListener('click',()=>{
+            ciControllerVisualSelect(index);
+        });
+
+        host.appendChild(button);
+    }
+
+    ciControllerVisualProfile = profile;
+    ciControllerVisualSelected = null;
+}
+
+/* .152 Press-to-Bind Interface */
+
+let ciCaptureSession = null;
+
+function ciCaptureElement(id) {
+    return document.getElementById(id);
+}
+
+function ciControllerCaptureOpen(profile,action,index) {
+    const api = window.CIController;
+    const dialog = ciCaptureElement(
+        'ciControllerCaptureDialog'
+    );
+
+    if (ciCaptureSession || dialog.open) return;
+
+    /* .152 Offline Assignment Management */
+
+    const capturing = api.beginCapture(profile,action);
+
+    const physical = Object.keys(
+        api.profiles[profile]
+    ).find(name =>
+        api.profiles[profile][name] === index
+    );
+
+    ciCaptureSession = {
+        profile,
+        action,
+        index,
+        capturing
+    };
+
+    /* .152 Individual Restoration Interface */
+
+    const restore = ciCaptureElement('ciCaptureRestore');
+    const factoryIndex = api.profiles[profile][action];
+    const factoryLabel = ciControllerVisualPhysicalLabel(action);
+
+    restore.disabled = index === factoryIndex;
+
+    restore.textContent = restore.disabled
+        ? 'FACTORY ASSIGNMENT ACTIVE // '+factoryLabel
+        : 'RESTORE DEFAULT // '+factoryLabel;
+
+    ciCaptureElement('ciCaptureAction').textContent =
+        ciControllerVisualLabels[action] || action;
+
+    ciCaptureElement('ciCaptureIcon').innerHTML =
+        ciControllerAssignmentIcon(physical,profile);
+
+    ciCaptureElement('ciCaptureStatus').textContent =
+        capturing
+            ? 'RELEASE ALL BUTTONS'
+            : 'CONNECT CONTROLLER TO REASSIGN';
+
+    ciCaptureElement('ciCaptureInstruction').textContent =
+        capturing
+            ? 'Release previously held controller buttons.'
+            : 'Connect a controller matching the selected profile to reassign this control. Factory restoration remains available.';
+
+    ciCaptureElement('ciCaptureCountdown').textContent =
+        capturing
+            ? '15 SECONDS REMAINING'
+            : 'PHYSICAL INPUT CAPTURE INACTIVE';
+
+    ciCaptureElement('ciCaptureProgressFill').style.width =
+        capturing ? '100%' : '0%';
+
+    try {
+        dialog.showModal();
+    } catch (_) {
+        api.cancelCapture();
+        ciCaptureSession = null;
+
+        ciControllerConfigNotice(
+            'REMAPPING INTERFACE COULD NOT OPEN'
+        );
+    }
+}
+
+function ciControllerCaptureUpdate() {
+    if (!ciCaptureSession) return;
+
+    const api = window.CIController;
+    const session = ciCaptureSession;
+
+    if (!session.capturing) return;
+
+    const capture = api.getCaptureState();
+
+    if (capture.active) {
+        const waiting = capture.phase === 'waiting';
+
+        ciCaptureElement('ciCaptureStatus').textContent =
+            waiting
+                ? 'AWAITING INPUT...'
+                : 'RELEASE ALL BUTTONS';
+
+        ciCaptureElement('ciCaptureInstruction').textContent =
+            waiting
+                ? 'Press the physical button you wish to assign.'
+                : 'Release all buttons before making an assignment.';
+
+        const seconds = Math.ceil(
+            capture.remaining / 1000
+        );
+
+        ciCaptureElement('ciCaptureCountdown').textContent =
+            seconds+' SECONDS REMAINING';
+
+        ciCaptureElement('ciCaptureProgressFill').style.width =
+            Math.max(
+                0,
+                Math.min(100,capture.remaining/150)
+            )+'%';
+
+        return;
+    }
+
+    ciCaptureSession = null;
+
+    const dialog = ciCaptureElement(
+        'ciControllerCaptureDialog'
+    );
+
+    if (dialog.open) dialog.close();
+
+    const result = capture.result;
+
+    if (result?.status === 'restored') {
+        ciControllerConfigElement(
+            'ciControllerRemapAction'
+        ).value = session.action;
+
+        ciControllerConfigRefresh();
+
+        ciControllerConfigNotice(
+            (ciControllerVisualLabels[session.action] ||
+                session.action) +
+            ' RESTORED TO FACTORY DEFAULT // '+
+            ciControllerVisualPhysicalLabel(session.action)
+        );
+
+        return;
+    }
+
+    if (result?.status === 'assigned') {
+        const physical = Object.keys(
+            api.profiles[session.profile]
+        ).find(name =>
+            api.profiles[session.profile][name] === result.index
+        );
+
+        ciControllerConfigElement(
+            'ciControllerRemapAction'
+        ).value = session.action;
+
+        ciControllerConfigRefresh();
+
+        ciControllerConfigNotice(
+            (ciControllerVisualLabels[session.action] ||
+                session.action) +
+            ' ASSIGNED TO '+physical+
+            (result.index !== session.index
+                ? ' // CONFLICT SWAPPED'
+                : ' // UNCHANGED')
+        );
+
+        return;
+    }
+
+    const messages = {
+        cancelled:'ASSIGNMENT CANCELLED',
+        timeout:'ASSIGNMENT TIMED OUT',
+        disconnected:'CONTROLLER DISCONNECTED',
+        interrupted:'ASSIGNMENT INTERRUPTED',
+        'profile-changed':'CONTROLLER PROFILE CHANGED',
+        'save-failed':'ASSIGNMENT COULD NOT BE SAVED'
+    };
+
+    ciControllerConfigNotice(
+        messages[result?.status] ||
+        'ASSIGNMENT CANCELLED'
+    );
+}
+
+function ciControllerCaptureCancel() {
+    if (!ciCaptureSession) return;
+
+    if (!ciCaptureSession.capturing) {
+        ciCaptureSession = null;
+
+        const dialog = ciCaptureElement(
+            'ciControllerCaptureDialog'
+        );
+
+        if (dialog.open) dialog.close();
+
+        ciControllerConfigNotice(
+            'ASSIGNMENT CONFIGURATION CLOSED'
+        );
+
+        return;
+    }
+
+    window.CIController.cancelCapture();
+    ciControllerCaptureUpdate();
+}
+
+function ciControllerCaptureRestore() {
+    if (!ciCaptureSession) return;
+
+    const api = window.CIController;
+    const session = ciCaptureSession;
+
+    if (ciCaptureElement('ciCaptureRestore').disabled) {
+        return;
+    }
+
+    if (session.capturing) {
+        if (!api.getCaptureState().active) return;
+
+        api.restoreCapturedButton();
+        ciControllerCaptureUpdate();
+
+        return;
+    }
+
+    const restored = api.restoreButton(
+        session.profile,
+        session.action
+    );
+
+    if (!restored) {
+        ciCaptureElement('ciCaptureStatus').textContent =
+            'RESTORATION COULD NOT BE SAVED';
+
+        return;
+    }
+
+    ciCaptureSession = null;
+
+    const dialog = ciCaptureElement(
+        'ciControllerCaptureDialog'
+    );
+
+    if (dialog.open) dialog.close();
+
+    ciControllerConfigElement(
+        'ciControllerRemapAction'
+    ).value = session.action;
+
+    ciControllerConfigRefresh();
+
+    ciControllerConfigNotice(
+        (ciControllerVisualLabels[session.action] ||
+            session.action) +
+        ' RESTORED TO FACTORY DEFAULT // '+
+        ciControllerVisualPhysicalLabel(session.action)
+    );
+}
+
+function ciControllerCaptureBind() {
+    const dialog = ciCaptureElement(
+        'ciControllerCaptureDialog'
+    );
+
+    ciCaptureElement('ciCaptureRestore')
+        .addEventListener(
+            'click',
+            ciControllerCaptureRestore
+        );
+
+    ciCaptureElement('ciCaptureCancel')
+        .addEventListener(
+            'click',
+            ciControllerCaptureCancel
+        );
+
+    dialog.addEventListener('cancel',event=>{
+        event.preventDefault();
+        ciControllerCaptureCancel();
+    });
+
+    dialog.addEventListener('close',()=>{
+        if (ciCaptureSession && !dialog.open) {
+            ciControllerCaptureCancel();
+        }
+    });
+}
+
+/* End .152 Press-to-Bind Interface */
+
+function ciControllerVisualSelect(index) {
+    const profile = ciControllerConfigProfile();
+
+    const mapping = window.CIController
+        .getConfiguration().profiles[profile].buttons;
+
+    const action = Object.keys(mapping).find(
+        name=>mapping[name]===index
+    );
+
+    if (!action) return;
+
+    ciControllerVisualSelected = index;
+
+    ciControllerConfigElement(
+        'ciControllerRemapAction'
+    ).value = action;
+
+    ciControllerConfigElement(
+        'ciControllerRemapButton'
+    ).value = String(index);
+
+    ciControllerVisualRefresh();
+    ciControllerCaptureOpen(profile,action,index);
+}
+
+/* .152 Graphical Assignment Directory */
+
+function ciControllerAssignmentIcon(name,profile) {
+    const handheld = profile !== 'standard';
+
+    const colors = handheld
+        ? {
+            A:'#ff7676',
+            B:'#f5d46b',
+            X:'#79a7ff',
+            Y:'#69db8b'
+        }
+        : {
+            A:'#69db8b',
+            B:'#ff7676',
+            X:'#79a7ff',
+            Y:'#f5d46b'
+        };
+
+    let shape = '';
+    let label = ciControllerVisualPhysicalLabel(name);
+    let color = colors[name] || '#b4cbd2';
+
+    if (['A','B','X','Y'].includes(name)) {
+        shape = `
+            <circle cx="22" cy="20" r="16"
+                fill="#101c23" stroke="#78939e"/>`;
+    } else if (['L1','L2','R1','R2'].includes(name)) {
+        shape = `
+            <rect x="2" y="8" width="40"
+                height="24" rx="6"
+                fill="#243d47" stroke="#78939e"/>`;
+    } else if (['L3','R3'].includes(name)) {
+        shape = `
+            <circle cx="22" cy="20" r="18"
+                fill="#101c23" stroke="#78939e"/>
+            <circle cx="22" cy="20" r="13"
+                fill="#344c56" stroke="#a4b7be"/>`;
+    } else if (['UP','DOWN','LEFT','RIGHT'].includes(name)) {
+        shape = `
+            <path d="M16 3H28V14H39V26H28V37
+                H16V26H5V14H16Z"
+                fill="#263d47" stroke="#78939e"/>`;
+    } else {
+        label = name === 'SELECT'
+            ? (handheld ? 'SE' : 'VIEW')
+            : (handheld ? 'ST' : 'MENU');
+
+        shape = `
+            <rect x="2" y="10" width="40"
+                height="20" rx="10"
+                fill="#101c23" stroke="#78939e"/>`;
+    }
+
+    /* .152 Directional Icon Refinement */
+
+    const directions = {
+        UP:    [22,9,0],
+        DOWN:  [22,31,180],
+        LEFT:  [11,20,270],
+        RIGHT: [33,20,90]
+    };
+
+    if (directions[name]) {
+        const [x,y,rotation] = directions[name];
+
+        return `
+            <svg viewBox="0 0 44 40" aria-hidden="true">
+                <path d="M16 3H28V14H39V26H28V37
+                    H16V26H5V14H16Z"
+                    fill="#263d47"
+                    stroke="#78939e"/>
+
+                <rect x="${x-5.5}" y="${y-5.5}"
+                    width="11" height="11" rx="1"
+                    fill="#48636f"/>
+
+                <path d="M-4 3L0 -3L4 3Z"
+                    transform="translate(${x} ${y})
+                        rotate(${rotation})"
+                    fill="#e1edf0"/>
+            </svg>`;
+    }
+
+    const fontSize = label.length > 3 ? 8 : 12;
+
+    return `
+        <svg viewBox="0 0 44 40" aria-hidden="true">
+            ${shape}
+            <text x="22" y="24"
+                text-anchor="middle"
+                font-size="${fontSize}"
+                font-weight="700"
+                fill="${color}">${label}</text>
+        </svg>`;
+}
+
+function ciControllerAssignmentDirectory(profile,mapping) {
+    const host = ciControllerConfigElement(
+        'ciControllerMappingSummary'
+    );
+
+    if (!host) return;
+
+    const factory = window.CIController.profiles[profile];
+
+    const order = [
+        'A','B','X','Y',
+        'L1','R1','L2','R2',
+        'L3','R3',
+        'UP','DOWN','LEFT','RIGHT',
+        'SELECT','START'
+    ];
+
+    const signature = JSON.stringify([
+        profile,
+        mapping
+    ]);
+
+    host.classList.add('ci-assignment-directory');
+
+    if (host.dataset.assignmentSignature !== signature ||
+        !host.querySelector('.ci-assignment-entry')) {
+
+        host.replaceChildren();
+
+        const heading = document.createElement('div');
+        heading.className = 'ci-assignment-heading';
+        heading.textContent = 'CURRENT GAMEPLAY ASSIGNMENTS';
+        host.appendChild(heading);
+
+        const grid = document.createElement('div');
+        grid.className = 'ci-assignment-grid';
+
+        for (const physical of order) {
+            const index = factory[physical];
+
+            const action = Object.keys(mapping).find(
+                name => mapping[name] === index
+            );
+
+            const entry = document.createElement('button');
+            entry.type = 'button';
+            entry.id = 'ciAssignmentEntry'+index;
+            entry.className = 'ci-assignment-entry';
+            entry.dataset.hardware = String(index);
+
+            const icon = document.createElement('span');
+            icon.className = 'ci-assignment-icon';
+            icon.innerHTML = ciControllerAssignmentIcon(
+                physical,profile
+            );
+
+            const label = document.createElement('span');
+            label.className = 'ci-assignment-function';
+            label.textContent =
+                ciControllerVisualLabels[action]
+                || 'UNASSIGNED';
+
+            entry.append(icon,label);
+
+            entry.setAttribute(
+                'aria-label',
+                physical+' : '+label.textContent
+            );
+
+            entry.addEventListener('click',()=>{
+                ciControllerVisualSelect(index);
+            });
+
+            grid.appendChild(entry);
+        }
+
+        host.appendChild(grid);
+        host.dataset.assignmentSignature = signature;
+    }
+
+    host.querySelectorAll(
+        '.ci-assignment-entry'
+    ).forEach(entry=>{
+        const selected =
+            Number(entry.dataset.hardware)
+            === ciControllerVisualSelected;
+
+        entry.classList.toggle('selected',selected);
+
+        entry.setAttribute(
+            'aria-pressed',
+            String(selected)
+        );
+    });
+}
+
+/* End .152 Graphical Assignment Directory */
+
+function ciControllerVisualRefresh() {
+    const host = ciControllerConfigElement(
+        'ciControllerDiagram'
+    );
+
+    if (!host) return;
+
+    const api = window.CIController;
+    const profile = ciControllerConfigProfile();
+
+    if (ciControllerVisualProfile !== profile) {
+        ciControllerVisualBuild(profile);
+    }
+
+    const mapping = api.getConfiguration()
+        .profiles[profile].buttons;
+
+    const factory = api.profiles[profile];
+
+    const actionSelect = ciControllerConfigElement(
+        'ciControllerRemapAction'
+    );
+
+    const hardwareSelect = ciControllerConfigElement(
+        'ciControllerRemapButton'
+    );
+
+    for (const option of hardwareSelect.options) {
+        const index = Number(option.value);
+
+        const physical = Object.keys(factory).find(
+            name=>factory[name]===index
+        );
+
+        option.textContent =
+            (physical || 'UNKNOWN')+' // B'+index;
+    }
+
+    ciControllerVisualSelected =
+        mapping[actionSelect.value];
+
+    const summary = [];
+
+    host.querySelectorAll(
+        '.ci-visual-control'
+    ).forEach(button=>{
+        const index = Number(button.dataset.hardware);
+
+        const action = Object.keys(mapping).find(
+            name=>mapping[name]===index
+        );
+
+        const physical = button.dataset.physical;
+        const label = ciControllerVisualLabels[action];
+
+        button.classList.toggle(
+            'selected',
+            index===ciControllerVisualSelected
+        );
+
+        button.setAttribute(
+            'aria-pressed',
+            String(index===ciControllerVisualSelected)
+        );
+
+        button.setAttribute(
+            'aria-label',
+            physical+' : '+label
+        );
+
+        button.title = physical+' // '+label;
+
+        summary.push(physical+' = '+label);
+    });
+
+    ciControllerAssignmentDirectory(profile,mapping);
+
+    const selected = host.querySelector(
+        '.ci-visual-control.selected'
+    );
+
+    const detail = ciControllerConfigElement(
+        'ciControllerVisualDetail'
+    );
+
+    const screenControl = host.querySelector(
+        '.ci-rg556-screen-control'
+    );
+
+    const screenAction = host.querySelector(
+        '.ci-rg556-screen-action'
+    );
+
+    if (selected && screenControl && screenAction) {
+        screenControl.textContent =
+            selected.dataset.physical;
+
+        screenAction.textContent =
+            ciControllerVisualLabels[actionSelect.value]
+            || 'UNASSIGNED';
+    }
+
+    if (selected && detail) {
+        detail.querySelector('span').textContent =
+            selected.dataset.physical+' // CONTROL';
+
+        detail.querySelector('strong').textContent =
+            ciControllerVisualLabels[actionSelect.value];
+    }
+}
+
+function ciControllerVisualLive(d) {
+    const host = ciControllerConfigElement(
+        'ciControllerDiagram'
+    );
+
+    if (!host) return;
+
+    const matches = d &&
+        d.profile===ciControllerVisualProfile;
+
+    host.querySelectorAll(
+        '.ci-visual-control'
+    ).forEach(button=>{
+        const index = Number(button.dataset.hardware);
+        const raw = matches ? d.buttons[index] : null;
+
+        button.classList.toggle(
+            'active',
+            Boolean(raw?.pressed || raw?.value>=.5)
+        );
+
+        const dot = button.querySelector(
+            '.ci-visual-stick-position'
+        );
+
+        if (dot) {
+            const axis =
+                button.dataset.physical==='L3' ? 0 : 2;
+
+            const x = matches
+                ? Math.max(-1,Math.min(1,d.axes[axis]||0))
+                : 0;
+
+            const y = matches
+                ? Math.max(-1,Math.min(1,d.axes[axis+1]||0))
+                : 0;
+
+            dot.style.left = (50+x*30)+'%';
+            dot.style.top = (50+y*30)+'%';
+        }
+    });
+}
+
+/* End .152 Controller Visual Map */
+
+/* .152 Display Assistance Preferences */
+const ciDisplayPreferenceKey = 'ci.display.preferences.v1';
+
+const ciDisplayPreferenceDefaults = Object.freeze({
+    controllerPrompts: true,
+    contextualHints: true,
+    fpsCounter: false
+});
+
+function ciDisplayNormalizePreferences(value) {
+    const source = value && typeof value === 'object'
+        ? value
+        : {};
+
+    return {
+        controllerPrompts:
+            typeof source.controllerPrompts === 'boolean'
+                ? source.controllerPrompts
+                : ciDisplayPreferenceDefaults.controllerPrompts,
+        contextualHints:
+            typeof source.contextualHints === 'boolean'
+                ? source.contextualHints
+                : ciDisplayPreferenceDefaults.contextualHints,
+        fpsCounter:
+            typeof source.fpsCounter === 'boolean'
+                ? source.fpsCounter
+                : ciDisplayPreferenceDefaults.fpsCounter
+    };
+}
+
+function ciDisplayLoadPreferences() {
+    try {
+        return ciDisplayNormalizePreferences(
+            JSON.parse(
+                localStorage.getItem(ciDisplayPreferenceKey)
+            )
+        );
+    } catch (_) {
+        return ciDisplayNormalizePreferences(null);
+    }
+}
+
+let ciDisplayPreferences = ciDisplayLoadPreferences();
+
+function ciDisplayGetPreferences() {
+    return { ...ciDisplayPreferences };
+}
+
+function ciDisplaySetPreference(name, value) {
+    if (!Object.prototype.hasOwnProperty.call(
+        ciDisplayPreferenceDefaults, name
+    ) || typeof value !== 'boolean') {
+        return false;
+    }
+
+    const next = {
+        ...ciDisplayPreferences,
+        [name]: value
+    };
+
+    try {
+        localStorage.setItem(
+            ciDisplayPreferenceKey,
+            JSON.stringify(next)
+        );
+    } catch (_) {
+        return false;
+    }
+
+    ciDisplayPreferences = next;
+    return true;
+}
+
+/* .152 Physical Controller Prompt Resolution */
+function ciControllerPromptResolve(
+    profile,
+    action,
+    factoryNavigation = false
+) {
+    const api = window.CIController;
+
+    if (!api || !api.profiles ||
+        !Object.prototype.hasOwnProperty.call(
+            api.profiles, profile
+        )) {
+        return null;
+    }
+
+    const factory = api.profiles[profile];
+
+    if (!Object.prototype.hasOwnProperty.call(
+        factory, action
+    )) {
+        return null;
+    }
+
+    const mapping = factoryNavigation
+        ? factory
+        : api.getConfiguration()?.profiles?.[profile]?.buttons;
+
+    if (!mapping) return null;
+
+    const index = mapping[action];
+
+    if (!Number.isInteger(index)) return null;
+
+    const physical = Object.keys(factory).find(
+        name => factory[name] === index
+    );
+
+    if (!physical) return null;
+
+    return {
+        profile,
+        action,
+        index,
+        physical,
+        label: ciControllerVisualPhysicalLabel(physical)
+    };
+}
+
+function ciDisplayPreferenceBind() {
+    const controls = {
+        controllerPrompts: 'ciDisplayControllerPrompts',
+        contextualHints: 'ciDisplayContextualHints',
+        fpsCounter: 'ciDisplayFpsCounter'
+    };
+
+    Object.entries(controls).forEach(([name, id]) => {
+        const el = document.getElementById(id);
+
+        if (!el || el.dataset.ciDisplayBound) return;
+
+        el.dataset.ciDisplayBound = '1';
+        el.value = ciDisplayPreferences[name] ? 'ON' : 'OFF';
+
+        el.addEventListener('change', () => {
+            ciDisplaySetPreference(name, el.value === 'ON');
+            el.value = ciDisplayPreferences[name] ? 'ON' : 'OFF';
+        });
+    });
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener(
+        'DOMContentLoaded',
+        ciDisplayPreferenceBind,
+        { once: true }
+    );
+} else {
+    ciDisplayPreferenceBind();
+}
+
+/* .152 Dynamic Gameplay Prompt Presentation */
+
+const ciGameplayPromptTargets = Object.freeze({
+    collect: 'X',
+    clear: 'L2',
+    intercept: 'R2',
+    passiveDeploy: 'UP',
+    ewoSweep: 'LEFT',
+    supplyUse: 'DOWN'
+});
+
+let ciGameplayPromptLast = -Infinity;
+let ciGameplayPromptSignature = null;
+
+function ciGameplayPromptClear() {
+    Object.keys(ciGameplayPromptTargets).forEach(id => {
+        const el = document.getElementById(id);
+
+        if (!el) return;
+
+        el.removeAttribute('data-ci-controller-prompt');
+        el.removeAttribute('data-ci-controller-physical');
+        el.removeAttribute('data-ci-controller-profile');
+    });
+
+    ciGameplayPromptSignature = null;
+}
+
+/* .152 Gameplay Prompt Context Isolation */
+
+function ciGameplayPromptContext() {
+    if (ciControllerVisible('mirageAssessmentOverlay')) {
+        return 'assessment';
+    }
+
+    if (intelDropActive &&
+        ciControllerVisible('intelDrop') &&
+        ciControllerIntelIndex >= 0) {
+
+        const options = [
+            {id:'intelMitigate',kind:'MITIGATE'},
+            {id:'intelExploit',kind:'EXPLOIT'},
+            {id:'intelSupply',kind:'SUPPLY'}
+        ].filter(o =>
+            ciControllerButtonAvailable(o.id) &&
+            !(campaignMission === 'TUTORIAL' &&
+              tutorialIntelSeen.has(o.kind))
+        );
+
+        if (ciControllerIntelIndex < options.length) {
+            return 'intelligence';
+        }
+    }
+
+    if (supplyRepairMode) return 'supply';
+    if (ewoTargetMode) return 'ewo';
+    if (passiveDeployMode) return 'passive';
+
+    return 'normal';
+}
+
+function ciGameplayPromptAllowed(id,context) {
+    switch (context) {
+        case 'assessment':
+        case 'intelligence':
+            return false;
+
+        case 'supply':
+            return id === 'supplyUse';
+
+        case 'ewo':
+            return id === 'ewoSweep';
+
+        case 'passive':
+            return id === 'passiveDeploy';
+
+        case 'normal':
+            return true;
+
+        default:
+            return false;
+    }
+}
+
+function ciGameplayPromptRefresh(now) {
+    if (now - ciGameplayPromptLast < 200) return;
+
+    ciGameplayPromptLast = now;
+
+    const api = window.CIController;
+    const input = api?.state;
+
+    const active = Boolean(
+        ciDisplayPreferences.controllerPrompts &&
+        running &&
+        !window.CP_MENU &&
+        !window.CP_PAUSED &&
+        !document.hidden &&
+        document.hasFocus() &&
+        input?.connected &&
+        input?.profile &&
+        api?.settings?.enabled
+    );
+
+    if (!active) {
+        if (ciGameplayPromptSignature !== null) {
+            ciGameplayPromptClear();
+        }
+
+        return;
+    }
+
+    const profile = input.profile;
+
+    const mapping =
+        api.getConfiguration()?.profiles?.[profile]?.buttons;
+
+    if (!mapping) {
+        ciGameplayPromptClear();
+        return;
+    }
+
+    const context = ciGameplayPromptContext();
+
+    const signature = JSON.stringify([
+        profile,
+        mapping,
+        context
+    ]);
+
+    if (signature === ciGameplayPromptSignature) return;
+
+    Object.entries(ciGameplayPromptTargets).forEach(
+        ([id, action]) => {
+            const el = document.getElementById(id);
+
+            if (!el) return;
+
+            const prompt = ciGameplayPromptAllowed(
+                id,context
+            )
+                ? ciControllerPromptResolve(profile,action)
+                : null;
+
+            if (!prompt) {
+                el.removeAttribute('data-ci-controller-prompt');
+                el.removeAttribute('data-ci-controller-physical');
+                el.removeAttribute('data-ci-controller-profile');
+                return;
+            }
+
+            el.setAttribute(
+                'data-ci-controller-prompt',
+                prompt.label
+            );
+
+            el.setAttribute(
+                'data-ci-controller-physical',
+                prompt.physical
+            );
+
+            el.setAttribute(
+                'data-ci-controller-profile',
+                profile
+            );
+        }
+    );
+
+    ciGameplayPromptSignature = signature;
+}
+
+function ciGameplayPromptBind() {
+    window.addEventListener('blur',ciMenuHintClear);
+    window.addEventListener(
+        'gamepaddisconnected',ciMenuHintClear
+    );
+    window.addEventListener('pagehide',ciMenuHintClear);
+    document.addEventListener('visibilitychange',()=>{
+        if (document.hidden) ciMenuHintClear();
+    });
+
+    window.addEventListener('blur',ciContextHintClear);
+    window.addEventListener('gamepaddisconnected',ciContextHintClear);
+    document.addEventListener('visibilitychange',()=>{
+        if (document.hidden) ciContextHintClear();
+    });
+
+    window.addEventListener(
+        'blur',
+        ciGameplayPromptClear
+    );
+
+    window.addEventListener(
+        'gamepaddisconnected',
+        ciGameplayPromptClear
+    );
+
+    document.addEventListener(
+        'visibilitychange',
+        () => {
+            if (document.hidden) {
+                ciGameplayPromptClear();
+            }
+        }
+    );
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener(
+        'DOMContentLoaded',
+        ciGameplayPromptBind,
+        { once: true }
+    );
+} else {
+    ciGameplayPromptBind();
+}
+
+/* .152 Contextual Gameplay Guidance */
+
+let ciContextHintElement = null;
+let ciContextHintLast = -Infinity;
+let ciContextHintSignature = '';
+
+function ciContextHintClear() {
+    if (ciContextHintElement) {
+        ciContextHintElement.hidden = true;
+    }
+
+    ciContextHintSignature = '';
+}
+
+function ciContextHintContent(profile) {
+    const label = action =>
+        ciControllerPromptResolve(profile,action)?.label || '';
+
+    const pair = (first,second) =>
+        label(first) + ' / ' + label(second);
+
+    if (ciControllerVisible('mirageAssessmentOverlay')) {
+        return [
+            'MIRAGE ASSESSMENT',
+            pair('L1','R1') + '  CYCLE JUDGMENT',
+            (ciControllerButtonAvailable('mirageSubmitJudgment')
+                ? label('A') + '  SUBMIT  /  '
+                : '') + label('B') + '  CANCEL'
+        ];
+    }
+
+    if (intelDropActive &&
+        ciControllerVisible('intelDrop') &&
+        ciControllerIntelIndex >= 0) {
+        return [
+            'INTELLIGENCE SELECTION',
+            pair('L1','R1') + '  CYCLE OPTIONS',
+            label('A') + '  CONFIRM  /  ' +
+            label('B') + '  CANCEL'
+        ];
+    }
+
+    if (supplyRepairMode) {
+        return [
+            'SUPPLY TARGETING',
+            'RS  MOVE CURSOR',
+            label('A') + '  CONFIRM  /  ' +
+            label('B') + '  CANCEL'
+        ];
+    }
+
+    if (ewoTargetMode) {
+        return [
+            'EWO TARGETING',
+            'RS  MOVE CURSOR',
+            label('A') + '  CONFIRM  /  ' +
+            label('B') + '  CANCEL'
+        ];
+    }
+
+    if (passiveDeployMode) {
+        return [
+            'PASSIVE ISR PLACEMENT',
+            'RS  MOVE CURSOR',
+            label('A') + '  PLACE NODE  /  ' +
+            label('B') + '  CANCEL'
+        ];
+    }
+
+    if (intelDropActive &&
+        ciControllerVisible('intelDrop') &&
+        ['intelMitigate','intelExploit','intelSupply']
+            .some(ciControllerButtonAvailable)) {
+        return [
+            'INTELLIGENCE AVAILABLE',
+            label('Y') + '  SELECT INTELLIGENCE',
+            label('START') + '  PAUSE'
+        ];
+    }
+
+    if (ciControllerButtonAvailable('tempestPriority')) {
+        return [
+            'MISSION ACTION AVAILABLE',
+            label('RIGHT') + '  PRIORITIZE',
+            label('SELECT') + '  MISSION INFO'
+        ];
+    }
+
+    if (ciControllerButtonAvailable('mirageReopenAssessment')) {
+        return [
+            'ASSESSMENT AVAILABLE',
+            pair('Y','RIGHT') + '  OPEN ASSESSMENT',
+            label('SELECT') + '  MISSION INFO'
+        ];
+    }
+
+    return [
+        'CONTROLLER GUIDANCE',
+        pair('L1','R1') + '  CYCLE TRACKS',
+        'RS  CURSOR  /  ' +
+        label('L3') + '  FLIGHT MODE'
+    ];
+}
+
+function ciContextHintRefresh(now) {
+    if (now - ciContextHintLast < 250) return;
+
+    ciContextHintLast = now;
+
+    const api = window.CIController;
+    const input = api?.state;
+
+    if (!ciDisplayPreferences.contextualHints ||
+        !running ||
+        window.CP_MENU ||
+        window.CP_PAUSED ||
+        document.hidden ||
+        !document.hasFocus() ||
+        !api?.settings?.enabled ||
+        !input?.connected ||
+        !input?.profile ||
+        campaignMission === 'TUTORIAL') {
+        ciContextHintClear();
+        return;
+    }
+
+    const host = document.querySelector(
+        '#mapWrap .tactical-hud-stack'
+    );
+
+    if (!host) {
+        ciContextHintClear();
+        return;
+    }
+
+    const content = ciContextHintContent(input.profile);
+    const signature = JSON.stringify(content);
+
+    if (!ciContextHintElement) {
+        const element = document.createElement('div');
+
+        element.id = 'ciContextualGameplayHint';
+        element.className = 'ci-contextual-gameplay-hint';
+        element.hidden = true;
+
+        for (let i = 0; i < 3; i++) {
+            element.appendChild(
+                document.createElement(i === 0 ? 'b' : 'span')
+            );
+        }
+
+        ciContextHintElement = element;
+    }
+
+    if (ciContextHintElement.parentElement !== host) {
+        host.appendChild(ciContextHintElement);
+    }
+
+    if (signature !== ciContextHintSignature) {
+        content.forEach((text,index) => {
+            ciContextHintElement.children[index].textContent = text;
+        });
+
+        ciContextHintSignature = signature;
+    }
+
+    ciContextHintElement.hidden = false;
+}
+
+/* .152 Factory Menu Guidance */
+
+let ciMenuHintElement = null;
+let ciMenuHintSignature = '';
+let ciMenuHintLast = -Infinity;
+
+function ciMenuHintClear() {
+    if (ciMenuHintElement &&
+        !ciMenuHintElement.hidden) {
+        ciMenuHintElement.hidden = true;
+    }
+
+    ciMenuHintSignature = '';
+}
+
+function ciMenuHintContent(root,profile) {
+    const menu = window.CIControllerMenu;
+
+    const label = action =>
+        ciControllerPromptResolve(
+            profile,action,true
+        )?.label || '';
+
+    const hint = (action,description) =>
+        [label(action),description];
+
+    const pair = (first,second,description) =>
+        [label(first)+' / '+label(second),description];
+
+    if (menu.editing) {
+        return [
+            pair('LEFT','RIGHT','ADJUST'),
+            hint('A','DONE'),
+            hint('B','EXIT EDIT')
+        ];
+    }
+
+    if (root.id === 'globalMenu') {
+        return [
+            ['LS','ROTATE'],
+            ['RS','CURSOR'],
+            pair('L2','R2','ZOOM'),
+            pair('L1','R1','CYCLE OA'),
+            hint('A','SELECT'),
+            hint('B','BACK')
+        ];
+    }
+
+    if (root.id === 'globalPlanning') {
+        const result = [
+            ['D-PAD','NAVIGATE'],
+            ['RS','CURSOR']
+        ];
+
+        if (ciControllerPlanningCursor.active) {
+            if (!globalPlanningCommitted &&
+                globalPlanningDrag < 0 &&
+                globalPlanningPoints.length < 4 &&
+                globalSelectedOA) {
+                result.push(hint('A','PLACE NAI'));
+            }
+
+            result.push(hint('B','EXIT CURSOR'));
+        } else {
+            result.push(hint('A','SELECT'));
+            result.push(hint('B','BACK'));
+        }
+
+        if (menu.available(
+            document.getElementById('planningUndo')
+        )) {
+            result.push(hint('X','UNDO'));
+        }
+
+        if (menu.available(
+            document.getElementById('planningRevise')
+        )) {
+            result.push(hint('Y','REVISE'));
+        }
+
+        return result;
+    }
+
+    const result = [
+        ['D-PAD / LS','NAVIGATE'],
+        hint('A','SELECT')
+    ];
+
+    if (root.id !== 'mainMenu' &&
+        root.id !== 'startScreen') {
+        result.push(hint('B','BACK'));
+    }
+
+    if (root.id === 'pauseMenu') {
+        result.push(hint('START','RESUME'));
+    }
+
+    if (root.querySelector('.briefing-scroll')) {
+        result.push(['RS','SCROLL']);
+    }
+
+    return result;
+}
+
+function ciMenuHintRefresh(root,input,now) {
+    if (!root ||
+        !input?.connected ||
+        !input?.profile ||
+        !ciDisplayPreferences.contextualHints ||
+        !window.CIController?.settings?.enabled ||
+        document.hidden ||
+        !document.hasFocus() ||
+        document.getElementById(
+            'ciControllerCaptureDialog'
+        )?.open) {
+        ciMenuHintClear();
+        return;
+    }
+
+    if (now-ciMenuHintLast < 200 &&
+        ciMenuHintElement &&
+        !ciMenuHintElement.hidden &&
+        ciMenuHintElement.parentElement === root) {
+        return;
+    }
+
+    ciMenuHintLast = now;
+
+    const content = ciMenuHintContent(
+        root,input.profile
+    );
+
+    const signature = JSON.stringify([
+        root.id,input.profile,content
+    ]);
+
+    if (!ciMenuHintElement) {
+        const element = document.createElement('div');
+
+        element.id = 'ciFactoryMenuGuidance';
+        element.className = 'ci-factory-menu-guidance';
+        element.hidden = true;
+
+        ciMenuHintElement = element;
+    }
+
+    if (ciMenuHintElement.parentElement !== root) {
+        root.appendChild(ciMenuHintElement);
+    }
+
+    if (signature !== ciMenuHintSignature) {
+        const fragment = document.createDocumentFragment();
+
+        content.forEach(([key,description]) => {
+            if (!key) return;
+
+            const item = document.createElement('span');
+            const badge = document.createElement('b');
+            const text = document.createElement('span');
+
+            item.className = 'ci-menu-hint-item';
+            badge.textContent = key;
+            text.textContent = description;
+
+            item.append(badge,text);
+            fragment.appendChild(item);
+        });
+
+        ciMenuHintElement.replaceChildren(fragment);
+        ciMenuHintSignature = signature;
+    }
+
+    ciMenuHintElement.hidden = false;
+}
+
+/* .152 Performance Telemetry */
+
+let ciFpsElement = null;
+let ciFpsMode = '';
+let ciFpsSampleAt = null;
+let ciFpsSampleFrames = 0;
+let ciFpsLastDisplay = '';
+
+function ciFpsClear() {
+    if (ciFpsElement) {
+        ciFpsElement.hidden = true;
+    }
+
+    ciFpsMode = '';
+    ciFpsSampleAt = null;
+    ciFpsSampleFrames = 0;
+    ciFpsLastDisplay = '';
+}
+
+function ciFpsEnabled() {
+    return ciDisplayPreferences.fpsCounter === true &&
+        !document.hidden &&
+        document.hasFocus();
+}
+
+function ciFpsRender(host,mode,value) {
+    if (!host) return;
+
+    if (!ciFpsElement) {
+        ciFpsElement = document.createElement('div');
+        ciFpsElement.id = 'ciFpsCounter';
+        ciFpsElement.className = 'ci-fps-counter';
+        ciFpsElement.setAttribute('aria-hidden','true');
+        ciFpsElement.hidden = true;
+    }
+
+    if (ciFpsElement.parentElement !== host) {
+        host.appendChild(ciFpsElement);
+    }
+
+    ciFpsElement.dataset.mode = mode;
+
+    const label = Number.isFinite(value) && value > 0
+        ? Math.round(value) + ' FPS'
+        : '-- FPS';
+
+    if (label !== ciFpsLastDisplay) {
+        ciFpsElement.textContent = label;
+        ciFpsLastDisplay = label;
+    }
+
+    ciFpsElement.hidden = false;
+}
+
+function ciFpsMenuTick(root,now) {
+    if (!ciFpsEnabled()) {
+        if (ciFpsMode) ciFpsClear();
+        return;
+    }
+
+    if (!window.CP_MENU ||
+        window.CP_PAUSED ||
+        root?.id !== 'mainMenu' ||
+        document.body.classList.contains(
+            'studio-boot-pending'
+        )) {
+
+        if (ciFpsMode === 'title' ||
+            window.CP_MENU ||
+            window.CP_PAUSED) {
+            ciFpsClear();
+        }
+
+        return;
+    }
+
+    if (ciFpsMode !== 'title') {
+        ciFpsClear();
+        ciFpsMode = 'title';
+        ciFpsSampleAt = now;
+        ciFpsRender(root,'title',null);
+        return;
+    }
+
+    ciFpsSampleFrames++;
+
+    const elapsed = now - ciFpsSampleAt;
+
+    if (elapsed >= 1000) {
+        const fps = ciFpsSampleFrames * 1000 / elapsed;
+
+        ciFpsSampleAt = now;
+        ciFpsSampleFrames = 0;
+
+        ciFpsRender(root,'title',fps);
+    }
+}
+
+function ciFpsGameplayTick(now) {
+    if (!ciFpsEnabled() ||
+        !running ||
+        window.CP_MENU ||
+        window.CP_PAUSED) {
+
+        if (ciFpsMode === 'gameplay') ciFpsClear();
+        return;
+    }
+
+    const supported =
+        campaignMission === 'ARCADE' ||
+        campaignMission === 'RETRO' ||
+        /^0[1-6]-0[1-5]$/.test(
+            campaignMission || ''
+        );
+
+    if (!supported) {
+        if (ciFpsMode === 'gameplay') ciFpsClear();
+        return;
+    }
+
+    if (ciFpsMode !== 'gameplay') {
+        ciFpsClear();
+        ciFpsMode = 'gameplay';
+        ciFpsSampleAt = now;
+
+        ciFpsRender(
+            document.getElementById('mapWrap'),
+            'gameplay',
+            null
+        );
+
+        return;
+    }
+
+    if (now - ciFpsSampleAt < 1000) return;
+
+    ciFpsSampleAt = now;
+
+    ciFpsRender(
+        document.getElementById('mapWrap'),
+        'gameplay',
+        C.fps
+    );
+}
+
+window.addEventListener('blur',ciFpsClear);
+window.addEventListener('pagehide',ciFpsClear);
+
+document.addEventListener('visibilitychange',()=>{
+    if (document.hidden) ciFpsClear();
+});
+
+/* End .152 Performance Telemetry */
+
 function ciControllerConfigRefresh() {
     const api=window.CIController;
     const all=api.getConfiguration();
@@ -9548,11 +11471,9 @@ function ciControllerConfigRefresh() {
         'ciControllerRemapButton'
     ).value=String(config.buttons[action]);
 
-    ciControllerConfigElement(
-        'ciControllerMappingSummary'
-    ).textContent=Object.entries(config.buttons)
-        .map(([name,index])=>name+' = B'+index)
-        .join('  //  ');
+    /* Mapping summary rendered by graphical directory. */
+
+    ciControllerVisualRefresh();
 }
 
 function ciControllerConfigDiagnostics(now) {
@@ -9560,12 +11481,18 @@ function ciControllerConfigDiagnostics(now) {
 
     const panel=ciControllerConfigElement('controllerConfigMenu');
 
-    if(!panel || panel.classList.contains('hidden')) return;
+    if(!panel || panel.classList.contains('hidden')) {
+        ciControllerCaptureCancel();
+        return;
+    }
+
+    ciControllerCaptureUpdate();
 
     if(now-ciControllerConfigLast>=80) {
         ciControllerConfigLast=now;
 
         const d=window.CIController.diagnostics();
+        ciControllerVisualLive(d);
         const status=ciControllerConfigElement('ciControllerConnection');
 
         status.classList.toggle('connected',Boolean(d));
@@ -9616,7 +11543,34 @@ function ciControllerConfigDiagnostics(now) {
     );
 }
 
+/* .152 Collapsible Advanced Diagnostics */
+function ciControllerDiagnosticsExpanded(expanded) {
+    const body=ciControllerConfigElement(
+        'ciControllerDiagnosticsBody'
+    );
+
+    const toggle=ciControllerConfigElement(
+        'ciControllerDiagnosticsToggle'
+    );
+
+    const indicator=ciControllerConfigElement(
+        'ciControllerDiagnosticsIndicator'
+    );
+
+    body.hidden=!expanded;
+
+    toggle.setAttribute(
+        'aria-expanded',
+        String(Boolean(expanded))
+    );
+
+    indicator.textContent=expanded
+        ? 'COLLAPSE -'
+        : 'EXPAND +';
+}
+
 function ciControllerConfigOpen() {
+    ciControllerDiagnosticsExpanded(false);
     const api=window.CIController;
     const saved=api.getConfiguration();
     const detected=api.diagnostics()?.profile;
@@ -9647,6 +11601,7 @@ function ciControllerConfigOpen() {
 }
 
 function ciControllerConfigClose() {
+    ciControllerCaptureCancel();
     if(ciControllerConfigFrame!==null) {
         cancelAnimationFrame(ciControllerConfigFrame);
         ciControllerConfigFrame=null;
@@ -9664,6 +11619,16 @@ function ciControllerConfigClose() {
 }
 
 function ciControllerConfigBind() {
+    ciControllerConfigElement(
+        'ciControllerDiagnosticsToggle'
+    ).addEventListener('click',()=>{
+        const body=ciControllerConfigElement(
+            'ciControllerDiagnosticsBody'
+        );
+
+        ciControllerDiagnosticsExpanded(body.hidden);
+    });
+
     const api=window.CIController;
 
     const actions=ciControllerConfigElement(
@@ -9786,6 +11751,16 @@ function ciControllerConfigBind() {
 }
 
 ciControllerConfigBind();
+/* .152 Deferred Capture Interface Initialization */
+if (document.readyState === 'loading') {
+    document.addEventListener(
+        'DOMContentLoaded',
+        ciControllerCaptureBind,
+        {once:true}
+    );
+} else {
+    ciControllerCaptureBind();
+}
 
 /* End controller configuration interface lifecycle */
 

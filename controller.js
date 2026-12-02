@@ -1,7 +1,7 @@
 /*
  * CONTACT IMMINENT
  * Controller Input Foundation
- * Release: v0.11.6.151
+ * Release: v0.11.6.152
  */
 (function () {
     'use strict';
@@ -32,6 +32,14 @@
             LEFT: 14, RIGHT: 15
         }
     };
+
+    /* .152 Protected Factory Profiles */
+
+    Object.values(profiles).forEach(profile => {
+        Object.freeze(profile);
+    });
+
+    Object.freeze(profiles);
 
     const state = {
         connected: false,
@@ -192,6 +200,76 @@
         return persistConfiguration();
     }
 
+    /* .152 Individual Factory Assignment Restoration */
+
+    function restoreButton(profile,name) {
+        if (
+            !profileNames.includes(profile) ||
+            !buttonNames.includes(name)
+        ) return false;
+
+        if (capture || captureRelease) return false;
+
+        const config = configuration.profiles[profile];
+        const factoryIndex = profiles[profile][name];
+
+        if (config.buttons[name] === factoryIndex) {
+            return true;
+        }
+
+        const snapshot = {...config.buttons};
+
+        try {
+            if (remapButton(profile,name,factoryIndex)) {
+                return true;
+            }
+        } catch (_) {
+            // Restore the original mapping below.
+        }
+
+        config.buttons = snapshot;
+        reset();
+
+        return false;
+    }
+
+    function restoreCapturedButton() {
+        if (!capture) return false;
+
+        const profile = capture.profile;
+        const action = capture.action;
+        const config = configuration.profiles[profile];
+        const factoryIndex = profiles[profile][action];
+
+        if (config.buttons[action] === factoryIndex) {
+            return finishCapture('restored',factoryIndex);
+        }
+
+        const snapshot = {...config.buttons};
+        let saved = false;
+
+        try {
+            saved = remapButton(
+                profile,
+                action,
+                factoryIndex
+            );
+        } catch (_) {
+            saved = false;
+        }
+
+        if (!saved) {
+            config.buttons = snapshot;
+            finishCapture('save-failed');
+            return false;
+        }
+
+        finishCapture('restored',factoryIndex);
+        return true;
+    }
+
+    /* End .152 Individual Factory Assignment Restoration */
+
     function restoreDefaults(profile) {
         if (profile === 'all') {
             configuration = {
@@ -309,10 +387,194 @@
         armed = false;
     }
 
+    /* .152 Physical Input Capture */
+
+    let capture = null;
+    let captureResult = null;
+    let captureRelease = false;
+
+    function rawPressed(pad) {
+        return Array.from(
+            pad?.buttons || []
+        ).slice(0,16).map(button =>
+            Boolean(button && (
+                button.pressed ||
+                button.value >= settings.buttonThreshold
+            ))
+        );
+    }
+
+    function getCapturePad() {
+        if (typeof navigator.getGamepads !== 'function') {
+            return null;
+        }
+
+        const pads = Array.from(navigator.getGamepads())
+            .filter(p => p && p.connected);
+
+        return pads.find(p => p.index === state.index) ||
+            pads.find(p => resolveProfile(p)) ||
+            null;
+    }
+
+    function beginCapture(profile,action) {
+        if (
+            capture ||
+            captureRelease ||
+            !profileNames.includes(profile) ||
+            !buttonNames.includes(action) ||
+            document.hidden ||
+            !settings.enabled
+        ) return false;
+
+        const pad = getCapturePad();
+
+        if (!pad || resolveProfile(pad) !== profile) {
+            return false;
+        }
+
+        captureResult = null;
+
+        capture = {
+            profile,
+            action,
+            padId:pad.id,
+            padIndex:pad.index,
+            phase:'release',
+            expires:Date.now()+15000
+        };
+
+        reset();
+
+        return true;
+    }
+
+    function finishCapture(status,index = null) {
+        if (!capture) return false;
+
+        captureResult = {
+            status,
+            profile:capture.profile,
+            action:capture.action,
+            index
+        };
+
+        capture = null;
+        captureRelease = true;
+
+        reset();
+
+        return true;
+    }
+
+    function cancelCapture(reason = 'cancelled') {
+        return finishCapture(reason);
+    }
+
+    function getCaptureState() {
+        return {
+            active:Boolean(capture),
+            phase:capture?.phase || (
+                captureRelease ? 'settling' : 'idle'
+            ),
+            profile:capture?.profile || null,
+            action:capture?.action || null,
+            remaining:capture
+                ? Math.max(0,capture.expires-Date.now())
+                : 0,
+            result:captureResult
+                ? {...captureResult}
+                : null
+        };
+    }
+
+    function captureTick(pad) {
+        if (!capture && !captureRelease) {
+            return false;
+        }
+
+        const buttons = rawPressed(pad);
+
+        if (captureRelease) {
+            if (!buttons.some(Boolean)) {
+                captureRelease = false;
+            }
+
+            reset();
+            return true;
+        }
+
+        if (
+            !pad ||
+            pad.id !== capture.padId ||
+            pad.index !== capture.padIndex
+        ) {
+            finishCapture('disconnected');
+            return true;
+        }
+
+        if (resolveProfile(pad) !== capture.profile) {
+            finishCapture('profile-changed');
+            return true;
+        }
+
+        if (Date.now() >= capture.expires) {
+            finishCapture('timeout');
+            return true;
+        }
+
+        if (capture.phase === 'release') {
+            if (!buttons.some(Boolean)) {
+                capture.phase = 'waiting';
+            }
+
+            reset();
+            return true;
+        }
+
+        const pressed = [];
+
+        buttons.forEach((down,index)=>{
+            if (down) pressed.push(index);
+        });
+
+        if (pressed.length > 1) {
+            capture.phase = 'release';
+        } else if (pressed.length === 1) {
+            const index = pressed[0];
+
+            const map =
+                configuration.profiles[capture.profile].buttons;
+
+            const snapshot = {...map};
+
+            const ok = remapButton(
+                capture.profile,
+                capture.action,
+                index
+            );
+
+            if (!ok) {
+                configuration.profiles[capture.profile].buttons =
+                    snapshot;
+
+                finishCapture('save-failed');
+            } else {
+                finishCapture('assigned',index);
+            }
+        }
+
+        reset();
+        return true;
+    }
+
+    /* End .152 Physical Input Capture */
+
     function poll() {
         if (!settings.enabled ||
             document.hidden ||
             typeof navigator.getGamepads !== 'function') {
+            if (capture) finishCapture('interrupted');
             reset();
             return state;
         }
@@ -323,6 +585,10 @@
         const pad = pads.find(p =>
             p.index === state.index
         ) || pads.find(p => resolveProfile(p)) || pads[0];
+
+        if (captureTick(pad)) {
+            return state;
+        }
 
         if (!pad) {
             reset();
@@ -418,10 +684,19 @@
         'gamepaddisconnected', reset
     );
 
-    window.addEventListener('blur', reset);
+    window.addEventListener('blur', ()=>{
+        if (capture) finishCapture('interrupted');
+        reset();
+    });
 
     document.addEventListener(
-        'visibilitychange', reset
+        'visibilitychange', ()=>{
+            if (capture && document.hidden) {
+                finishCapture('interrupted');
+            }
+
+            reset();
+        }
     );
 
     window.CIController = {
@@ -434,7 +709,12 @@
         setProfile,
         configureProfile,
         remapButton,
+        restoreButton,
+        restoreCapturedButton,
         restoreDefaults,
-        diagnostics
+        diagnostics,
+        beginCapture,
+        cancelCapture,
+        getCaptureState
     };
 })();
