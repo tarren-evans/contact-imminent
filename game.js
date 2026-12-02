@@ -3383,6 +3383,160 @@ function ciControllerCursorTick(input, dt) {
     ciControllerCursorRender();
 }
 
+
+/* Controller core gameplay actions */
+
+function ciControllerSelectableTracks() {
+    return T.filter(t =>
+        !t.done &&
+        Number.isFinite(t.x) &&
+        Number.isFinite(t.y) &&
+        t.el &&
+        t.el.getAttribute('visibility') !== 'hidden'
+    );
+}
+
+function ciControllerSelectTrack(t) {
+    if (!running || !t || t.done) return false;
+
+    verdantTrafficSel = null;
+    mirageSiteSel = null;
+    mirageTrafficSel = null;
+
+    updateSpotReport(null, false);
+
+    A.controlSelected = false;
+    sel = t;
+
+    C.track++;
+
+    rec('CONTROLLER_TRACK_SELECT',
+        `${t.id} mode=${A.mode}`);
+
+    ui(true);
+
+    return true;
+}
+
+function ciControllerSelectUnderCursor() {
+    const c = ciControllerCursor;
+
+    if (!c.visible) return false;
+
+    const nearest = ciControllerSelectableTracks()
+        .map(t => ({
+            t,
+            d: Math.hypot(t.x-c.x,t.y-c.y)
+        }))
+        .filter(o => o.d <= 34)
+        .sort((a,b) => a.d-b.d)[0];
+
+    if (!nearest) return false;
+
+    return ciControllerSelectTrack(nearest.t);
+}
+
+function ciControllerCycleTrack(direction) {
+    const tracks = ciControllerSelectableTracks();
+
+    if (!tracks.length) return false;
+
+    const current = tracks.indexOf(sel);
+
+    const index = current < 0
+        ? (direction > 0 ? 0 : tracks.length-1)
+        : (current+direction+tracks.length)%tracks.length;
+
+    const target = tracks[index];
+
+    if (!ciControllerSelectTrack(target)) return false;
+
+    ciControllerCursor.x = Math.max(
+        25, Math.min(875,target.x)
+    );
+
+    ciControllerCursor.y = Math.max(
+        25, Math.min(625,target.y)
+    );
+
+    ciControllerCursor.visible = true;
+    ciControllerCursorRender();
+
+    return true;
+}
+
+function ciControllerDeselectTrack() {
+    sel = null;
+    verdantTrafficSel = null;
+    mirageSiteSel = null;
+    mirageTrafficSel = null;
+    A.controlSelected = false;
+
+    updateSpotReport(null,false);
+
+    rec('CONTROLLER_DESELECT','selection cleared');
+
+    ui(true);
+}
+
+function ciControllerGameplayActions(input) {
+    if (!input || !input.connected || !input.profile ||
+        !running || window.CP_MENU ||
+        window.CP_PAUSED || document.hidden ||
+        !document.hasFocus()) return;
+
+    const p = input.pressed;
+
+    if (!p) return;
+
+    // Specialized targeting modes retain their
+    // existing touchscreen behavior for now.
+    if (passiveDeployMode || ewoTargetMode) return;
+
+    // Process only one discrete action per frame.
+    if (p.B) {
+        ciControllerDeselectTrack();
+        return;
+    }
+
+    if (p.A) {
+        ciControllerSelectUnderCursor();
+        return;
+    }
+
+    if (p.L1) {
+        ciControllerCycleTrack(-1);
+        return;
+    }
+
+    if (p.R1) {
+        ciControllerCycleTrack(1);
+        return;
+    }
+
+    if (p.X) {
+        collect();
+        return;
+    }
+
+    if (p.L2 && sel && !sel.done &&
+        sel.type !== 'UNKNOWN' &&
+        !mirageSiteSel && !mirageTrafficSel &&
+        !verdantTrafficSel) {
+
+        decide('CLEAR');
+        return;
+    }
+
+    if (p.R2 && sel && !sel.done &&
+        sel.type !== 'UNKNOWN' &&
+        !mirageSiteSel && !mirageTrafficSel &&
+        !verdantTrafficSel) {
+
+        decide('INTERCEPT');
+    }
+}
+
 function ciControllerFlightTick(now, dt) {
     const ci = window.CIController;
 
@@ -3398,6 +3552,7 @@ function ciControllerFlightTick(now, dt) {
 
     const input = ci.poll();
     ciControllerCursorTick(input, dt);
+    ciControllerGameplayActions(input);
 
     if (!input.connected || !input.profile) {
         ciControllerFlightArmed = false;
