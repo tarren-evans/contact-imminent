@@ -6,7 +6,7 @@ const out = path.join(root, "www");
 
 const files = [
   "index.html",
-  "controller.js", "game.js",
+  "controller.js", "controller-menu.js", "game.js",
   "styles.css",
   "manifest.webmanifest",
   "sw.js"

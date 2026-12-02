@@ -5236,3 +5236,15 @@ body.retro-mode #ciThreatNotice{
 }
 /* END CI 147 ISR MODE BADGE */
 
+
+
+/* Controller menu navigation */
+.ci-controller-focused {
+    outline: 3px solid #ffffff !important;
+    outline-offset: -3px !important;
+}
+
+.ci-controller-focused.ci-controller-editing {
+    outline: 3px solid #ffb547 !important;
+    outline-offset: -3px !important;
+}

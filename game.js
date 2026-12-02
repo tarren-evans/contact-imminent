@@ -4006,41 +4006,7 @@ function ciControllerPauseStop() {
 }
 
 function ciControllerPauseSchedule() {
-    if (ciControllerPauseFrame !== null ||
-        !running ||
-        window.CP_MENU ||
-        !window.CP_PAUSED ||
-        document.hidden ||
-        ciGameplayPageHidden) return;
-
-    ciControllerPauseFrame =
-        requestAnimationFrame(() => {
-
-        ciControllerPauseFrame = null;
-
-        if (!running ||
-            window.CP_MENU ||
-            !window.CP_PAUSED ||
-            document.hidden ||
-            ciGameplayPageHidden) return;
-
-        const ci = window.CIController;
-
-        if (ci && document.hasFocus()) {
-            const input = ci.poll();
-
-            if (input.connected &&
-                input.profile &&
-                input.pressed.START &&
-                ciControllerVisible('pauseMenu')) {
-
-                cpSetPause(false);
-                return;
-            }
-        }
-
-        ciControllerPauseSchedule();
-    });
+    ciControllerMenuSchedule();
 }
 
 function ciControllerContextActions(p) {
@@ -5191,6 +5157,929 @@ let ciGameplayFrameEpoch=0;
 let ciGameplayArmed=false;
 let ciGameplayHasRun=false;
 let ciGameplayPageHidden=false;
+
+/* Controller menu lifecycle */
+
+let ciControllerMenuFrame = null;
+let ciControllerMenuFaulted = false;
+let ciControllerMenuOwner = null;
+
+
+
+/* Controller confirmation interface */
+
+let ciControllerConfirmationPending = null;
+
+function ciControllerConfirm(message) {
+    if (ciControllerConfirmationPending) {
+        return Promise.resolve(false);
+    }
+
+    let overlay = document.getElementById(
+        'ciControllerConfirmation'
+    );
+
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'ciControllerConfirmation';
+        overlay.className = 'gameoverlay hidden';
+
+        overlay.setAttribute('role','alertdialog');
+        overlay.setAttribute('aria-modal','true');
+        overlay.setAttribute(
+            'aria-labelledby',
+            'ciControllerConfirmationTitle'
+        );
+
+        overlay.style.zIndex = '2147483100';
+
+        overlay.innerHTML =
+            '<div class="menupanel">' +
+            '<div class="menu-kicker">CONFIRM ACTION</div>' +
+            '<div id="ciControllerConfirmationTitle" ' +
+            'class="menu-title small">ARE YOU SURE?</div>' +
+            '<p id="ciControllerConfirmationMessage" ' +
+            'class="brief-copy"></p>' +
+            '<button id="ciControllerConfirmCancel" ' +
+            'class="menu-primary">CANCEL</button>' +
+            '<button id="ciControllerConfirmAccept" ' +
+            'class="menu-secondary active">CONFIRM</button>' +
+            '</div>';
+
+        document.body.appendChild(overlay);
+
+        document.getElementById(
+            'ciControllerConfirmCancel'
+        ).addEventListener('click',()=>{
+            ciControllerResolveConfirmation(false);
+        });
+
+        document.getElementById(
+            'ciControllerConfirmAccept'
+        ).addEventListener('click',()=>{
+            ciControllerResolveConfirmation(true);
+        });
+    }
+
+    document.getElementById(
+        'ciControllerConfirmationMessage'
+    ).textContent = String(message);
+
+    overlay.classList.remove('hidden');
+
+    window.CIController?.reset();
+    window.CIControllerMenu?.leave();
+    ciControllerMenuOwner = null;
+
+    return new Promise(resolve=>{
+        ciControllerConfirmationPending = resolve;
+    });
+}
+
+window.CIControllerConfirm = ciControllerConfirm;
+
+function ciControllerResolveConfirmation(accepted) {
+    const resolve = ciControllerConfirmationPending;
+
+    if (!resolve) return;
+
+    ciControllerConfirmationPending = null;
+
+    document.getElementById(
+        'ciControllerConfirmation'
+    )?.classList.add('hidden');
+
+    window.CIControllerMenu?.leave();
+    window.CIController?.reset();
+
+    ciControllerMenuOwner = null;
+
+    resolve(accepted === true);
+}
+
+/* End controller confirmation interface */
+
+function ciControllerMenuContext() {
+    const menu = window.CIControllerMenu;
+
+    if (!menu ||
+        document.hidden ||
+        !document.hasFocus() ||
+        ciGameplayPageHidden) return null;
+
+    if (!window.CP_MENU &&
+        !window.CP_PAUSED) return null;
+
+    const visible = id => {
+        const el = document.getElementById(id);
+        return menu.visible(el) ? el : null;
+    };
+
+    // Modal contexts take precedence.
+    for (const id of [
+        'ciControllerConfirmation',
+        'abortConfirmation',
+        'globalPlanning',
+        'settingsMenu',
+        'utilityMenu',
+        'pauseMenu'
+    ]) {
+        const el = visible(id);
+        if (el) return el;
+    }
+
+    const overlays = Array.from(
+        document.querySelectorAll('.gameoverlay')
+    ).filter(el =>
+        el.id !== 'mirageAssessmentOverlay' &&
+        menu.visible(el)
+    );
+
+    if (overlays.length) {
+        return overlays[overlays.length - 1];
+    }
+
+    return visible('startScreen');
+}
+
+function ciControllerMenuBack(root) {
+    const menu = window.CIControllerMenu;
+
+    if (menu.editing) {
+        menu.stopEditing();
+        return;
+    }
+
+    const backIds = {
+        ciControllerConfirmation: 'ciControllerConfirmCancel',
+        abortConfirmation: 'abortCancelBtn',
+        globalPlanning: 'planningClose',
+        globalMenu: 'globalBack',
+        settingsMenu: 'settingsBack',
+        utilityMenu: 'utilityBack',
+        pauseMenu: 'resumeBtn',
+        campaignMenu: 'campaignBack',
+        arcadeBriefing: 'arcadeBack',
+        tutorialBriefing: 'tutorialBack',
+        hangarMenu: 'hangarBack',
+        commandProfileMenu: 'commandProfileBack',
+        campaignResult: 'resultReturnCommand',
+        arcadeResult: 'arcadeMenuBtn',
+        briefing0101: 'briefBack',
+        briefing02: 'briefing02Back',
+        briefingTempest: 'tempestBriefBack',
+        briefingPolaris: 'polarisBriefBack'
+    };
+
+    let id = backIds[root.id];
+
+    if (!id && /^briefing\\d{4}$/.test(root.id)) {
+        id = 'briefBack' + root.id.slice(-4);
+    }
+
+    const target = id
+        ? document.getElementById(id)
+        : null;
+
+    if (menu.available(target)) {
+        target.click();
+    }
+}
+
+
+
+/* Controller geographic navigation */
+
+const ciControllerPlanningCursor = {
+    x: 0.5,
+    y: 0.5,
+    active: false,
+    element: null
+};
+
+let ciControllerGeoLast = 0;
+
+function ciControllerPlanningCursorHide() {
+    ciControllerPlanningCursor.active = false;
+    if (ciControllerMenuOwner?.id !== "globalMenu") {
+        ciControllerGlobeHide();
+    }
+    const el = ciControllerPlanningCursor.element;
+
+    if (el) el.style.display = 'none';
+}
+
+function ciControllerPlanningCursorRender() {
+    const map = document.getElementById('planningMap');
+
+    if (!map) return;
+
+    let el = ciControllerPlanningCursor.element;
+
+    if (!el || !el.isConnected) {
+        el = document.createElement('div');
+        el.id = 'ciControllerPlanningCursor';
+        el.setAttribute('aria-hidden','true');
+
+        Object.assign(el.style,{
+            position:'fixed',
+            width:'34px',
+            height:'34px',
+            color:'#ffffff',
+            filter:'drop-shadow(0 1px 2px #000)',
+            transform:'translate(-50%,-50%)',
+            pointerEvents:'none',
+            zIndex:'2147483000'
+        });
+
+        el.innerHTML =
+            '<svg viewBox="0 0 40 40" width="100%" height="100%">' +
+            '<circle cx="20" cy="20" r="12" fill="none" ' +
+            'stroke="currentColor" stroke-width="1.7"/>' +
+            '<path d="M0 20H10 M30 20H40 M20 0V10 M20 30V40" ' +
+            'fill="none" stroke="currentColor" stroke-width="2"/>' +
+            '<circle cx="20" cy="20" r="1.5" fill="currentColor"/>' +
+            '</svg>';
+
+        document.body.appendChild(el);
+        ciControllerPlanningCursor.element = el;
+    }
+
+    const r = map.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+
+    el.style.left =
+        (r.left + r.width *
+            ciControllerPlanningCursor.x) + 'px';
+
+    el.style.top =
+        (r.top + r.height *
+            ciControllerPlanningCursor.y) + 'px';
+
+    el.style.color =
+        !globalPlanningCommitted &&
+        globalPlanningDrag < 0 &&
+        globalPlanningPoints.length < 4
+            ? '#ffffff'
+            : '#ffb547';
+
+    el.style.display = 'block';
+}
+
+function ciControllerPlanningPlace() {
+    if (!globalSelectedOA ||
+        globalPlanningCommitted ||
+        globalPlanningDrag >= 0 ||
+        globalPlanningPoints.length >= 4) return;
+
+    const map = document.getElementById('planningMap');
+
+    if (!map) return;
+
+    const r = map.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+
+    placeGlobalNAI({
+        target: map,
+        clientX: r.left + r.width *
+            ciControllerPlanningCursor.x,
+        clientY: r.top + r.height *
+            ciControllerPlanningCursor.y
+    });
+
+    ciControllerPlanningCursorRender();
+}
+
+
+/* Controller globe geographic targeting */
+
+const ciControllerGlobeCursor = {
+    x: .5,
+    y: .5,
+    active: false,
+    element: null,
+    target: null
+};
+
+function ciControllerGlobeHide() {
+    const c = ciControllerGlobeCursor;
+    c.active = false;
+    c.target = null;
+
+    if (c.element) {
+        c.element.style.display = 'none';
+    }
+}
+
+function ciControllerGlobeMarkers() {
+    const overlay = document.getElementById(
+        'globalGlobeOverlay'
+    );
+
+    if (!overlay) return [];
+
+    return Array.from(overlay.querySelectorAll(
+        '.globe-oa-marker[data-oa],.globe-retro-station'
+    )).filter(el => {
+        if (el.disabled ||
+            el.hidden ||
+            el.classList.contains('backside') ||
+            !window.CIControllerMenu.visible(el)) {
+            return false;
+        }
+
+        const style = getComputedStyle(el);
+
+        return style.pointerEvents !== 'none' &&
+            Number(style.opacity) > .05;
+    });
+}
+
+function ciControllerGlobeMarkerPoint(el) {
+    const anchor = el.querySelector('.oa-anchor,i') || el;
+    const rect = anchor.getBoundingClientRect();
+
+    return {
+        x: rect.left + rect.width/2,
+        y: rect.top + rect.height/2
+    };
+}
+
+function ciControllerGlobeRender() {
+    const c = ciControllerGlobeCursor;
+    const overlay = document.getElementById(
+        'globalGlobeOverlay'
+    );
+
+    if (!c.active || !overlay) {
+        ciControllerGlobeHide();
+        return;
+    }
+
+    const rect = overlay.getBoundingClientRect();
+
+    if (!rect.width || !rect.height) {
+        ciControllerGlobeHide();
+        return;
+    }
+
+    if (!c.element) {
+        const el = document.createElement('div');
+
+        el.id = 'ciControllerGlobeCursor';
+        el.setAttribute('aria-hidden','true');
+
+        Object.assign(el.style,{
+            position:'fixed',
+            width:'34px',
+            height:'34px',
+            transform:'translate(-50%,-50%)',
+            pointerEvents:'none',
+            zIndex:'2147483000',
+            color:'#ffffff',
+            filter:'drop-shadow(0 1px 2px #000)'
+        });
+
+        el.innerHTML =
+            '<svg viewBox="0 0 40 40" width="100%" height="100%">' +
+            '<circle cx="20" cy="20" r="12" fill="none" ' +
+            'stroke="currentColor" stroke-width="1.7"/>' +
+            '<path d="M0 20H10 M30 20H40 M20 0V10 M20 30V40" ' +
+            'fill="none" stroke="currentColor" stroke-width="2"/>' +
+            '<circle cx="20" cy="20" r="1.5" fill="currentColor"/>' +
+            '</svg>';
+
+        document.body.appendChild(el);
+        c.element = el;
+    }
+
+    const x = rect.left + c.x * rect.width;
+    const y = rect.top + c.y * rect.height;
+
+    let target = null;
+    let best = 30;
+    let displayX = x;
+    let displayY = y;
+
+    for (const el of ciControllerGlobeMarkers()) {
+        const point = ciControllerGlobeMarkerPoint(el);
+
+        if (point.x < 0 ||
+            point.y < 0 ||
+            point.x > window.innerWidth ||
+            point.y > window.innerHeight) {
+            continue;
+        }
+
+        const distance = Math.hypot(
+            point.x-x,point.y-y
+        );
+
+        if (distance <= best) {
+            best = distance;
+            target = el;
+            displayX = point.x;
+            displayY = point.y;
+        }
+    }
+
+    c.target = target;
+
+    c.element.style.display = 'block';
+    c.element.style.left = displayX+'px';
+    c.element.style.top = displayY+'px';
+    c.element.style.color = target
+        ? '#55d67a'
+        : '#ffffff';
+}
+
+function ciControllerGlobeConfirm() {
+    const c = ciControllerGlobeCursor;
+
+    if (!c.active) return false;
+
+    ciControllerGlobeRender();
+
+    const target = c.target;
+
+    if (target &&
+        ciControllerGlobeMarkers().includes(target)) {
+
+        audioUnlock();
+
+        if (target.classList.contains(
+            'globe-retro-station'
+        )) {
+            selectGlobalOA('RETRO');
+        } else if (target.dataset.oa) {
+            selectGlobalOA(target.dataset.oa,true);
+        }
+
+        ciControllerGlobeHide();
+
+        const menu = window.CIControllerMenu;
+
+        const activity = Array.from(
+            document.querySelectorAll(
+                '#globalActivities button'
+            )
+        ).find(el => menu.available(el));
+
+        if (activity) {
+            menu.focus(activity);
+        }
+    }
+
+    // Never activate an unrelated menu button
+    // when geographic targeting is active.
+    return true;
+}
+
+function ciControllerGlobeTick(input,dt) {
+    const c = ciControllerGlobeCursor;
+    const p = input.pressed || {};
+    const b = input.buttons || {};
+    const menu = window.CIControllerMenu;
+
+    const x = input.right?.x || 0;
+    const y = input.right?.y || 0;
+
+    const dpad = b.UP || b.DOWN ||
+        b.LEFT || b.RIGHT ||
+        p.UP || p.DOWN ||
+        p.LEFT || p.RIGHT;
+
+    if (dpad) {
+        ciControllerGlobeHide();
+        return false;
+    }
+
+    if (p.R3) {
+        c.x = .5;
+        c.y = .5;
+        c.active = true;
+    }
+
+    if (Math.hypot(x,y) > .001) {
+        c.active = true;
+
+        const rect = document.getElementById(
+            'globalGlobeOverlay'
+        )?.getBoundingClientRect();
+
+        if (rect?.width && rect?.height) {
+            c.x = Math.max(.02,Math.min(.98,
+                c.x + x*300*dt/rect.width
+            ));
+
+            c.y = Math.max(.02,Math.min(.98,
+                c.y + y*300*dt/rect.height
+            ));
+
+            // Keep the cursor inside the visible screen.
+            const minX = Math.max(.02,
+                (18-rect.left)/rect.width);
+            const maxX = Math.min(.98,
+                (window.innerWidth-18-rect.left)/rect.width);
+            const minY = Math.max(.02,
+                (18-rect.top)/rect.height);
+            const maxY = Math.min(.98,
+                (window.innerHeight-18-rect.top)/rect.height);
+
+            if (minX <= maxX) {
+                c.x = Math.max(minX,Math.min(maxX,c.x));
+            }
+
+            if (minY <= maxY) {
+                c.y = Math.max(minY,Math.min(maxY,c.y));
+            }
+        }
+    }
+
+    if (c.active) {
+        menu.selected?.classList.remove(
+            'ci-controller-focused'
+        );
+
+        ciControllerGlobeRender();
+
+        if (p.A) {
+            ciControllerGlobeConfirm();
+        }
+
+        return true;
+    }
+
+    return false;
+}
+
+/* End controller globe geographic targeting */
+
+function ciControllerCycleGlobalOA(delta) {
+    const areas = [
+        ...new Set(
+            Array.from(
+                document.querySelectorAll('.globe-oa-marker[data-oa]')
+            ).map(el => el.dataset.oa)
+                .filter(Boolean)
+        )
+    ];
+
+    if (!areas.includes('RETRO')) {
+        areas.push('RETRO');
+    }
+
+    if (!areas.length) return;
+
+    const current = areas.indexOf(globalSelectedOA);
+
+    const next = current < 0
+        ? (delta > 0 ? 0 : areas.length - 1)
+        : (current + delta + areas.length) %
+            areas.length;
+
+    selectGlobalOA(areas[next],true);
+}
+
+function ciControllerGeographicActions(root,input,now) {
+    const menu = window.CIControllerMenu;
+    const p = input.pressed || {};
+    const b = input.buttons || {};
+
+    const dt = ciControllerGeoLast
+        ? Math.max(0,Math.min(.05,
+            (now-ciControllerGeoLast)/1000))
+        : 0;
+
+    ciControllerGeoLast = now;
+
+    if (root.id === 'globalMenu') {
+        ciControllerPlanningCursorHide();
+
+        if (p.B || menu.editing) return false;
+
+        if (globalGlobe.drag) return true;
+
+        globalGlobe.yaw +=
+            (input.left?.x || 0) * 85 * dt;
+
+        globalGlobe.pitch = Math.max(-70,Math.min(70,
+            globalGlobe.pitch -
+            (input.left?.y || 0) * 65 * dt
+        ));
+
+        const zoom =
+            (b.R2 ? 1 : 0) - (b.L2 ? 1 : 0);
+
+        globalGlobe.zoom = Math.max(.78,Math.min(1.55,
+            globalGlobe.zoom + zoom * .55 * dt
+        ));
+
+        if (p.L1) {
+            ciControllerGlobeHide();
+            ciControllerCycleGlobalOA(-1);
+            return true;
+        }
+
+        if (p.R1) {
+            ciControllerGlobeHide();
+            ciControllerCycleGlobalOA(1);
+            return true;
+        }
+
+        if (p.X) {
+            const selected = menu.selected;
+
+            if (selected?.dataset.globalOa) {
+                selectGlobalOA(
+                    selected.dataset.globalOa,true
+                );
+            } else if (selected?.classList.contains(
+                'globe-retro-station'
+            )) {
+                selectGlobalOA('RETRO',true);
+            }
+
+            return true;
+        }
+
+        if (ciControllerGlobeTick(input,dt)) {
+            return true;
+        }
+
+        // Restore menu highlight after geographic targeting.
+        if (menu.selected) {
+            menu.selected.classList.add(
+                'ci-controller-focused'
+            );
+        }
+
+        if (p.A) return false;
+
+        // D-pad owns menu navigation; left stick owns globe.
+        menu.navigationTick({
+            ...input,
+            left: {x:0,y:0}
+        },now);
+
+        return true;
+    }
+
+    ciControllerGlobeHide();
+
+    if (root.id === 'globalPlanning') {
+        const cursor = ciControllerPlanningCursor;
+
+        const x = input.right?.x || 0;
+        const y = input.right?.y || 0;
+
+        const dpad = b.UP || b.DOWN ||
+            b.LEFT || b.RIGHT ||
+            p.UP || p.DOWN ||
+            p.LEFT || p.RIGHT;
+
+        const moving = Math.hypot(x,y) > .001;
+
+        if (dpad) {
+            ciControllerPlanningCursorHide();
+
+            if (menu.selected) {
+                menu.selected.classList.add(
+                    'ci-controller-focused'
+                );
+            }
+
+            menu.navigationTick({
+                ...input,
+                left:{x:0,y:0}
+            },now);
+
+            return true;
+        }
+
+        if (p.X) {
+            const undo = document.getElementById(
+                'planningUndo'
+            );
+
+            if (menu.available(undo)) undo.click();
+
+            return true;
+        }
+
+        if (p.Y) {
+            const revise = document.getElementById(
+                'planningRevise'
+            );
+
+            if (menu.available(revise)) {
+                revise.click();
+                cursor.active = true;
+                ciControllerPlanningCursorRender();
+            }
+
+            return true;
+        }
+
+        if (p.R3) {
+            cursor.x = .5;
+            cursor.y = .5;
+            cursor.active = true;
+        }
+
+        if (moving) {
+            cursor.active = true;
+
+            cursor.x = Math.max(.02,Math.min(.98,
+                cursor.x + x*.55*dt
+            ));
+
+            cursor.y = Math.max(.02,Math.min(.98,
+                cursor.y + y*.55*dt
+            ));
+        }
+
+        if (cursor.active) {
+            menu.selected?.classList.remove(
+                'ci-controller-focused'
+            );
+
+            ciControllerPlanningCursorRender();
+
+            if (p.A) {
+                audioUnlock();
+                ciControllerPlanningPlace();
+            }
+
+            // Consume geographic confirmation even
+            // when placement is unavailable.
+            return true;
+        }
+
+        if (menu.selected) {
+            menu.selected.classList.add(
+                'ci-controller-focused'
+            );
+        }
+
+        return false;
+    }
+
+    ciControllerPlanningCursorHide();
+    return false;
+}
+
+/* End controller geographic navigation */
+
+function ciControllerMenuDispatch(root,input,now) {
+    const menu = window.CIControllerMenu;
+    const p = input.pressed || {};
+
+    if (p.B) {
+        if (root.id === 'globalPlanning' &&
+            ciControllerPlanningCursor.active) {
+
+            ciControllerPlanningCursorHide();
+
+            if (menu.selected) {
+                menu.selected.classList.add(
+                    'ci-controller-focused'
+                );
+            }
+
+            return;
+        }
+
+        ciControllerMenuBack(root);
+        return;
+    }
+
+    if (ciControllerGeographicActions(root,input,now)) return;
+
+    if (p.START && root.id === 'pauseMenu') {
+        const resume = document.getElementById('resumeBtn');
+
+        if (menu.available(resume)) resume.click();
+        return;
+    }
+
+    if (p.A) {
+        const selected = menu.selected;
+
+        if (selected &&
+            selected.matches('input[type="text"],textarea')) {
+            return;
+        }
+
+        audioUnlock();
+        menu.activate();
+        return;
+    }
+
+    const scroll = root.querySelector('.briefing-scroll');
+
+    if (scroll && !menu.editing) {
+        const y = input.right?.y || 0;
+
+        if (Math.abs(y) > .15) {
+            scroll.scrollTop += y * 8;
+        }
+    }
+
+    if (p.L1) {
+        menu.cycle(-1);
+        return;
+    }
+
+    if (p.R1) {
+        menu.cycle(1);
+        return;
+    }
+
+    menu.navigationTick(input,now);
+}
+
+function ciControllerMenuSchedule() {
+    if (ciControllerMenuFaulted || ciControllerMenuFrame !== null) return;
+
+    ciControllerMenuFrame = requestAnimationFrame(now => {
+        ciControllerMenuFrame = null;
+
+        try {
+            const root = ciControllerMenuContext();
+            const menu = window.CIControllerMenu;
+            const controller = window.CIController;
+
+            if (!root || !menu || !controller) {
+                if (ciControllerMenuOwner) {
+                    menu?.leave();
+                    ciControllerGlobeHide();
+                ciControllerPlanningCursorHide();
+                    ciControllerMenuOwner = null;
+                }
+                return;
+            }
+
+            if (ciControllerMenuOwner !== root) {
+                ciControllerMenuOwner = root;
+                ciControllerGeoLast = 0;
+                ciControllerGlobeHide();
+                ciControllerPlanningCursorHide();
+                controller.reset();
+                menu.enter(root);
+
+                if (root.id === 'ciControllerConfirmation') {
+                    menu.focus(document.getElementById(
+                        'ciControllerConfirmCancel'
+                    ));
+                }
+            }
+
+            const input = controller.poll();
+
+            if (!input.connected || !input.profile) {
+                ciControllerGlobeHide();
+                ciControllerPlanningCursorHide();
+                menu.leave();
+                return;
+            }
+
+            menu.enter(root);
+            ciControllerMenuDispatch(root,input,now);
+
+        } catch (error) {
+            ciControllerMenuFaulted = true;
+            console.error('Controller menu suspended:',error);
+            window.CIControllerMenu?.leave();
+            ciControllerGlobeHide();
+                ciControllerPlanningCursorHide();
+            ciControllerMenuOwner = null;
+        } finally {
+            ciControllerMenuSchedule();
+        }
+    });
+}
+
+document.addEventListener('pointerdown',()=>{
+    window.CIControllerMenu?.leave();
+    ciControllerGlobeHide();
+                ciControllerPlanningCursorHide();
+    ciControllerMenuOwner = null;
+},{capture:true});
+
+document.addEventListener('visibilitychange',()=>{
+    if (document.hidden) {
+        ciControllerResolveConfirmation(false);
+        ciControllerGlobeHide();
+                ciControllerPlanningCursorHide();
+        window.CIControllerMenu?.leave();
+        ciControllerMenuOwner = null;
+    }
+});
+
+ciControllerMenuSchedule();
+
+/* End controller menu lifecycle */
 
 function ciGameplayEligible(){
     return ciGameplayArmed &&
@@ -8599,7 +9488,7 @@ document.querySelectorAll('[data-campaign-oa]').forEach(b=>b.addEventListener('c
 $('#tutorialBtn').addEventListener('click',tutorialMenu);$('#tutorialBegin').addEventListener('click',tutorialBegin);$('#tutorialBack').addEventListener('click',()=>{$('#tutorialBriefing').classList.add('hidden');$('#mainMenu').classList.remove('hidden')});$('#tutorialNext').addEventListener('click',tutorialSupportNext);$('#campaignBtn').addEventListener('click',cpCampaignMenu);$('#mission0301').addEventListener('click',cpBrief0301);$('#mission0302').addEventListener('click',cpBrief0302);$('#mission0303').addEventListener('click',cpBrief0303);$('#mission0304').addEventListener('click',cpBrief0304);$('#mission0305').addEventListener('click',cpBrief0305);$('#briefBack0301').addEventListener('click',()=>{$('#briefing0301').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#briefBack0302').addEventListener('click',()=>{$('#briefing0302').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#briefBack0303').addEventListener('click',()=>{$('#briefing0303').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#briefBack0304').addEventListener('click',()=>{$('#briefing0304').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#briefBack0305').addEventListener('click',()=>{$('#briefing0305').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#begin0301').addEventListener('click',cpBegin0301);$('#begin0302').addEventListener('click',cpBegin0302);$('#begin0303').addEventListener('click',cpBegin0303);$('#begin0304').addEventListener('click',cpBegin0304);$('#begin0305').addEventListener('click',cpBegin0305);$('#mission0401').addEventListener('click',cpBrief0401);$('#mission0402').addEventListener('click',cpBrief0402);$('#mission0403').addEventListener('click',cpBrief0403);$('#mission0404').addEventListener('click',cpBrief0404);$('#mission0405').addEventListener('click',cpBrief0405);$('#mission0501Dev').addEventListener('click',()=>cpTempestBrief('05-01'));$('#briefBack0401').addEventListener('click',()=>{$('#briefing0401').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#begin0401').addEventListener('click',cpBegin0401);$('#briefBack0402').addEventListener('click',()=>{$('#briefing0402').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#begin0402').addEventListener('click',cpBegin0402);$('#briefBack0403').addEventListener('click',()=>{$('#briefing0403').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#begin0403').addEventListener('click',cpBegin0403);$('#briefBack0404').addEventListener('click',()=>{$('#briefing0404').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#begin0404').addEventListener('click',cpBegin0404);$('#briefBack0405').addEventListener('click',()=>{$('#briefing0405').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#begin0405').addEventListener('click',cpBegin0405);$('#arcadeBtn').addEventListener('click',arcadeMenu);$('#arcadeBegin').addEventListener('click',arcadeBegin);$('#arcadeBack').addEventListener('click',()=>{$('#arcadeBriefing').classList.add('hidden');if(globalActivityContext){document.body.classList.remove('global-context-arcade');globalActivityContext=false;openGlobal();if(globalSelectedOA)selectGlobalOA(globalSelectedOA);}else $('#mainMenu').classList.remove('hidden')});$('#arcadeRedeploy').addEventListener('click',arcadeBegin);$('#arcadeMenuBtn').addEventListener('click',()=>ciInterstitialThen(()=>{arcadeHide();cpShowMenu()}));$('#mission0101').addEventListener('click',cpBrief0101);$('#mission0102').addEventListener('click',cpBrief0102);$('#mission0103').addEventListener('click',cpBrief0103);$('#mission0104').addEventListener('click',cpBrief0104);$('#mission0105').addEventListener('click',cpBrief0105);$('#campaignBack').addEventListener('click',()=>{$('#campaignMenu').classList.add('hidden');if(globalActivityContext){document.body.classList.remove('global-context-campaign');globalActivityContext=false;openGlobal();if(globalSelectedOA)selectGlobalOA(globalSelectedOA);}else $('#mainMenu').classList.remove('hidden')});$('#briefBack').addEventListener('click',()=>{$('#briefing0101').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#briefBack0102').addEventListener('click',()=>{$('#briefing0102').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#briefBack0103').addEventListener('click',()=>{$('#briefing0103').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#briefBack0104').addEventListener('click',()=>{$('#briefing0104').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#briefBack0105').addEventListener('click',()=>{$('#briefing0105').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#begin0101').addEventListener('click',cpBegin0101);$('#begin0102').addEventListener('click',cpBegin0102);$('#begin0103').addEventListener('click',cpBegin0103);$('#begin0104').addEventListener('click',cpBegin0104);$('#begin0105').addEventListener('click',cpBegin0105);$('#intelMitigate').addEventListener('click',()=>cpIntelDropChoose('MITIGATE'));$('#intelExploit').addEventListener('click',()=>cpIntelDropChoose('EXPLOIT'));$('#intelSupply').addEventListener('click',()=>cpIntelDropChoose('SUPPLY'));$('#resultRetry').addEventListener('click',()=>campaignMission==='04-05'?cpBegin0405():campaignMission==='04-04'?cpBegin0404():campaignMission==='04-03'?cpBegin0403():campaignMission==='04-02'?cpBegin0402():campaignMission==='04-01'?cpBegin0401():/^02-/.test(campaignMission||'')?cpBegin02(campaignMission):(/^05-0[1-5]$/.test(campaignMission||'')?cpBeginTempest(campaignMission):(campaignMission==='01-05'?cpBegin0105():(campaignMission==='01-04'?cpBegin0104():(campaignMission==='01-03'?cpBegin0103():(campaignMission==='01-02'?cpBegin0102():cpBegin0101()))))));$('#resultContinue').addEventListener('click',()=>ciInterstitialThen(cpCampaignMenu));$('#resultReturnCommand').addEventListener('click',()=>ciInterstitialThen(cpCampaignMenu));
 $('#pauseBtn').addEventListener('click',()=>cpSetPause(!window.CP_PAUSED));$('#muteBtn').addEventListener('click',ciCycleAudioMode);$('#homeAudioBtn')?.addEventListener('click',ciCycleAudioMode);
 $('#resumeBtn').addEventListener('click',()=>cpSetPause(false));
-$('#restartBtn').addEventListener('click',()=>{if(!confirm('Restart this mission? Current mission progress will be reset.'))return;ciCommendationAbandonOperation();window.CP_PAUSED=false;$('#pauseMenu').classList.add('hidden');if(campaignMission==='ARCADE')arcadeBegin();else{deploy();last=performance.now()}});$('#pauseUtilitiesBtn')?.addEventListener('click',()=>{$('#pauseMenu').classList.add('hidden');$('#utilityMenu').classList.remove('hidden')});$('#utilityBack')?.addEventListener('click',()=>{$('#utilityMenu').classList.add('hidden');$('#pauseMenu').classList.remove('hidden')});
+$('#restartBtn').addEventListener('click',async()=>{if(!await ciControllerConfirm('Restart this mission? Current mission progress will be reset.'))return;ciCommendationAbandonOperation();window.CP_PAUSED=false;$('#pauseMenu').classList.add('hidden');if(campaignMission==='ARCADE')arcadeBegin();else{deploy();last=performance.now()}});$('#pauseUtilitiesBtn')?.addEventListener('click',()=>{$('#pauseMenu').classList.add('hidden');$('#utilityMenu').classList.remove('hidden')});$('#utilityBack')?.addEventListener('click',()=>{$('#utilityMenu').classList.add('hidden');$('#pauseMenu').classList.remove('hidden')});
 function ciSetAbortConfirmation(show){
     const menu=$('#pauseMenu');
     const panel=$('#abortConfirmation');
@@ -8730,7 +9619,7 @@ ciCommendationInitialize();refreshProgressionBadges();ciGameplayInstallLifecycle
         initializeAdaptiveSidebar();
     }
 })();
-function resetSelectedDevCampaign(){
+async function resetSelectedDevCampaign(){
  const state=$('#devCampaignResetState');
  const campaign=$('#devCampaignResetSelect')?.value;
  if(!devAccessActive()){
@@ -8750,7 +9639,7 @@ function resetSelectedDevCampaign(){
   '04':'MIRAGE','05':'TEMPEST','06':'POLARIS'
  };
  const name=names[campaign];
- if(!window.confirm('Reset saved progress for Campaign '+campaign+' // '+name+' on this device?'))return;
+ if(!await window.CIControllerConfirm('Reset saved progress for Campaign '+campaign+' // '+name+' on this device?'))return;
  const prefix='ci-c'+campaign+'-';
  let removed=0;
  for(const store of [localStorage,sessionStorage]){
