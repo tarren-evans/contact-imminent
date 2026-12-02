@@ -53,6 +53,197 @@
         buttonThreshold: 0.50
     };
 
+    const CONFIG_KEY = 'ci.controller.config.v1';
+
+    const profileNames = Object.keys(profiles);
+    const buttonNames = Object.keys(profiles.standard);
+
+    function defaults(profile) {
+        return {
+            leftDeadzone: profile === 'standard' ? .20 : .35,
+            rightDeadzone: .30,
+            leftSensitivity: 1,
+            rightSensitivity: 1,
+            buttons: {...profiles[profile]}
+        };
+    }
+
+    function normalizeProfile(profile,value) {
+        const base = defaults(profile);
+        const v = value || {};
+
+        for (const key of ['leftDeadzone','rightDeadzone']) {
+            if (Number.isFinite(v[key])) {
+                base[key] = clamp(v[key],.05,.50);
+            }
+        }
+
+        for (const key of ['leftSensitivity','rightSensitivity']) {
+            if (Number.isFinite(v[key])) {
+                base[key] = clamp(v[key],.50,1.50);
+            }
+        }
+
+        const mapping = v.buttons || {};
+        const values = buttonNames.map(name => mapping[name]);
+
+        if (
+            values.every(n =>
+                Number.isInteger(n) && n >= 0 && n <= 15
+            ) &&
+            new Set(values).size === buttonNames.length
+        ) {
+            base.buttons = Object.fromEntries(
+                buttonNames.map(name => [name,mapping[name]])
+            );
+        }
+
+        return base;
+    }
+
+    function loadConfiguration() {
+        let saved = {};
+
+        try {
+            saved = JSON.parse(
+                localStorage.getItem(CONFIG_KEY) || '{}'
+            ) || {};
+        } catch (_) {}
+
+        return {
+            profile: profileNames.includes(saved.profile)
+                ? saved.profile : 'auto',
+            profiles: Object.fromEntries(
+                profileNames.map(name => [
+                    name,
+                    normalizeProfile(name,saved.profiles?.[name])
+                ])
+            )
+        };
+    }
+
+    let configuration = loadConfiguration();
+    settings.profile = configuration.profile;
+
+    function persistConfiguration() {
+        try {
+            localStorage.setItem(
+                CONFIG_KEY,
+                JSON.stringify(configuration)
+            );
+            return true;
+        } catch (_) {
+            return false;
+        }
+    }
+
+    function getConfiguration() {
+        return JSON.parse(JSON.stringify(configuration));
+    }
+
+    function setProfile(profile) {
+        if (
+            profile !== 'auto' &&
+            !profileNames.includes(profile)
+        ) return false;
+
+        configuration.profile = profile;
+        settings.profile = profile;
+        reset();
+
+        return persistConfiguration();
+    }
+
+    function configureProfile(profile,patch) {
+        if (!profileNames.includes(profile)) return false;
+
+        const current = configuration.profiles[profile];
+
+        configuration.profiles[profile] =
+            normalizeProfile(profile,{
+                ...current,
+                ...patch,
+                buttons:current.buttons
+            });
+
+        reset();
+        return persistConfiguration();
+    }
+
+    function remapButton(profile,name,index) {
+        if (
+            !profileNames.includes(profile) ||
+            !buttonNames.includes(name) ||
+            !Number.isInteger(index) ||
+            index < 0 || index > 15
+        ) return false;
+
+        const map = configuration.profiles[profile].buttons;
+        const oldIndex = map[name];
+
+        const other = buttonNames.find(
+            key => map[key] === index
+        );
+
+        if (other) map[other] = oldIndex;
+        map[name] = index;
+
+        reset();
+        return persistConfiguration();
+    }
+
+    function restoreDefaults(profile) {
+        if (profile === 'all') {
+            configuration = {
+                profile:'auto',
+                profiles:Object.fromEntries(
+                    profileNames.map(name => [
+                        name,defaults(name)
+                    ])
+                )
+            };
+
+            settings.profile = 'auto';
+
+        } else if (profileNames.includes(profile)) {
+            configuration.profiles[profile] = defaults(profile);
+
+        } else {
+            return false;
+        }
+
+        reset();
+        return persistConfiguration();
+    }
+
+    function diagnostics() {
+        if (typeof navigator.getGamepads !== 'function') {
+            return null;
+        }
+
+        const pads = Array.from(navigator.getGamepads())
+            .filter(p => p && p.connected);
+
+        const pad = pads.find(p => p.index === state.index) ||
+            pads.find(p => resolveProfile(p)) ||
+            pads[0];
+
+        if (!pad) return null;
+
+        return {
+            id:pad.id,
+            index:pad.index,
+            profile:resolveProfile(pad),
+            mapping:pad.mapping,
+            axes:Array.from(pad.axes),
+            buttons:Array.from(pad.buttons,b => ({
+                pressed:Boolean(b.pressed),
+                value:b.value
+            })),
+            armed
+        };
+    }
+
     let previous = {};
     let activeKey = null;
     let armed = false;
@@ -61,7 +252,7 @@
         return Math.max(min, Math.min(max, value));
     }
 
-    function stick(x, y, deadzone) {
+    function stick(x, y, deadzone, sensitivity = 1) {
         x = Number.isFinite(x) ? x : 0;
         y = Number.isFinite(y) ? y : 0;
 
@@ -72,8 +263,13 @@
             return { x: 0, y: 0 };
         }
 
-        const scaled = clamp(
+        const normalized = clamp(
             (magnitude - dz) / (1 - dz), 0, 1
+        );
+
+        const scaled = Math.pow(
+            normalized,
+            1 / clamp(sensitivity,.50,1.50)
         );
 
         return {
@@ -126,15 +322,19 @@
 
         const pad = pads.find(p =>
             p.index === state.index
-        ) || pads[0];
+        ) || pads.find(p => resolveProfile(p)) || pads[0];
 
         if (!pad) {
             reset();
             return state;
         }
 
+        const factoryNavigation =
+            window.CP_MENU !== false ||
+            window.CP_PAUSED === true;
+
         const profile = resolveProfile(pad);
-        const key = pad.id + ':' + pad.index + ':' + profile;
+        const key = pad.id + ':' + pad.index + ':' + profile + ':' + factoryNavigation;
 
         if (key !== activeKey) {
             reset();
@@ -150,24 +350,24 @@
             return state;
         }
 
-        const map = profiles[profile];
-        const rg556 = profile === 'rg556Xbox' ||
-                      profile === 'rg556Nintendo';
+        const config = factoryNavigation
+            ? defaults(profile)
+            : configuration.profiles[profile];
+        const map = config.buttons;
 
-        const leftDeadzone = rg556
-            ? Math.max(settings.leftDeadzone, 0.35)
-            : settings.leftDeadzone;
-
-        const rightDeadzone = settings.rightDeadzone;
+        const leftDeadzone = config.leftDeadzone;
+        const rightDeadzone = config.rightDeadzone;
 
         const left = stick(
             pad.axes[0], pad.axes[1],
-            leftDeadzone
+            leftDeadzone,
+            config.leftSensitivity
         );
 
         const right = stick(
             pad.axes[2], pad.axes[3],
-            rightDeadzone
+            rightDeadzone,
+            config.rightSensitivity
         );
 
         const current = {};
@@ -229,6 +429,12 @@
         reset,
         state,
         settings,
-        profiles
+        profiles,
+        getConfiguration,
+        setProfile,
+        configureProfile,
+        remapButton,
+        restoreDefaults,
+        diagnostics
     };
 })();

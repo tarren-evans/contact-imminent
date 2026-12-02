@@ -5303,6 +5303,13 @@ function ciControllerMenuContext() {
 }
 
 function ciControllerMenuBack(root) {
+    if (
+        root.id === 'controllerConfigMenu' &&
+        !window.CIControllerMenu?.editing
+    ) {
+        document.getElementById('controllerConfigBack')?.click();
+        return;
+    }
     const menu = window.CIControllerMenu;
 
     if (menu.editing) {
@@ -9475,6 +9482,313 @@ async function openPrivacyChoices(){
     if(status)status.textContent='PRIVACY OPTIONS UNAVAILABLE';
   }
 }
+
+/* Controller configuration interface lifecycle */
+
+let ciControllerConfigFrame = null;
+let ciControllerConfigLast = 0;
+
+const ciControllerConfigFields = {
+    ciLeftDeadzone:'leftDeadzone',
+    ciRightDeadzone:'rightDeadzone',
+    ciLeftSensitivity:'leftSensitivity',
+    ciRightSensitivity:'rightSensitivity'
+};
+
+function ciControllerConfigElement(id) {
+    return document.getElementById(id);
+}
+
+function ciControllerConfigNotice(message) {
+    ciControllerConfigElement(
+        'ciControllerConfigNotice'
+    ).textContent = message;
+}
+
+function ciControllerConfigProfile() {
+    return ciControllerConfigElement(
+        'ciControllerEditProfile'
+    ).value;
+}
+
+function ciControllerConfigRefresh() {
+    const api=window.CIController;
+    const all=api.getConfiguration();
+    const profile=ciControllerConfigProfile();
+    const config=all.profiles[profile];
+
+    ciControllerConfigElement(
+        'ciControllerActiveProfile'
+    ).value=all.profile;
+
+    for(const [id,key] of Object.entries(ciControllerConfigFields)) {
+        const value=Math.round(config[key]*100);
+
+        ciControllerConfigElement(id).value=value;
+        ciControllerConfigElement(id+'Value').textContent=value+'%';
+    }
+
+    for(const [side,key] of [
+        ['Left','leftDeadzone'],
+        ['Right','rightDeadzone']
+    ]) {
+        const ring=ciControllerConfigElement(
+            'ci'+side+'DeadzoneRing'
+        );
+
+        ring.style.width=config[key]*100+'%';
+        ring.style.height=config[key]*100+'%';
+    }
+
+    const action=ciControllerConfigElement(
+        'ciControllerRemapAction'
+    ).value;
+
+    ciControllerConfigElement(
+        'ciControllerRemapButton'
+    ).value=String(config.buttons[action]);
+
+    ciControllerConfigElement(
+        'ciControllerMappingSummary'
+    ).textContent=Object.entries(config.buttons)
+        .map(([name,index])=>name+' = B'+index)
+        .join('  //  ');
+}
+
+function ciControllerConfigDiagnostics(now) {
+    ciControllerConfigFrame=null;
+
+    const panel=ciControllerConfigElement('controllerConfigMenu');
+
+    if(!panel || panel.classList.contains('hidden')) return;
+
+    if(now-ciControllerConfigLast>=80) {
+        ciControllerConfigLast=now;
+
+        const d=window.CIController.diagnostics();
+        const status=ciControllerConfigElement('ciControllerConnection');
+
+        status.classList.toggle('connected',Boolean(d));
+
+        status.textContent=d
+            ? 'CONNECTED // '+d.id+' // '+(d.profile||'UNSUPPORTED')
+            : 'NO CONTROLLER DETECTED';
+
+        ciControllerConfigElement('ciControllerAxes').textContent=d
+            ? d.axes.map((v,i)=>'AX'+i+': '+Number(v).toFixed(2)).join('  //  ')
+            : 'AWAITING CONTROLLER INPUT';
+
+        for(const [side,index] of [['Left',0],['Right',2]]) {
+            const dot=ciControllerConfigElement('ci'+side+'StickDot');
+
+            const x=Math.max(-1,Math.min(1,d?.axes[index]||0));
+            const y=Math.max(-1,Math.min(1,d?.axes[index+1]||0));
+
+            dot.style.left=(50+x*45)+'%';
+            dot.style.top=(50+y*45)+'%';
+        }
+
+        const host=ciControllerConfigElement('ciControllerButtons');
+        const count=d?.buttons.length||16;
+
+        if(host.children.length!==count) {
+            host.replaceChildren();
+
+            for(let i=0;i<count;i++) {
+                const el=document.createElement('div');
+                el.className='ci-controller-button-indicator';
+                el.textContent='B'+i;
+                host.appendChild(el);
+            }
+        }
+
+        Array.from(host.children).forEach((el,i)=>{
+            el.classList.toggle(
+                'active',
+                Boolean(d?.buttons[i]?.pressed ||
+                    d?.buttons[i]?.value>=.5)
+            );
+        });
+    }
+
+    ciControllerConfigFrame=requestAnimationFrame(
+        ciControllerConfigDiagnostics
+    );
+}
+
+function ciControllerConfigOpen() {
+    const api=window.CIController;
+    const saved=api.getConfiguration();
+    const detected=api.diagnostics()?.profile;
+
+    ciControllerConfigElement(
+        'ciControllerEditProfile'
+    ).value=saved.profile==='auto'
+        ? (detected||'rg556Xbox')
+        : saved.profile;
+
+    ciControllerConfigElement(
+        'settingsMenu'
+    ).classList.add('hidden');
+
+    ciControllerConfigElement(
+        'controllerConfigMenu'
+    ).classList.remove('hidden');
+
+    api.reset();
+    ciControllerConfigRefresh();
+    ciControllerConfigNotice('SELECT A PROFILE TO CONFIGURE');
+
+    if(ciControllerConfigFrame===null) {
+        ciControllerConfigFrame=requestAnimationFrame(
+            ciControllerConfigDiagnostics
+        );
+    }
+}
+
+function ciControllerConfigClose() {
+    if(ciControllerConfigFrame!==null) {
+        cancelAnimationFrame(ciControllerConfigFrame);
+        ciControllerConfigFrame=null;
+    }
+
+    ciControllerConfigElement(
+        'controllerConfigMenu'
+    ).classList.add('hidden');
+
+    ciControllerConfigElement(
+        'settingsMenu'
+    ).classList.remove('hidden');
+
+    window.CIController.reset();
+}
+
+function ciControllerConfigBind() {
+    const api=window.CIController;
+
+    const actions=ciControllerConfigElement(
+        'ciControllerRemapAction'
+    );
+
+    const hardware=ciControllerConfigElement(
+        'ciControllerRemapButton'
+    );
+
+    const labels={
+        A:'SELECT / CONFIRM',
+        B:'CANCEL / BACK',
+        X:'COLLECT',
+        Y:'CONTEXT ACTION',
+        L1:'PREVIOUS TRACK',
+        R1:'NEXT TRACK',
+        L2:'CLEAR',
+        R2:'INTERCEPT',
+        SELECT:'MISSION INFO',
+        START:'PAUSE',
+        L3:'MANUAL FLIGHT TOGGLE',
+        R3:'RECENTER CURSOR',
+        UP:'PASSIVE ISR',
+        DOWN:'SUPPLY',
+        LEFT:'EWO',
+        RIGHT:'MISSION ACTION'
+    };
+
+    Object.keys(api.profiles.standard).forEach(name=>{
+        const option=document.createElement('option');
+        option.value=name;
+        option.textContent=name+' // '+labels[name];
+        actions.appendChild(option);
+    });
+
+    for(let i=0;i<16;i++) {
+        const option=document.createElement('option');
+        option.value=String(i);
+        option.textContent='HARDWARE BUTTON B'+i;
+        hardware.appendChild(option);
+    }
+
+    ciControllerConfigElement(
+        'controllerConfigOpen'
+    ).addEventListener('click',ciControllerConfigOpen);
+
+    ciControllerConfigElement(
+        'controllerConfigBack'
+    ).addEventListener('click',ciControllerConfigClose);
+
+    ciControllerConfigElement(
+        'ciControllerActiveProfile'
+    ).addEventListener('change',e=>{
+        const ok=api.setProfile(e.target.value);
+        ciControllerConfigNotice(ok
+            ? 'ACTIVE PROFILE SAVED'
+            : 'PROFILE STORAGE UNAVAILABLE');
+        ciControllerConfigRefresh();
+    });
+
+    ciControllerConfigElement(
+        'ciControllerEditProfile'
+    ).addEventListener('change',ciControllerConfigRefresh);
+
+    actions.addEventListener('change',ciControllerConfigRefresh);
+
+    for(const [id,key] of Object.entries(ciControllerConfigFields)) {
+        ciControllerConfigElement(id).addEventListener('input',e=>{
+            const ok=api.configureProfile(
+                ciControllerConfigProfile(),
+                {[key]:Number(e.target.value)/100}
+            );
+
+            ciControllerConfigRefresh();
+            ciControllerConfigNotice(ok
+                ? 'CONFIGURATION SAVED'
+                : 'CONFIGURATION STORAGE UNAVAILABLE');
+        });
+    }
+
+    ciControllerConfigElement(
+        'ciControllerApplyRemap'
+    ).addEventListener('click',()=>{
+        const ok=api.remapButton(
+            ciControllerConfigProfile(),
+            actions.value,
+            Number(hardware.value)
+        );
+
+        ciControllerConfigRefresh();
+        ciControllerConfigNotice(ok
+            ? 'ASSIGNMENT SAVED // CONFLICTING BUTTON SWAPPED'
+            : 'ASSIGNMENT COULD NOT BE SAVED');
+    });
+
+    ciControllerConfigElement(
+        'ciControllerRestoreProfile'
+    ).addEventListener('click',()=>{
+        const ok=api.restoreDefaults(
+            ciControllerConfigProfile()
+        );
+
+        ciControllerConfigRefresh();
+        ciControllerConfigNotice(ok
+            ? 'SELECTED PROFILE RESTORED'
+            : 'PROFILE STORAGE UNAVAILABLE');
+    });
+
+    ciControllerConfigElement(
+        'ciControllerRestoreAll'
+    ).addEventListener('click',()=>{
+        const ok=api.restoreDefaults('all');
+
+        ciControllerConfigRefresh();
+        ciControllerConfigNotice(ok
+            ? 'ALL CONTROLLER DEFAULTS RESTORED'
+            : 'PROFILE STORAGE UNAVAILABLE');
+    });
+}
+
+ciControllerConfigBind();
+
+/* End controller configuration interface lifecycle */
+
 let settingsReturn='main';function openSettings(from){settingsReturn=from||'main';$('#settingsMenu').classList.remove('hidden');if(settingsReturn==='pause')$('#pauseMenu').classList.add('hidden');else $('#mainMenu').classList.add('hidden');applyAudioSettings();refreshDevAccessUI();refreshPrivacyChoicesEntry()}function closeSettings(){$('#settingsMenu').classList.add('hidden');if(settingsReturn==='pause')$('#pauseMenu').classList.remove('hidden');else $('#mainMenu').classList.remove('hidden')}ciBindRadioSettings();[['musicSlider','music'],['uiSlider','ui'],['sfxSlider','sfx']].forEach(([id,k])=>{const el=$('#'+id);if(el)el.addEventListener('input',e=>setAudioLevel(k,e.target.value))});[['gridOpacitySlider','gridOpacity'],['gridWeightSlider','gridWeight']].forEach(([id,k])=>$('#'+id)?.addEventListener('input',e=>saveVisualSetting(k,e.target.value)));$('#gridColorSelect')?.addEventListener('change',e=>saveVisualSetting('gridColor',e.target.value));$('#isrColorSelect')?.addEventListener('change',e=>saveVisualSetting('isrColor',e.target.value));$('#isrSymbolSelect')?.addEventListener('change',e=>saveVisualSetting('isrSymbol',e.target.value));$('#privacyChoicesBtn')?.addEventListener('click',openPrivacyChoices);$('#settingsBtn').addEventListener('click',()=>openSettings('main'));$('#hangarBtn')?.addEventListener('click',openHangar);$('#hangarBack')?.addEventListener('click',closeHangar);$('#commandProfileBtn')?.addEventListener('click',openCommandProfile);
 $('#profileRecordTab')?.addEventListener('click',()=>ciSelectCommandProfileView('record'));
 $('#profileCommendationTab')?.addEventListener('click',()=>ciSelectCommandProfileView('commendations'));$('#commandProfileBack')?.addEventListener('click',closeCommandProfile);$('#pauseSettingsBtn').addEventListener('click',()=>openSettings('pause'));$('#settingsBack').addEventListener('click',closeSettings);

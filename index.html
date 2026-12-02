@@ -166,7 +166,116 @@
 </div>
 </div>
 </div>
-</div><button id="settingsBack" class="menu-primary">BACK</button><div class="menu-version">SETTINGS SAVE AUTOMATICALLY // GRID GEOMETRY LOCKED</div></div></div><div id="pauseMenu" class="gameoverlay hidden">
+</div><button id="controllerConfigOpen" type="button" class="menu-secondary active">CONTROLLER CONFIGURATION <span>INPUT // PROFILES</span></button><button id="settingsBack" class="menu-primary">BACK</button><div class="menu-version">SETTINGS SAVE AUTOMATICALLY // GRID GEOMETRY LOCKED</div></div></div><div id="controllerConfigMenu" class="gameoverlay hidden">
+    <div class="menupanel ci-controller-config-panel">
+        <div class="menu-kicker">SYSTEM // INPUT CONFIGURATION</div>
+        <div class="menu-title small">CONTROLLER CONFIGURATION</div>
+
+        <div id="ciControllerConnection" class="ci-controller-status">
+            NO CONTROLLER DETECTED
+        </div>
+
+        <label class="setting-select">
+            <b>ACTIVE PROFILE</b>
+            <select id="ciControllerActiveProfile">
+                <option value="auto">AUTOMATIC DETECTION</option>
+                <option value="rg556Xbox">RG556 // XBOX</option>
+                <option value="rg556Nintendo">RG556 // NINTENDO</option>
+                <option value="standard">STANDARD GAMEPAD</option>
+            </select>
+        </label>
+
+        <label class="setting-select">
+            <b>EDIT PROFILE</b>
+            <select id="ciControllerEditProfile">
+                <option value="rg556Xbox">RG556 // XBOX</option>
+                <option value="rg556Nintendo">RG556 // NINTENDO</option>
+                <option value="standard">STANDARD GAMEPAD</option>
+            </select>
+        </label>
+
+        <div class="ci-controller-config-grid">
+            <div class="settings-group">
+                <div class="settings-group-title">LEFT STICK</div>
+                <div class="ci-stick-monitor">
+                    <div id="ciLeftDeadzoneRing" class="ci-stick-deadzone"></div>
+                    <div id="ciLeftStickDot" class="ci-stick-dot"></div>
+                </div>
+                <div class="audio-setting">
+                    <div><b>DEADZONE</b><span id="ciLeftDeadzoneValue"></span></div>
+                    <input id="ciLeftDeadzone" aria-label="Left stick deadzone"
+                        type="range" min="5" max="50" step="1">
+                </div>
+                <div class="audio-setting">
+                    <div><b>SENSITIVITY</b><span id="ciLeftSensitivityValue"></span></div>
+                    <input id="ciLeftSensitivity" aria-label="Left stick sensitivity"
+                        type="range" min="50" max="150" step="5">
+                </div>
+            </div>
+
+            <div class="settings-group">
+                <div class="settings-group-title">RIGHT STICK</div>
+                <div class="ci-stick-monitor">
+                    <div id="ciRightDeadzoneRing" class="ci-stick-deadzone"></div>
+                    <div id="ciRightStickDot" class="ci-stick-dot"></div>
+                </div>
+                <div class="audio-setting">
+                    <div><b>DEADZONE</b><span id="ciRightDeadzoneValue"></span></div>
+                    <input id="ciRightDeadzone" aria-label="Right stick deadzone"
+                        type="range" min="5" max="50" step="1">
+                </div>
+                <div class="audio-setting">
+                    <div><b>SENSITIVITY</b><span id="ciRightSensitivityValue"></span></div>
+                    <input id="ciRightSensitivity" aria-label="Right stick sensitivity"
+                        type="range" min="50" max="150" step="5">
+                </div>
+            </div>
+        </div>
+
+        <div class="settings-group">
+            <div class="settings-group-title">BUTTON REMAPPING</div>
+
+            <label class="setting-select">
+                <b>LOGICAL BUTTON</b>
+                <select id="ciControllerRemapAction"></select>
+            </label>
+
+            <label class="setting-select">
+                <b>HARDWARE BUTTON</b>
+                <select id="ciControllerRemapButton"></select>
+            </label>
+
+            <button id="ciControllerApplyRemap" type="button"
+                class="menu-secondary active">APPLY ASSIGNMENT</button>
+
+            <div id="ciControllerMappingSummary"
+                class="ci-controller-mapping-summary"></div>
+        </div>
+
+        <div class="settings-group">
+            <div class="settings-group-title">LIVE INPUT DIAGNOSTICS</div>
+            <div id="ciControllerAxes" class="ci-controller-diagnostic"></div>
+            <div id="ciControllerButtons" class="ci-controller-buttons"></div>
+        </div>
+
+        <div id="ciControllerConfigNotice"
+            class="dev-access-message" aria-live="polite"></div>
+
+        <button id="ciControllerRestoreProfile" type="button"
+            class="menu-secondary active">RESTORE SELECTED PROFILE</button>
+
+        <button id="ciControllerRestoreAll" type="button"
+            class="menu-secondary active">RESTORE ALL DEFAULTS</button>
+
+        <button id="controllerConfigBack" type="button"
+            class="menu-primary">BACK TO SETTINGS</button>
+
+        <div class="menu-version">
+            LOCAL DEVICE SETTINGS // CUSTOM INPUT APPLIES DURING GAMEPLAY ONLY
+        </div>
+    </div>
+</div>
+<div id="pauseMenu" class="gameoverlay hidden">
 <div class="menupanel"><div class="menu-kicker" id="pauseOALabel">OA KESTREL // COMMAND HOLD</div><div class="menu-title small">MISSION PAUSED</div>
 <button id="resumeBtn" class="menu-primary">RESUME MISSION</button>
 <button id="pauseSettingsBtn" class="menu-secondary active">SETTINGS <span>AUDIO // DISPLAY</span></button><button id="pauseUtilitiesBtn" class="menu-secondary active">EVENT LOG <span>DIAGNOSTICS</span></button><button id="restartBtn" class="menu-secondary active danger-action">RESTART MISSION <span>CONFIRM REQUIRED</span></button><button id="abortBtn" class="menu-secondary active danger-action">ABORT TO MENU</button>
@@ -284,5 +393,4 @@
     </div>
   </div>
 </div>
-<div id="campaignResult" class="gameoverlay hidden"><div class="menupanel"><div id="resultKicker" class="menu-kicker">CAMPAIGN 01 // OA KESTREL</div><div id="resultTitle" class="menu-title small">CONDITIONS HAVE BEEN SET</div><div id="resultBody" class="result-body"></div><button id="resultContinue" class="menu-primary">CONTINUE</button><button id="resultRetry" class="menu-secondary active hidden">RETRY OPERATION</button><button id="resultReturnCommand" class="menu-secondary active">RETURN TO COMMAND</button></div></div><script src="maps/oa-vantage.js?v=0.11.6.150"></script><script src="maps/oa-verdant.js?v=0.11.6.150"></script><script src="maps/oa-mirage.js?v=0.11.6.150"></script><script src="maps/oa-tempest.js?v=0.11.6.150"></script><script src="maps/oa-kestrel.js?v=0.11.6.150"></script><script src="controller.js?v=0.11.6.151-dev1"></script><script src="controller-menu.js?v=0.11.6.151-dev1"></script><script src="game.js?v=0.11.6.150"></script><script>if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=0.11.6.150').then(reg=>{reg.update().catch(()=>{})}).catch(()=>{});</script></body></html>
-
+<div id="campaignResult" class="gameoverlay hidden"><div class="menupanel"><div id="resultKicker" class="menu-kicker">CAMPAIGN 01 // OA KESTREL</div><div id="resultTitle" class="menu-title small">CONDITIONS HAVE BEEN SET</div><div id="resultBody" class="result-body"></div><button id="resultContinue" class="menu-primary">CONTINUE</button><button id="resultRetry" class="menu-secondary active hidden">RETRY OPERATION</button><button id="resultReturnCommand" class="menu-secondary active">RETURN TO COMMAND</button></div></div><script src="maps/oa-vantage.js?v=0.11.6.150"></script><script src="maps/oa-verdant.js?v=0.11.6.150"></script><script src="maps/oa-mirage.js?v=0.11.6.150"></script><script src="maps/oa-tempest.js?v=0.11.6.150"></script><script src="maps/oa-kestrel.js?v=0.11.6.150"></script><script src="controller.js?v=0.11.6.151-dev3"></script><script src="controller-menu.js?v=0.11.6.151-dev1"></script><script src="game.js?v=0.11.6.150"></script><script>if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=0.11.6.150').then(reg=>{reg.update().catch(()=>{})}).catch(()=>{});</script></body></html>
