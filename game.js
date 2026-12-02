@@ -3479,6 +3479,81 @@ function ciControllerDeselectTrack() {
     ui(true);
 }
 
+
+/* Controller passive sensor deployment */
+
+function ciControllerPassiveCancel() {
+    if (!passiveDeployMode) return false;
+
+    passiveDeployMode = false;
+
+    rec('FLIGHT_ISOLATION',
+        `PASSIVE_DEPLOY OFF // flight=${A.mode}`);
+
+    ui(true);
+
+    return true;
+}
+
+function ciControllerPassiveActions(p) {
+    // Preserve other support targeting contexts.
+    if (ewoTargetMode || supplyRepairMode) return false;
+
+    if (passiveDeployMode) {
+        if (p.B || p.UP) {
+            ciControllerPassiveCancel();
+            return true;
+        }
+
+        if (p.A) {
+            const c = ciControllerCursor;
+
+            if (c.visible &&
+                Number.isFinite(c.x) &&
+                Number.isFinite(c.y)) {
+
+                passivePlace({x:c.x,y:c.y});
+            }
+
+            return true;
+        }
+
+        // Suppress ordinary track actions while
+        // selecting a passive deployment point.
+        return true;
+    }
+
+    if (!p.UP) return false;
+
+    const button = document.getElementById(
+        'passiveDeploy'
+    );
+
+    // Honor existing HUD and tutorial restrictions.
+    if (!button || button.disabled ||
+        !passiveEnabled() || !running) return true;
+
+    if (campaignMission === 'TUTORIAL' &&
+        tutorialStep !== 6 &&
+        tutorialStep !== 7) return true;
+
+    passiveToggleDeploy();
+
+    if (passiveDeployMode) {
+        const c = ciControllerCursor;
+
+        if (!c.visible) {
+            c.x = Math.max(55,Math.min(845,A.x));
+            c.y = Math.max(55,Math.min(590,A.y));
+            c.visible = true;
+        }
+
+        ciControllerCursorRender();
+    }
+
+    return true;
+}
+
 function ciControllerGameplayActions(input) {
     if (!input || !input.connected || !input.profile ||
         !running || window.CP_MENU ||
@@ -3491,7 +3566,9 @@ function ciControllerGameplayActions(input) {
 
     // Specialized targeting modes retain their
     // existing touchscreen behavior for now.
-    if (passiveDeployMode || ewoTargetMode) return;
+    if (ciControllerPassiveActions(p)) return;
+
+    if (ewoTargetMode || supplyRepairMode) return;
 
     // Process only one discrete action per frame.
     if (p.B) {
