@@ -3554,6 +3554,158 @@ function ciControllerPassiveActions(p) {
     return true;
 }
 
+
+/* Controller EWO and supply support integration */
+
+function ciControllerSupportCursor() {
+    const c = ciControllerCursor;
+
+    if (!c.visible || !valid(c)) {
+        c.x = Math.max(25, Math.min(875,A.x));
+        c.y = Math.max(25, Math.min(625,A.y));
+        c.visible = true;
+    }
+
+    ciControllerCursorRender();
+}
+
+function ciControllerSupportPoint() {
+    const c = ciControllerCursor;
+
+    if (!c.visible || !valid(c)) return null;
+
+    return {
+        x:Math.max(25,Math.min(875,c.x)),
+        y:Math.max(25,Math.min(625,c.y))
+    };
+}
+
+function ciControllerEwoCancel() {
+    if (!ewoTargetMode) return false;
+
+    ewoTargetMode = false;
+
+    rec('FLIGHT_ISOLATION',
+        `EWO_TARGET OFF // flight=${A.mode}`);
+
+    cpNotice(
+        'EWO SUPPORT',
+        'TARGETING CANCELLED',
+        'intel'
+    );
+
+    ui(true);
+    return true;
+}
+
+function ciControllerSupplyCancel() {
+    if (!supplyRepairMode) return false;
+
+    supplyRepairMode = false;
+
+    B.forEach(b =>
+        b.el?.classList.remove('blue-repairable')
+    );
+
+    cpNotice(
+        'SUPPLY PACKAGE',
+        'RECONSTITUTION TARGETING CANCELLED',
+        'intel'
+    );
+
+    ui(true);
+    return true;
+}
+
+function ciControllerSupportActions(p) {
+    // Existing support contexts take precedence
+    // over ordinary track interactions.
+
+    if (supplyRepairMode) {
+        if (p.B || p.DOWN) {
+            ciControllerSupplyCancel();
+            return true;
+        }
+
+        if (p.A) {
+            const point = ciControllerSupportPoint();
+
+            if (point) supplyTargetFromPoint(point);
+        }
+
+        return true;
+    }
+
+    if (ewoTargetMode) {
+        if (p.B || p.LEFT) {
+            ciControllerEwoCancel();
+            return true;
+        }
+
+        if (p.A) {
+            const point = ciControllerSupportPoint();
+
+            if (point &&
+                passiveEnabled() &&
+                T.some(t =>
+                    !t.done && t.type === 'UNKNOWN'
+                )) {
+
+                ewoFire(point);
+            }
+        }
+
+        return true;
+    }
+
+    // Do not interrupt validated passive placement.
+    if (passiveDeployMode) return false;
+
+    if (p.LEFT) {
+        const button = document.getElementById(
+            'ewoSweep'
+        );
+
+        if (!button || button.disabled ||
+            !passiveEnabled() ||
+            !running) return true;
+
+        if (campaignMission === 'TUTORIAL' &&
+            tutorialStep !== 8) return true;
+
+        ewoSweep();
+
+        if (ewoTargetMode) {
+            ciControllerSupportCursor();
+        }
+
+        return true;
+    }
+
+    if (p.DOWN) {
+        const button = document.getElementById(
+            'supplyUse'
+        );
+
+        if (!button || button.disabled ||
+            !passiveEnabled() ||
+            !running) return true;
+
+        if (campaignMission === 'TUTORIAL' &&
+            tutorialStep < 9) return true;
+
+        supplyActivate();
+
+        if (supplyRepairMode) {
+            ciControllerSupportCursor();
+        }
+
+        return true;
+    }
+
+    return false;
+}
+
 function ciControllerGameplayActions(input) {
     if (!input || !input.connected || !input.profile ||
         !running || window.CP_MENU ||
@@ -3564,8 +3716,10 @@ function ciControllerGameplayActions(input) {
 
     if (!p) return;
 
-    // Specialized targeting modes retain their
-    // existing touchscreen behavior for now.
+    // Active support contexts own confirmation
+    // and cancellation before ordinary actions.
+    if (ciControllerSupportActions(p)) return;
+
     if (ciControllerPassiveActions(p)) return;
 
     if (ewoTargetMode || supplyRepairMode) return;
