@@ -1,4 +1,4 @@
-const VERSION='0.11.6.152';
+const VERSION='0.11.6.153';
 const CACHE=`contact-imminent-v${VERSION}`;
 const CORE=[
   `./maps/oa-vantage.js?v=${VERSION}`,
@@ -16,6 +16,7 @@ const CORE=[
   './assets/icons/icon-512.png',
   './assets/icons/icon-maskable-512.png',
   './assets/icons/apple-touch-icon.png',
+  './assets/icons/boot-command-center.webp',
   './assets/brand/inactive-studios-primary.svg',
   './assets/brand/inactive-studios-terminal.svg',
   './assets/brand/inactive-studios-icon-segmented.svg',

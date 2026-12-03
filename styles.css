@@ -6606,3 +6606,233 @@ button[data-ci-controller-prompt]:disabled::before {
 }
 
 /* End .152 Gameplay FPS Placement Correction */
+
+
+/* .153 Command Center Loading Artwork */
+#bootSplash {
+    background: #071014;
+}
+
+#bootSplash .boot-art > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center center;
+    filter: none !important;
+    transform: none !important;
+}
+
+#bootSplash .boot-shade {
+    background: linear-gradient(
+        0deg,
+        rgba(4,9,12,.92) 0%,
+        rgba(4,9,12,.48) 12%,
+        transparent 30%
+    );
+    pointer-events: none;
+}
+
+#bootSplash .boot-copy {
+    left: 50%;
+    right: auto;
+    bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px));
+    transform: translateX(-50%);
+    width: min(560px, 76vw);
+    text-align: center;
+    z-index: 2;
+    letter-spacing: .12em;
+}
+
+#bootSplash .boot-title {
+    display: none !important;
+}
+
+#bootSplash .boot-sub {
+    margin: 0;
+    color: #d5e7e7;
+    font-size: clamp(8px, 1vw, 12px);
+    letter-spacing: .12em;
+    line-height: 1.4;
+}
+
+#bootSplash .boot-version {
+    margin-top: 5px;
+    color: #9eb7b9;
+    font-size: 9px;
+}
+
+#bootSplash .boot-load-row {
+    width: 100%;
+    max-width: none;
+    margin-top: 9px;
+    gap: 10px;
+}
+
+#bootSplash .boot-load {
+    height: 4px;
+    background: rgba(92,139,145,.32);
+}
+
+#bootSplash .boot-pct {
+    font-size: 10px;
+    min-width: 32px;
+}
+
+#bootSplash .boot-studio-corner {
+    right: max(12px, calc(env(safe-area-inset-right) + 8px));
+    bottom: max(12px, calc(env(safe-area-inset-bottom) + 8px));
+    opacity: .65;
+}
+
+@media (max-width: 1000px) {
+    #bootSplash .boot-studio-corner span {
+        display: none;
+    }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+    #bootSplash .boot-copy {
+        bottom: max(10px, calc(env(safe-area-inset-bottom) + 6px));
+        width: min(460px, 70vw);
+    }
+
+    #bootSplash .boot-sub {
+        font-size: 8px;
+    }
+
+    #bootSplash .boot-load-row {
+        margin-top: 6px;
+    }
+}
+
+@media (orientation: portrait) {
+    #bootSplash .boot-art > img {
+        object-fit: contain;
+    }
+
+    #bootSplash .boot-copy {
+        bottom: max(32px, calc(env(safe-area-inset-bottom) + 18px));
+        width: 86vw;
+    }
+}
+
+
+/* .153 Home Screen Legal Links */
+#mainMenu .command-legal-footer {
+    position:fixed;
+    right:max(16px,calc(env(safe-area-inset-right) + 12px));
+    bottom:max(16px,calc(env(safe-area-inset-bottom) + 12px));
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+    gap:8px;
+    z-index:4;
+    pointer-events:auto;
+}
+
+#mainMenu .command-legal-footer .command-studio-bug {
+    position:static;
+    display:flex;
+    flex-direction:row-reverse;
+    align-items:center;
+    gap:8px;
+    width:auto;
+    height:auto;
+    right:auto;
+    bottom:auto;
+    opacity:.62;
+    text-decoration:none;
+}
+
+#mainMenu .command-legal-footer .command-studio-bug img {
+    width:clamp(22px,2.6vw,36px);
+    height:clamp(22px,2.6vw,36px);
+    flex-shrink:0;
+}
+
+#mainMenu .command-legal-footer .command-studio-policy-label {
+    position:static;
+    right:auto;
+    top:auto;
+    transform:none;
+    flex-shrink:0;
+}
+
+#mainMenu .command-legal-footer .command-terms-link {
+    opacity:.62;
+    text-decoration:none;
+    cursor:pointer;
+}
+
+#mainMenu .command-legal-footer a:hover,
+#mainMenu .command-legal-footer a:focus-visible,
+#mainMenu .command-legal-footer a.ci-controller-focus {
+    opacity:.95;
+}
+
+#mainMenu .command-legal-footer .command-terms-link:hover,
+#mainMenu .command-legal-footer .command-terms-link:focus-visible {
+    border-color:#d8a83e;
+}
+
+#mainMenu .command-legal-footer a:focus-visible {
+    outline:2px solid #d8a83e;
+    outline-offset:4px;
+    border-radius:3px;
+}
+
+@media(max-width:700px) {
+    #mainMenu .command-legal-footer {
+        right:max(12px,calc(env(safe-area-inset-right) + 10px));
+        bottom:max(12px,calc(env(safe-area-inset-bottom) + 10px));
+        gap:6px;
+    }
+
+    #mainMenu .command-legal-footer .command-studio-bug {
+        gap:6px;
+    }
+
+    #mainMenu .command-legal-footer .command-studio-bug img {
+        width:24px;
+        height:24px;
+    }
+}
+
+@media(max-width:390px) {
+    #mainMenu .command-legal-footer {
+        right:max(10px,calc(env(safe-area-inset-right) + 8px));
+        bottom:max(10px,calc(env(safe-area-inset-bottom) + 8px));
+        gap:4px;
+    }
+
+    #mainMenu .command-legal-footer .command-studio-bug {
+        gap:4px;
+    }
+
+    #mainMenu .command-legal-footer .command-studio-bug img {
+        width:21px;
+        height:21px;
+    }
+
+    #mainMenu .command-legal-footer .command-studio-policy-label {
+        padding:5px 6px;
+        letter-spacing:.08em;
+    }
+}
+
+@media(max-height:520px) and (orientation:landscape) {
+    #mainMenu .command-legal-footer {
+        right:max(10px,calc(env(safe-area-inset-right) + 8px));
+        bottom:max(9px,calc(env(safe-area-inset-bottom) + 7px));
+        gap:6px;
+    }
+
+    #mainMenu .command-legal-footer .command-studio-bug {
+        gap:6px;
+    }
+
+    #mainMenu .command-legal-footer .command-studio-bug img {
+        width:21px;
+        height:21px;
+    }
+}
