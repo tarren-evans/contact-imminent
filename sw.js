@@ -1,4 +1,4 @@
-const VERSION='0.11.6.153';
+const VERSION='0.11.6.154';
 const CACHE=`contact-imminent-v${VERSION}`;
 const CORE=[
   `./maps/oa-vantage.js?v=${VERSION}`,

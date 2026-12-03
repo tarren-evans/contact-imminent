@@ -1,7 +1,7 @@
 /*
  * CONTACT IMMINENT
  * Controller Menu Navigation
- * Release: v0.11.6.153
+ * Release: v0.11.6.154
  */
 (function () {
     'use strict';
@@ -48,6 +48,30 @@
     }
 
     function controls(container = root) {
+        const items = unfilteredControls(container);
+
+        if (container?.id !== 'controllerConfigMenu') {
+            return items;
+        }
+
+        const map = document.getElementById(
+            'ciControllerVisualMap'
+        );
+
+        if (!map) return items;
+
+        if (map.classList.contains('ci-map-engaged')) {
+            return items.filter(el =>
+                map.contains(el) && el !== map
+            );
+        }
+
+        return items.filter(el =>
+            el === map || !map.contains(el)
+        );
+    }
+
+    function unfilteredControls(container = root) {
         if (!container) return [];
 
         return Array.from(
