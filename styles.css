@@ -343,7 +343,7 @@ header .status{display:flex!important;flex-wrap:wrap!important;justify-content:f
 @media(max-width:900px),(max-height:650px){.ewo-sweep{min-height:28px;font-size:8px;margin-top:4px}}
 
 /* v0.6.5 // SUPPORT EFFECTS */
-.ewo-wave{fill:none;stroke:#ff39d6;stroke-width:3;stroke-opacity:.9;filter:drop-shadow(0 0 8px #ff39d6)}.ewo-particle{fill:#ff70e5;filter:drop-shadow(0 0 4px #ff39d6)}
+.ewo-wave{fill:none;stroke:#ff39d6;stroke-width:3;stroke-opacity:.9}.ewo-particle{fill:#ff70e5}
 .blue-repairable{cursor:pointer;filter:drop-shadow(0 0 8px #ffd166)}
 
 
@@ -8011,4 +8011,357 @@ body > .gameoverlay.ci-popup-overlay:is([id^="briefing01"],#briefing02,[id^="bri
     body > .gameoverlay.ci-popup-overlay:is([id^="briefing01"],#briefing02,[id^="briefing03"],[id^="briefing04"],#briefingTempest,#briefingPolaris) > .menupanel.briefingpanel.ci-operational-popup.ci-popup-structured > .ci-operational-footer > button {
         padding: 4px 8px !important;
     }
+}
+
+
+/* .155 MIRAGE Assessment Presentation */
+
+body #mirageAssessmentOverlay {
+    box-sizing: border-box;
+    padding: 8px !important;
+}
+
+body #mirageAssessmentOverlay > .mirage-report-panel {
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    width: var(--ci-popup-width, 70vw) !important;
+    height: var(--ci-popup-height, 75vh) !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    padding: clamp(10px, 1.5vw, 24px) !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+}
+
+html[data-ci-popup-platform="mobile"]
+body #mirageAssessmentOverlay > .mirage-report-panel {
+    width: 80vw !important;
+    height: 85vh !important;
+    height: 85dvh !important;
+}
+
+#mirageAssessmentOverlay .menu-kicker {
+    flex: 0 0 auto;
+    font-size: clamp(10px, 1.8vh, 13px) !important;
+    margin: 0 0 4px !important;
+}
+
+#mirageAssessmentOverlay .menu-title.small {
+    flex: 0 0 auto;
+    font-size: clamp(20px, 4vh, 32px) !important;
+    line-height: 1.15 !important;
+    margin: 3px 0 !important;
+}
+
+#mirageAssessmentOverlay .menu-sub {
+    flex: 0 0 auto;
+    font-size: clamp(11px, 2vh, 15px) !important;
+    margin: 4px 0 10px !important;
+}
+
+#mirageAssessmentOverlay .mirage-report-scroll {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    width: 100%;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    padding: 4px 6px 4px 0;
+    overscroll-behavior: contain;
+}
+
+#mirageAssessmentOverlay .mirage-report-section {
+    padding: clamp(10px, 1.5vh, 18px);
+    margin: 0 0 10px;
+}
+
+#mirageAssessmentOverlay .mirage-report-heading {
+    font-size: clamp(12px, 2.2vh, 17px) !important;
+    line-height: 1.4;
+    margin-bottom: 10px;
+}
+
+#mirageAssessmentOverlay .mirage-report-copy,
+#mirageAssessmentOverlay .mirage-evidence-summary {
+    font-size: clamp(12px, 2.2vh, 16px) !important;
+    line-height: 1.5 !important;
+    overflow-wrap: anywhere;
+}
+
+#mirageAssessmentOverlay .mirage-report-metrics {
+    font-size: clamp(13px, 2.5vh, 19px) !important;
+    line-height: 1.6 !important;
+    font-weight: 600;
+}
+
+#mirageAssessmentOverlay .mirage-evidence-summary {
+    gap: 8px;
+    margin-top: 12px;
+}
+
+#mirageAssessmentOverlay .mirage-report-selection {
+    font-size: clamp(11px, 2vh, 15px) !important;
+    margin-top: 12px;
+}
+
+#mirageAssessmentOverlay .mirage-assessment button,
+#mirageAssessmentOverlay .mirage-report-actions button {
+    font-size: clamp(11px, 2vh, 15px) !important;
+    min-height: clamp(36px, 7vh, 48px) !important;
+    height: auto !important;
+    padding: 8px 6px !important;
+    white-space: normal !important;
+}
+
+#mirageAssessmentOverlay .mirage-report-actions {
+    flex: 0 0 auto !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 8px;
+    padding-top: 8px;
+}
+
+/* End .155 MIRAGE Assessment Presentation */
+
+
+/* .155 Command Orientation Presentation */
+
+body > #tutorialBriefing.ci-popup-overlay
+> .tutorial-briefing-panel.ci-popup-structured {
+    width: 70vw !important;
+    height: 75vh !important;
+    height: 75dvh !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    padding: clamp(10px, 1.5vw, 24px) !important;
+    overflow: hidden !important;
+    gap: 8px;
+}
+
+html[data-ci-popup-platform="mobile"]
+body > #tutorialBriefing.ci-popup-overlay
+> .tutorial-briefing-panel.ci-popup-structured {
+    width: 80vw !important;
+    height: 85vh !important;
+    height: 85dvh !important;
+}
+
+#tutorialBriefing .ci-operational-header {
+    flex: 0 0 auto;
+    gap: 4px;
+}
+
+#tutorialBriefing .menu-kicker {
+    font-size: clamp(10px, 1.8vh, 14px) !important;
+    letter-spacing: .16em;
+}
+
+#tutorialBriefing .menu-title.small {
+    font-size: clamp(20px, 4vh, 34px) !important;
+    line-height: 1.15 !important;
+    margin: 3px 0 5px !important;
+}
+
+#tutorialBriefing .ci-operational-body {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    padding: 6px 4px !important;
+    overscroll-behavior: contain;
+}
+
+#tutorialBriefing .ci-orientation-intro {
+    text-align: center;
+    margin-bottom: 12px;
+}
+
+#tutorialBriefing .ci-orientation-intro p {
+    color: #d7e2dc;
+    font-size: clamp(13px, 2.3vh, 18px);
+    line-height: 1.45;
+    margin: 0 0 10px;
+}
+
+#tutorialBriefing .ci-orientation-conditions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+}
+
+#tutorialBriefing .ci-orientation-conditions span {
+    display: inline-block;
+    padding: 5px 9px;
+    border: 1px solid rgba(112,153,130,.38);
+    background: rgba(40,65,49,.36);
+    color: #b8d5c2;
+    font: 600 clamp(10px, 1.7vh, 13px)/1.3 monospace;
+    letter-spacing: .06em;
+}
+
+#tutorialBriefing .ci-orientation-grid {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: clamp(8px, 1.5vh, 16px);
+    text-align: left;
+}
+
+#tutorialBriefing .ci-orientation-stage {
+    box-sizing: border-box;
+    min-width: 0;
+    padding: clamp(10px, 1.8vh, 18px);
+    border: 1px solid rgba(104,135,116,.34);
+    border-left: 2px solid rgba(216,168,62,.8);
+    background: rgba(20,35,29,.68);
+}
+
+#tutorialBriefing .ci-orientation-heading {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 8px;
+}
+
+#tutorialBriefing .ci-orientation-number {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: clamp(28px, 5vh, 42px);
+    height: clamp(28px, 5vh, 42px);
+    background: rgba(216,168,62,.1);
+    border: 1px solid rgba(216,168,62,.45);
+    color: #d8a83e;
+    font: 600 clamp(14px, 2.6vh, 22px)/1 monospace;
+}
+
+#tutorialBriefing .ci-orientation-heading h3 {
+    min-width: 0;
+    color: #d8a83e;
+    font: 600 clamp(12px, 2.2vh, 17px)/1.3 monospace;
+    letter-spacing: .05em;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+#tutorialBriefing .ci-orientation-stage p {
+    color: #cbd7d2;
+    font: clamp(12px, 2.1vh, 16px)/1.5 monospace;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+#tutorialBriefing .ci-orientation-note {
+    color: #9fb6aa;
+    text-align: center;
+    font: clamp(11px, 1.9vh, 14px)/1.4 monospace;
+    margin: 12px 0 4px;
+}
+
+#tutorialBriefing .ci-operational-footer {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding-top: 8px;
+}
+
+#tutorialBriefing .ci-operational-footer button {
+    flex: 0 1 auto !important;
+    width: auto !important;
+    max-width: 49%;
+    min-height: clamp(34px, 7vh, 46px) !important;
+    height: auto !important;
+    padding: 8px 16px !important;
+    margin: 0 !important;
+    font-size: clamp(11px, 2vh, 15px) !important;
+    white-space: normal !important;
+}
+
+@media (max-width: 600px) {
+    #tutorialBriefing .ci-orientation-grid {
+        grid-template-columns: minmax(0,1fr);
+    }
+}
+
+/* End .155 Command Orientation Presentation */
+
+
+/* .155 Responsive Campaign Objective Ribbon */
+
+#app > header .brand-block #objectiveTracker.ci-campaign-objectives,
+#app > header .brand-block #objectiveTracker.ci-campaign-objectives.has-inline-extra {
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+    align-content: center !important;
+    align-items: baseline !important;
+    gap: 3px clamp(6px, .65vw, 12px) !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    white-space: normal !important;
+    line-height: 1.2 !important;
+}
+
+#app > header .brand-block #objectiveTracker.ci-campaign-objectives .objective-title {
+    flex: 0 0 auto !important;
+    font-size: clamp(8px, .75vw, 11px) !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+}
+
+#app > header .brand-block #objectiveTracker.ci-campaign-objectives .objective-chip {
+    flex: 0 0 auto !important;
+    align-items: baseline !important;
+    gap: 3px !important;
+    white-space: nowrap !important;
+    line-height: 1.2 !important;
+    max-width: none !important;
+    overflow: visible !important;
+}
+
+#app > header .brand-block #objectiveTracker.ci-campaign-objectives .objective-chip em {
+    font-size: clamp(8px, .7vw, 10px) !important;
+    line-height: 1.2 !important;
+    letter-spacing: 0 !important;
+}
+
+#app > header .brand-block #objectiveTracker.ci-campaign-objectives .objective-chip b {
+    font-size: clamp(9px, .85vw, 12px) !important;
+    line-height: 1.2 !important;
+    letter-spacing: 0 !important;
+}
+
+#app > header .brand-block #objectiveTracker.ci-campaign-objectives .objective-chip.complete b {
+    color: #72d49a !important;
+}
+
+#app > header .brand-block #objectiveTracker.ci-campaign-objectives .objective-chip.danger b {
+    color: #ff6868 !important;
+}
+
+#app > header .brand-block #objectiveTracker.ci-campaign-objectives .objective-chip[hidden] {
+    display: none !important;
+}
+
+/* End .155 Responsive Campaign Objective Ribbon */
+
+
+/* .155 Native HUD Regression Corrections */
+#hostileCollectionWarning {
+    display: none !important;
+}
+
+#app > header .brand-block #objectiveTracker.ci-campaign-objectives #objectiveOEChip.ci-oe-required {
+    display: inline-flex !important;
+    align-items: baseline;
+    gap: 3px;
+    white-space: nowrap;
 }
