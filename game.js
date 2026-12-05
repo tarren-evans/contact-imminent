@@ -1,9 +1,9 @@
-// v0.11.6.154 // CONTROLLER NAVIGATION & INTERFACE REFINEMENT
+// v0.11.6.155 // QUALITY OF LIFE & OPERATIONAL REFINEMENT
 // Incorporates MIRAGE 04-05 analytic assessment and six-campaign
 // progression/UI corrections accumulated since v0.11.6.142.
 // Release validation pending.
 (()=>{function ciPhysicalPhoneMapFit(){const m=document.getElementById('map'),w=document.getElementById('mapWrap');if(!m||!w)return;m.setAttribute('viewBox','0 0 900 650');const phone=window.innerWidth>680&&window.innerHeight<=500&&window.matchMedia('(pointer: coarse)').matches;if(!phone){m.style.removeProperty('width');m.style.removeProperty('height');m.style.removeProperty('left');m.style.removeProperty('right');m.style.removeProperty('top');m.style.removeProperty('bottom');return;}const cs=getComputedStyle(w),sl=parseFloat(cs.getPropertyValue('--phone-safe-left'))||8,sr=parseFloat(cs.getPropertyValue('--phone-safe-right'))||8,st=parseFloat(cs.getPropertyValue('--phone-safe-top'))||8,sb=parseFloat(cs.getPropertyValue('--phone-safe-bottom'))||8,aw=Math.max(1,w.clientWidth-sl-sr),ah=Math.max(1,w.clientHeight-st-sb),scale=Math.min(aw/900,ah/650),mw=Math.floor(900*scale),mh=Math.floor(650*scale);m.style.width=mw+'px';m.style.height=mh+'px';m.style.left=(sl+Math.max(0,(aw-mw)/2))+'px';m.style.right='auto';m.style.top=(st+Math.max(0,(ah-mh)/2))+'px';m.style.bottom='auto';}window.ciPhysicalPhoneMapFit=ciPhysicalPhoneMapFit;ciPhysicalPhoneMapFit();window.addEventListener('resize',ciPhysicalPhoneMapFit,{passive:true});window.visualViewport?.addEventListener('resize',ciPhysicalPhoneMapFit,{passive:true});const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg',D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),H=(x,y)=>(Math.atan2(x,-y)*180/Math.PI+360)%360;
-const CI_VERSION='0.11.6.154';
+const CI_VERSION='0.11.6.155';
 const CI_INTERSTITIAL_COOLDOWN_MS=180000;
 let ciInterstitialLastShown=0;
 let ciInterstitialPreloadPending=false;
@@ -3222,7 +3222,7 @@ function ciPrimeBootAudio(){
 function installMenuButtonAudio(){document.querySelectorAll('button').forEach(btn=>{if(btn.dataset.audioUi)return;btn.dataset.audioUi='1';btn.addEventListener('mouseenter',()=>{if(btn.disabled||!audioReady)return;const n=performance.now();if(n-lastHoverTone<45)return;lastHoverTone=n;sound('hover')});btn.addEventListener('pointerdown',()=>{audioUnlock();if(!btn.disabled){setTimeout(()=>sound('click'),0)}},{capture:true})})}
 installMenuButtonAudio();
 document.addEventListener('pointerdown',audioUnlock,{capture:true});document.addEventListener('touchstart',audioUnlock,{capture:true,passive:true});document.addEventListener('keydown',audioUnlock,{capture:true});function point(e){let p=$('#map').createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform($('#map').getScreenCTM().inverse())}function valid(p){return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)}function stopCollect(){if(ct)clearTimeout(ct);if(ci)clearInterval(ci);ct=ci=null;if(col)col.collecting=false;col=null;pct=0}function acquire(){if(verdantTrafficSel){verdantTrafficSel=null;updateSpotReport(null,false)}if(mirageSiteSel||mirageTrafficSel){mirageSiteSel=null;mirageTrafficSel=null;updateSpotReport(null,false)}C.isr++;tutorialAdvance('acquire');rec('ISR_CLICK',`mode=${A.mode} pos=${A.x.toFixed(1)},${A.y.toFixed(1)}`);stopCollect();sel=null;A.controlSelected=true;stallLogged=false;log('ISR CONTROL // ACQUIRED');sound('acquire');ui(true)}
-/* Controller flight integration - v0.11.6.154 */
+/* Controller flight integration - v0.11.6.155 */
 
 let ciControllerFlightArmed = false;
 
@@ -5060,7 +5060,7 @@ if(campaignMission&&or){
  if(osc)osc.style.display=secondaryLabel?'inline-flex':'none';
  if(osl)osl.textContent=secondaryLabel;
  if(oi)oi.textContent=secondaryValue;
- if(/^05-0[2-5]$/.test(campaignMission||'')){const m=cpTempestMetrics();if(otl)otl.textContent=campaignMission==='05-02'?'CORROB':campaignMission==='05-03'?'ASSOC':campaignMission==='05-04'?'PRIORITY':'ASSOC';og.textContent=campaignMission==='05-02'?Math.min(m.corroborated,2)+'/2':campaignMission==='05-03'||campaignMission==='05-05'?Math.min(m.associations,2)+'/2':Math.min(m.prioritized,3)+'/3';if(otc)otc.style.display='inline-flex'}else if(campaignMission==='04-01'){const v=mirageMissionValues();if(otl)otl.textContent='LINKS';og.textContent=Math.min(v[2],3)+'/3';if(otc)otc.style.display='inline-flex';}else if(campaignMission==='04-02'){const v=mirageMissionValues();if(otl)otl.textContent='NETWORK';og.textContent=Math.min(v[2],2)+'/2';if(otc)otc.style.display='inline-flex';}else if(campaignMission==='04-03'){const v=mirageMissionValues();if(otl)otl.textContent='TRACKS';og.textContent=Math.min(v[2],5)+'/5';if(otc)otc.style.display='inline-flex';}else if(/^04-0[45]$/.test(campaignMission||'')){const v=mirageMissionValues();if(otl)otl.textContent='TRACKS';og.textContent=Math.min(v[2],6)+'/6';if(otc)otc.style.display='inline-flex';}else if(/^03-0[1-5]$/.test(campaignMission||'')){const m=VERDANT_MISSIONS[campaignMission],v=cpVerdantUiValues;if(otl)otl.textContent=campaignMission==='03-01'?'RECUR':'CLASS';og.textContent=Math.min(v[2],m.goals[2])+'/'+m.goals[2];if(otc)otc.style.display='inline-flex';}else{if(otl)otl.textContent='INTEGRITY';og.textContent=campaignMission==='RETRO'?Math.round(integrity)+'%':(campaignMission==='ARCADE'?Math.round(integrity)+'/0':Math.round(integrity)+'/80');if(otc)otc.style.display='none';}
+ if(/^05-0[2-5]$/.test(campaignMission||'')){const m=cpTempestMetrics();if(otl)otl.textContent=campaignMission==='05-02'?'CORROB':campaignMission==='05-03'?'ASSOC':campaignMission==='05-04'?'PRIORITY':'ASSOC';og.textContent=campaignMission==='05-02'?Math.min(m.corroborated,2)+'/2':campaignMission==='05-03'||campaignMission==='05-05'?Math.min(m.associations,2)+'/2':Math.min(m.prioritized,3)+'/3';if(otc)otc.style.display='inline-flex'}else if(campaignMission==='04-01'){const v=mirageMissionValues();if(otl)otl.textContent='LINKS';og.textContent=Math.min(v[2],3)+'/3';if(otc)otc.style.display='inline-flex';}else if(campaignMission==='04-02'){const v=mirageMissionValues();if(otl)otl.textContent='NETWORK';og.textContent=Math.min(v[2],2)+'/2';if(otc)otc.style.display='inline-flex';}else if(campaignMission==='04-03'){const v=mirageMissionValues();if(otl)otl.textContent='TRACKS';og.textContent=Math.min(v[2],5)+'/5';if(otc)otc.style.display='inline-flex';}else if(/^04-0[45]$/.test(campaignMission||'')){const v=mirageMissionValues();if(otl)otl.textContent='TRACKS';og.textContent=Math.min(v[2],6)+'/6';if(otc)otc.style.display='inline-flex';}else if(/^03-0[1-5]$/.test(campaignMission||'')){const m=VERDANT_MISSIONS[campaignMission],v=cpVerdantUiValues;if(otl)otl.textContent=campaignMission==='03-01'?'RECUR':'CLASS';og.textContent=Math.min(v[2],m.goals[2])+'/'+m.goals[2];if(otc)otc.style.display='inline-flex';}else{if(otl)otl.textContent='INTEGRITY';og.textContent=campaignMission==='RETRO'?Math.round(integrity)+'%':(campaignMission==='ARCADE'?Math.round(integrity)+'/100':Math.round(integrity)+'/80');if(otc)otc.style.display='none';}
   if(/^06-0[1-5]$/.test(campaignMission||'')){const cfg=POLARIS_OBJECTIVES[campaignMission],v=cpPolarisThirdValue();if(otl)otl.textContent=cfg.thirdLabel;og.textContent=cfg.third==='relay'?Math.min(v,cfg.thirdTarget)+'/'+cfg.thirdTarget:Math.round(v)+'/80';if(otc)otc.style.display='inline-flex';const passed=cfg.third==='relay'?v>=cfg.thirdTarget:integrity>=80;og.parentElement.classList.toggle('complete',passed);og.parentElement.classList.toggle('danger',cfg.third!=='relay'&&integrity<80)}if(oec){oec.classList.remove('ci-oe-required');oec.style.display=showOE?'inline-flex':'none';}
  if(oc)oc.textContent=campaignMission==='RETRO'?Math.round(c)+'%':Math.round(campaignCompromise)+'/'+((campaignMission==='01-05'||campaignMission==='02-05')?'50':'60');
  or.parentElement.classList.toggle('complete',campaignMission==='ARCADE'?arcadeStreak>=5:campaignCorrect>=resolveTarget);
@@ -5269,7 +5269,7 @@ if(stall&&!stallLogged){
  rec('STALL',`mode=${A.mode} pos=${A.x.toFixed(2)},${A.y.toFixed(2)} dest=${A.dest.x.toFixed(2)},${A.dest.y.toFixed(2)} age=${age} gap=${C.maxGap.toFixed(1)}`);
 }
 if(!$('#devPanel')?.open)return;
-$('#diagStatus').textContent=stall?'ISR STALL DETECTED':'NOMINAL';$('#diagStatus').classList.toggle('stall',stall);$('#diag1').textContent=`FPS ${C.fps} | RAF ${C.raf} | GAP ${Math.round(C.maxGap)}ms | ERR ${C.errors}`;$('#diag2').textContent=`ISR POINTER ${C.isr} | MAP POINTER ${C.map} | TRACK POINTER ${C.track} | ORDERS ${C.orders}`;$('#diag3').textContent=`MODE ${A.mode} | POS ${A.x.toFixed(1)},${A.y.toFixed(1)} | DEST ${valid(A.dest)?A.dest.x.toFixed(1)+','+A.dest.y.toFixed(1):'--'} | MOVE AGE ${age}ms`;let vv=window.visualViewport,vw=Math.round(window.innerWidth),vh=Math.round(window.innerHeight),vww=vv?Math.round(vv.width):vw,vvh=vv?Math.round(vv.height):vh,vs=vv?vv.scale:1;$('#viewportDiag').textContent=`VIEWPORT // ${vw}x${vh} -> ${vww}x${vvh} | SCALE ${vs.toFixed(2)}`;}function diagText(){return [`CONTACT IMMINENT v0.11.6.154 OA KESTREL / OA VANTAGE CAMPAIGN RUNTIME DIAGNOSTICS`,new Date().toISOString(),`running=${running} phase=${phase} score=${Math.round(score)} integrity=${integrity} compromise=${compromise().toFixed(2)}`,`fps=${C.fps} raf=${C.raf} maxGapMs=${C.maxGap.toFixed(1)} errors=${C.errors}`,`isrClicks=${C.isr} mapClicks=${C.map} trackClicks=${C.track} orders=${C.orders}`,`mode=${A.mode} pos=${A.x.toFixed(2)},${A.y.toFixed(2)} dest=${valid(A.dest)?A.dest.x.toFixed(2)+','+A.dest.y.toFixed(2):'--'} moveAgeMs=${Math.round(performance.now()-A.lastMove)}`,'','ROLLING DEBUG LOG',...dbg].join('\n')}async function copyDiag(){let t=diagText();try{await navigator.clipboard.writeText(t);log('DIAGNOSTICS // COPIED')}catch(e){rec('COPY_FAIL',String(e));let ta=document.createElement('textarea');ta.value=t;document.body.append(ta);ta.select();document.execCommand('copy');ta.remove();log('DIAGNOSTICS // COPIED')}}function saveDiag(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([diagText()],{type:'text/plain'}));a.download='contact-imminent-v0.11.6.154-debug.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),(cpFusionActive()?600:1000));log('DIAGNOSTICS // SAVED')}function cpFailKestrelTimeout(){
+$('#diagStatus').textContent=stall?'ISR STALL DETECTED':'NOMINAL';$('#diagStatus').classList.toggle('stall',stall);$('#diag1').textContent=`FPS ${C.fps} | RAF ${C.raf} | GAP ${Math.round(C.maxGap)}ms | ERR ${C.errors}`;$('#diag2').textContent=`ISR POINTER ${C.isr} | MAP POINTER ${C.map} | TRACK POINTER ${C.track} | ORDERS ${C.orders}`;$('#diag3').textContent=`MODE ${A.mode} | POS ${A.x.toFixed(1)},${A.y.toFixed(1)} | DEST ${valid(A.dest)?A.dest.x.toFixed(1)+','+A.dest.y.toFixed(1):'--'} | MOVE AGE ${age}ms`;let vv=window.visualViewport,vw=Math.round(window.innerWidth),vh=Math.round(window.innerHeight),vww=vv?Math.round(vv.width):vw,vvh=vv?Math.round(vv.height):vh,vs=vv?vv.scale:1;$('#viewportDiag').textContent=`VIEWPORT // ${vw}x${vh} -> ${vww}x${vvh} | SCALE ${vs.toFixed(2)}`;}function diagText(){return [`CONTACT IMMINENT v0.11.6.155 OA KESTREL / OA VANTAGE CAMPAIGN RUNTIME DIAGNOSTICS`,new Date().toISOString(),`running=${running} phase=${phase} score=${Math.round(score)} integrity=${integrity} compromise=${compromise().toFixed(2)}`,`fps=${C.fps} raf=${C.raf} maxGapMs=${C.maxGap.toFixed(1)} errors=${C.errors}`,`isrClicks=${C.isr} mapClicks=${C.map} trackClicks=${C.track} orders=${C.orders}`,`mode=${A.mode} pos=${A.x.toFixed(2)},${A.y.toFixed(2)} dest=${valid(A.dest)?A.dest.x.toFixed(2)+','+A.dest.y.toFixed(2):'--'} moveAgeMs=${Math.round(performance.now()-A.lastMove)}`,'','ROLLING DEBUG LOG',...dbg].join('\n')}async function copyDiag(){let t=diagText();try{await navigator.clipboard.writeText(t);log('DIAGNOSTICS // COPIED')}catch(e){rec('COPY_FAIL',String(e));let ta=document.createElement('textarea');ta.value=t;document.body.append(ta);ta.select();document.execCommand('copy');ta.remove();log('DIAGNOSTICS // COPIED')}}function saveDiag(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([diagText()],{type:'text/plain'}));a.download='contact-imminent-v0.11.6.155-debug.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),(cpFusionActive()?600:1000));log('DIAGNOSTICS // SAVED')}function cpFailKestrelTimeout(){
  if(campaignFinished)return;
  const id=campaignMission;
  if(!/^01-0[1-3]$/.test(id||''))return;
@@ -5473,6 +5473,16 @@ function ciControllerMenuContext() {
         !document.hasFocus() ||
         ciGameplayPageHidden) return null;
 
+    /* .155 Retro AAR Controller Context */
+    const retroResult = document.querySelector(
+        'body.retro-mode #end.show'
+    );
+
+    if (retroResult && menu.visible(retroResult)) {
+        return retroResult;
+    }
+    /* END .155 Retro AAR Controller Context */
+
     if (!window.CP_MENU &&
         !window.CP_PAUSED) return null;
 
@@ -5489,6 +5499,7 @@ function ciControllerMenuContext() {
         'globalPlanning',
         'settingsMenu',
         'utilityMenu',
+        'operationalReferenceMenu',
         'pauseMenu'
     ]) {
         const el = visible(id);
@@ -5542,6 +5553,7 @@ function ciControllerMenuBack(root) {
         globalMenu: 'globalBack',
         settingsMenu: 'settingsBack',
         utilityMenu: 'utilityBack',
+        operationalReferenceMenu: 'operationalReferenceBack',
         pauseMenu: 'resumeBtn',
         campaignMenu: 'campaignBack',
         arcadeBriefing: 'arcadeBack',
@@ -6508,7 +6520,21 @@ function ciControllerMenuScrollTick(root,input,now) {
         return false;
     }
 
-    const y = Number(input.right?.y) || 0;
+    /* .155 Retro AAR Directional Scrolling */
+    let y = Number(input.right?.y) || 0;
+
+    if (root.id === 'end' &&
+        document.body.classList.contains('retro-mode')) {
+
+        const b = input.buttons || {};
+
+        if (b.UP || b.DOWN) {
+            y = (b.DOWN ? 1 : 0) - (b.UP ? 1 : 0);
+        } else if (Math.abs(y) <= .15) {
+            y = Number(input.left?.y) || 0;
+        }
+    }
+    /* END .155 Retro AAR Directional Scrolling */
 
     if (Math.abs(y) <= .15) {
         state.root = null;
@@ -6837,15 +6863,83 @@ function ciGameplayInstallLifecycle(){
     });
 }
 /* END CI GAMEPLAY SCHEDULER */
-function loop(now){ciCommendationArcadeTick(now);if(window.CP_PAUSED||window.CP_MENU){ciGameplayPromptClear();ciControllerCursorHide();ciControllerFlightArmed=false;window.CIController?.reset();last=now;return;}C.raf++;let gap=now-C.lastRaf;C.lastRaf=now;if(gap>C.maxGap)C.maxGap=gap;C.fpsFrames++;if(now-C.fpsAt>=1000){C.fps=Math.round(C.fpsFrames*1000/(now-C.fpsAt));C.fpsFrames=0;C.fpsAt=now}ciFpsGameplayTick(now);let dt=Math.min(.05,(now-last)/1000);last=now;if(running){campaignHintTick(now);cpPolarisWindowTick(now);let elapsed=(now-start)/1000,left=Math.max(0,180-elapsed),np=elapsed<60?1:elapsed<120?2:3;if(campaignMission==='RETRO'){let s=Math.floor(elapsed);ciRenderText($('#clock'),String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'));ciRenderText($('#phase'),headerMissionTitle());if(compromise()>=99.9){running=false;stopCollect();A.dest=null;A.mode='IDLE';$('#endTitle').textContent='OE LOST // SURVIVED '+$('#clock').textContent;$('#fs').textContent=Math.max(0,Math.round(score));$('#fr').textContent=resolved;$('#fi').textContent=ints;$('#fc').textContent=Math.round(compromise())+'%';$('#end').classList.add('show')}}else if(campaignMission==='ARCADE'){arcadeThreatLevel=1+Math.floor(elapsed/75);if(arcadeThreatLevel!==phase){phase=arcadeThreatLevel;let nm='THREAT LEVEL '+arcadeThreatLevel;ciRenderText($('#phase'),headerMissionTitle());ciThreatEscalationNotice(nm);sound('level');log(nm)}let s=Math.floor(elapsed);ciRenderText($('#clock'),String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'))}else if(/^05-0[1-5]$/.test(campaignMission||'')){let seconds=Math.floor(elapsed);ciRenderText($('#clock'),String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'));ciRenderText($('#phase'),headerMissionTitle())}else if(/^04-0[1-5]$/.test(campaignMission||'')){ciRenderText($('#phase'),headerMissionTitle());let missionSeconds=Math.floor(elapsed);ciRenderText($('#clock'),String(Math.floor(missionSeconds/60)).padStart(2,'0')+':'+String(missionSeconds%60).padStart(2,'0'))}else if(/^03-0[1-5]$/.test(campaignMission||'')){ciRenderText($('#phase'),headerMissionTitle())}else{if(np!==phase){phase=np;let nm=phase===2?'PHASE II // CONTEST':'PHASE III // DOMINATE';ciRenderText($('#phase'),headerMissionTitle());log(nm)}let s=Math.ceil(left);ciRenderText($('#clock'),String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'))}if(campaignMission!=='ARCADE'&&campaignMission!=='RETRO'&&campaignMission!=='TUTORIAL'&&!/^05-0[1-5]$/.test(campaignMission||'')&&!/^0[34]-/.test(campaignMission||'')&&left<=0)finish();else{let p=parms();if(campaignMission!=='TUTORIAL'&&!/^05-0[1-5]$/.test(campaignMission||'')&&!/^0[34]-/.test(campaignMission||'')&&(now-lastSpawn)/1000>=p.gap&&T.filter(t=>!t.done).length<p.cap){spawn();lastSpawn=now}T.forEach(t=>{if(t.done||t.stationary||t.maritime)return;t.x+=t.vx*dt;t.y+=t.vy*dt;if(t.x<35||t.x>865)t.vx*=-1;if(t.y<35||t.y>615)t.vy*=-1});naiTick(now);enemy(dt);cpContestedTick(dt);cpIntelDropTick();cpCyberTick();reconstitutionTick(now);cpTrackStallGuard();ciControllerFlightTick(now,dt);ciGameplayPromptRefresh(now);ciContextHintRefresh(now);if(!running||window.CP_MENU||window.CP_PAUSED)return;const postureTarget=(A.mode==='LOITER'||A.mode==='LOITER_ENTRY'||A.mode==='LOITER_APPROACH')?.75:1;A.sensorPosture+=(postureTarget-A.sensorPosture)*Math.min(1,dt/.65);if(A.mode==='LOITER_EXIT'&&valid(A.dest)){const desired=H(A.dest.x-A.x,A.dest.y-A.y),delta=cpHeadingDelta(A.heading,desired),maxTurn=(A.exitTurnCommitted?95:110)*dt;let remaining=Math.abs(delta);if(A.exitTurnCommitted){const dir=A.exitTurnDir||1;remaining=dir>0?(desired-A.heading+360)%360:(A.heading-desired+360)%360;const turn=Math.min(maxTurn,remaining);A.heading=(A.heading+dir*turn+360)%360}else A.heading=(A.heading+Math.max(-maxTurn,Math.min(maxTurn,delta))+360)%360;const rad=A.heading*Math.PI/180,step=cpEffectiveISRSpeed()*dt;A.x+=Math.sin(rad)*step;A.y-=Math.cos(rad)*step;A.lastMove=now;stallLogged=false;const exitAge=now-(A.exitStarted||now),aligned=A.exitTurnCommitted?remaining<7:Math.abs(delta)<7;if(exitAge>=220&&aligned){const committed=A.exitTurnCommitted;A.loiterCenter=null;A.exitTurnCommitted=false;A.exitTurnDir=0;A.mode='ENROUTE';ciRadioEvent('isrOrbitExit');rec('LOITER_EXIT_COMPLETE',`heading=${A.heading.toFixed(1)} delta=${delta.toFixed(1)} age=${Math.round(exitAge)}${committed?' committed-turn':''}`)}else if(now>=A.exitUntil&&exitAge%1000<60){rec('LOITER_EXIT_HOLD',`heading=${A.heading.toFixed(1)} target=${desired.toFixed(1)} remaining=${remaining.toFixed(1)}`)}}else if(A.mode==='ENROUTE'&&valid(A.dest)){const rx=57,ry=32,approach=108;let dx=A.dest.x-A.x,dy=A.dest.y-A.y,d=Math.hypot(dx,dy);if(d<=approach){A.loiterCenter={x:A.dest.x,y:A.dest.y};let th=Math.atan2((A.y-A.dest.y)/ry,(A.x-A.dest.x)/rx);if(!Number.isFinite(th))th=0;const tangentHeading=dir=>H(-rx*Math.sin(th)*dir,ry*Math.cos(th)*dir),cw=tangentHeading(1),ccw=tangentHeading(-1);A.loiterDir=Math.abs(cpHeadingDelta(A.heading,cw))<=Math.abs(cpHeadingDelta(A.heading,ccw))?1:-1;A.approachAngle=th;A.mode='LOITER_APPROACH';ciRadioEvent('isrOrbitEntry');A.lastMove=now;stallLogged=false;rec('LOITER_APPROACH',`distance=${d.toFixed(2)} dir=${A.loiterDir>0?'CW':'CCW'} heading=${A.heading.toFixed(1)}`)}else{A.heading=H(dx,dy);let q=Math.min(cpEffectiveISRSpeed()*dt,Math.max(.08,d-approach)),ox=A.x,oy=A.y;A.x+=dx/d*q;A.y+=dy/d*q;if(Math.hypot(A.x-ox,A.y-oy)>.0001){A.lastMove=now;stallLogged=false}}}else if(A.mode==='LOITER_APPROACH'&&valid(A.loiterCenter)){const rx=57,ry=32,base=cpEffectiveISRSpeed(),loiterSpeed=base*.70,tx=A.loiterCenter.x+Math.cos(A.approachAngle)*rx,ty=A.loiterCenter.y+Math.sin(A.approachAngle)*ry,dx=tx-A.x,dy=ty-A.y,d=Math.hypot(dx,dy),desired=d>2?H(dx,dy):H(-rx*Math.sin(A.approachAngle)*A.loiterDir,ry*Math.cos(A.approachAngle)*A.loiterDir),delta=cpHeadingDelta(A.heading,desired),maxTurn=105*dt;A.heading+=Math.max(-maxTurn,Math.min(maxTurn,delta));const centerD=Math.hypot(A.x-A.loiterCenter.x,A.y-A.loiterCenter.y),blend=Math.max(0,Math.min(1,(centerD-59)/(108-59))),speed=loiterSpeed+(base-loiterSpeed)*blend,rad=A.heading*Math.PI/180,step=Math.min(speed*dt,Math.max(.35,d));A.x+=Math.sin(rad)*step;A.y-=Math.cos(rad)*step;A.lastMove=now;stallLogged=false;if(d<=3.5&&Math.abs(cpHeadingDelta(A.heading,H(-rx*Math.sin(A.approachAngle)*A.loiterDir,ry*Math.cos(A.approachAngle)*A.loiterDir)))<24){A.loiterAngle=A.approachAngle;A.dest=null;A.mode='LOITER';ciRadioEvent('arrival');rec('LOITER_CAPTURE',`dir=${A.loiterDir>0?'CW':'CCW'} merge=${d.toFixed(2)}`)}}else if(A.mode==='LOITER_ENTRY'&&valid(A.loiterCenter)){const rx=57,ry=32;A.loiterAngle=Math.atan2((A.y-A.loiterCenter.y)/ry,(A.x-A.loiterCenter.x)/rx);if(!Number.isFinite(A.loiterAngle))A.loiterAngle=0;A.dest=null;A.mode='LOITER';A.lastMove=now;stallLogged=false}else if(A.mode==='LOITER'&&valid(A.loiterCenter)){const rx=57,ry=32,loiterSpeed=cpEffectiveISRSpeed()*.70,omega=loiterSpeed/Math.max(1,(rx+ry)*.5);A.loiterAngle=(A.loiterAngle+(A.loiterDir||1)*omega*dt)%(Math.PI*2);const nx=A.loiterCenter.x+Math.cos(A.loiterAngle)*rx,ny=A.loiterCenter.y+Math.sin(A.loiterAngle)*ry,dx=nx-A.x,dy=ny-A.y;if(Math.hypot(dx,dy)>.01)A.heading=H(dx,dy);A.x=nx;A.y=ny;A.lastMove=now;stallLogged=false}}}if(running){mirageTick(dt);verdantSmartTick(dt);verdantTrafficTick(dt);cpTempestVesselTick(dt);cpTempestMissionTick(dt,now);cpPriorityNAITick(now);vantageAffinityTick(now);updateTrackMemory(now);networkTick(now);}if(/^02-/.test(campaignMission||''))cpCheckCampaign02();geometry();ui();diagnostic(now);ciGameplaySchedule()}function supplyTargetFromPoint(p){if(!supplyRepairMode||supplyPackages<1||!valid(p))return false;const candidates=B.filter(b=>b.degraded&&!b.reconstituting).map(b=>({b,d:Math.hypot(b.x-p.x,b.y-p.y)})).sort((a,b)=>a.d-b.d);if(!candidates.length)return false;const hit=candidates[0];if(hit.d>62){cpNotice('SUPPLY TARGETING','SELECT A HIGHLIGHTED DEGRADED SITE','intel');return false;}reconstituteSite(hit.b);return true}
+function loop(now){ciCommendationArcadeTick(now);if(window.CP_PAUSED||window.CP_MENU){ciGameplayPromptClear();ciControllerCursorHide();ciControllerFlightArmed=false;window.CIController?.reset();last=now;return;}C.raf++;let gap=now-C.lastRaf;C.lastRaf=now;if(gap>C.maxGap)C.maxGap=gap;C.fpsFrames++;if(now-C.fpsAt>=1000){C.fps=Math.round(C.fpsFrames*1000/(now-C.fpsAt));C.fpsFrames=0;C.fpsAt=now}ciFpsGameplayTick(now);let dt=Math.min(.05,(now-last)/1000);last=now;if(running){cpPolarisWindowTick(now);let elapsed=(now-start)/1000,left=Math.max(0,180-elapsed),np=elapsed<60?1:elapsed<120?2:3;if(campaignMission==='RETRO'){let s=Math.floor(elapsed);ciRenderText($('#clock'),String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'));ciRenderText($('#phase'),headerMissionTitle());if(compromise()>=99.9){running=false;stopCollect();A.dest=null;A.mode='IDLE';$('#endTitle').textContent='OE LOST // SURVIVED '+$('#clock').textContent;$('#fs').textContent=Math.max(0,Math.round(score));$('#fr').textContent=resolved;$('#fi').textContent=ints;$('#fc').textContent=Math.round(compromise())+'%';$('#end').classList.add('show');
+
+/* .155 Retro AAR Adapter */
+if(campaignMission==='RETRO'){
+    let retroHost=null;
+    const popup=$('#end');
+    const title=$('#endTitle');
+    const originalTitle=title.textContent;
+
+    try{
+        const legacy=popup.querySelector('.summary');
+
+        if(!legacy){
+            throw new Error('Legacy summary missing');
+        }
+
+        retroHost=popup.querySelector('#ciRetroAAR');
+
+        if(!retroHost){
+            retroHost=document.createElement('div');
+            retroHost.id='ciRetroAAR';
+            retroHost.setAttribute('data-ci-menu-scroll','');
+            legacy.parentNode.insertBefore(retroHost,legacy);
+        }
+
+        const rendered=ciAARRender(retroHost,{
+            state:'failure',
+            status:'SESSION COMPLETE',
+            mission:'RETRO ARCADE',
+            metrics:[
+                ciAARMetric(
+                    'FINAL SCORE',
+                    Math.max(0,Math.round(score)).toLocaleString('en-US'),
+                    'gold'
+                ),
+                ciAARMetric(
+                    'SURVIVAL TIME',
+                    $('#clock').textContent,
+                    'neutral'
+                ),
+                ciAARMetric(
+                    'OE COMPROMISE',
+                    $('#fc').textContent,
+                    'failure'
+                )
+            ],
+            details:[
+                {label:'Contacts resolved',value:resolved},
+                {label:'Threats intercepted',value:ints}
+            ]
+        });
+
+        if(!rendered){
+            throw new Error('Retro AAR renderer returned false');
+        }
+
+        title.textContent='OE LOST';
+        popup.classList.add('ci-retro-aar-active');
+        retroHost.scrollTop=0;
+
+    }catch(error){
+        popup.classList.remove('ci-retro-aar-active');
+        title.textContent=originalTitle;
+        if(retroHost)retroHost.remove();
+        console.warn('Retro AAR fallback:',error);
+    }
+}
+/* END .155 Retro AAR Adapter */
+}}else if(campaignMission==='ARCADE'){arcadeThreatLevel=1+Math.floor(elapsed/75);if(arcadeThreatLevel!==phase){phase=arcadeThreatLevel;let nm='THREAT LEVEL '+arcadeThreatLevel;ciRenderText($('#phase'),headerMissionTitle());ciThreatEscalationNotice(nm);sound('level');log(nm)}let s=Math.floor(elapsed);ciRenderText($('#clock'),String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'))}else if(/^05-0[1-5]$/.test(campaignMission||'')){let seconds=Math.floor(elapsed);ciRenderText($('#clock'),String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'));ciRenderText($('#phase'),headerMissionTitle())}else if(/^04-0[1-5]$/.test(campaignMission||'')){ciRenderText($('#phase'),headerMissionTitle());let missionSeconds=Math.floor(elapsed);ciRenderText($('#clock'),String(Math.floor(missionSeconds/60)).padStart(2,'0')+':'+String(missionSeconds%60).padStart(2,'0'))}else if(/^03-0[1-5]$/.test(campaignMission||'')){ciRenderText($('#phase'),headerMissionTitle())}else{if(np!==phase){phase=np;let nm=phase===2?'PHASE II // CONTEST':'PHASE III // DOMINATE';ciRenderText($('#phase'),headerMissionTitle());log(nm)}let s=Math.ceil(left);ciRenderText($('#clock'),String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'))}if(campaignMission!=='ARCADE'&&campaignMission!=='RETRO'&&campaignMission!=='TUTORIAL'&&!/^05-0[1-5]$/.test(campaignMission||'')&&!/^0[34]-/.test(campaignMission||'')&&left<=0)finish();else{let p=parms();if(campaignMission!=='TUTORIAL'&&!/^05-0[1-5]$/.test(campaignMission||'')&&!/^0[34]-/.test(campaignMission||'')&&(now-lastSpawn)/1000>=p.gap&&T.filter(t=>!t.done).length<p.cap){spawn();lastSpawn=now}T.forEach(t=>{if(t.done||t.stationary||t.maritime)return;t.x+=t.vx*dt;t.y+=t.vy*dt;if(t.x<35||t.x>865)t.vx*=-1;if(t.y<35||t.y>615)t.vy*=-1});naiTick(now);enemy(dt);cpContestedTick(dt);cpIntelDropTick();cpCyberTick();reconstitutionTick(now);cpTrackStallGuard();ciControllerFlightTick(now,dt);ciGameplayPromptRefresh(now);ciContextHintRefresh(now);if(!running||window.CP_MENU||window.CP_PAUSED)return;const postureTarget=(A.mode==='LOITER'||A.mode==='LOITER_ENTRY'||A.mode==='LOITER_APPROACH')?.75:1;A.sensorPosture+=(postureTarget-A.sensorPosture)*Math.min(1,dt/.65);if(A.mode==='LOITER_EXIT'&&valid(A.dest)){const desired=H(A.dest.x-A.x,A.dest.y-A.y),delta=cpHeadingDelta(A.heading,desired),maxTurn=(A.exitTurnCommitted?95:110)*dt;let remaining=Math.abs(delta);if(A.exitTurnCommitted){const dir=A.exitTurnDir||1;remaining=dir>0?(desired-A.heading+360)%360:(A.heading-desired+360)%360;const turn=Math.min(maxTurn,remaining);A.heading=(A.heading+dir*turn+360)%360}else A.heading=(A.heading+Math.max(-maxTurn,Math.min(maxTurn,delta))+360)%360;const rad=A.heading*Math.PI/180,step=cpEffectiveISRSpeed()*dt;A.x+=Math.sin(rad)*step;A.y-=Math.cos(rad)*step;A.lastMove=now;stallLogged=false;const exitAge=now-(A.exitStarted||now),aligned=A.exitTurnCommitted?remaining<7:Math.abs(delta)<7;if(exitAge>=220&&aligned){const committed=A.exitTurnCommitted;A.loiterCenter=null;A.exitTurnCommitted=false;A.exitTurnDir=0;A.mode='ENROUTE';ciRadioEvent('isrOrbitExit');rec('LOITER_EXIT_COMPLETE',`heading=${A.heading.toFixed(1)} delta=${delta.toFixed(1)} age=${Math.round(exitAge)}${committed?' committed-turn':''}`)}else if(now>=A.exitUntil&&exitAge%1000<60){rec('LOITER_EXIT_HOLD',`heading=${A.heading.toFixed(1)} target=${desired.toFixed(1)} remaining=${remaining.toFixed(1)}`)}}else if(A.mode==='ENROUTE'&&valid(A.dest)){const rx=57,ry=32,approach=108;let dx=A.dest.x-A.x,dy=A.dest.y-A.y,d=Math.hypot(dx,dy);if(d<=approach){A.loiterCenter={x:A.dest.x,y:A.dest.y};let th=Math.atan2((A.y-A.dest.y)/ry,(A.x-A.dest.x)/rx);if(!Number.isFinite(th))th=0;const tangentHeading=dir=>H(-rx*Math.sin(th)*dir,ry*Math.cos(th)*dir),cw=tangentHeading(1),ccw=tangentHeading(-1);A.loiterDir=Math.abs(cpHeadingDelta(A.heading,cw))<=Math.abs(cpHeadingDelta(A.heading,ccw))?1:-1;A.approachAngle=th;A.mode='LOITER_APPROACH';ciRadioEvent('isrOrbitEntry');A.lastMove=now;stallLogged=false;rec('LOITER_APPROACH',`distance=${d.toFixed(2)} dir=${A.loiterDir>0?'CW':'CCW'} heading=${A.heading.toFixed(1)}`)}else{A.heading=H(dx,dy);let q=Math.min(cpEffectiveISRSpeed()*dt,Math.max(.08,d-approach)),ox=A.x,oy=A.y;A.x+=dx/d*q;A.y+=dy/d*q;if(Math.hypot(A.x-ox,A.y-oy)>.0001){A.lastMove=now;stallLogged=false}}}else if(A.mode==='LOITER_APPROACH'&&valid(A.loiterCenter)){const rx=57,ry=32,base=cpEffectiveISRSpeed(),loiterSpeed=base*.70,tx=A.loiterCenter.x+Math.cos(A.approachAngle)*rx,ty=A.loiterCenter.y+Math.sin(A.approachAngle)*ry,dx=tx-A.x,dy=ty-A.y,d=Math.hypot(dx,dy),desired=d>2?H(dx,dy):H(-rx*Math.sin(A.approachAngle)*A.loiterDir,ry*Math.cos(A.approachAngle)*A.loiterDir),delta=cpHeadingDelta(A.heading,desired),maxTurn=105*dt;A.heading+=Math.max(-maxTurn,Math.min(maxTurn,delta));const centerD=Math.hypot(A.x-A.loiterCenter.x,A.y-A.loiterCenter.y),blend=Math.max(0,Math.min(1,(centerD-59)/(108-59))),speed=loiterSpeed+(base-loiterSpeed)*blend,rad=A.heading*Math.PI/180,step=Math.min(speed*dt,Math.max(.35,d));A.x+=Math.sin(rad)*step;A.y-=Math.cos(rad)*step;A.lastMove=now;stallLogged=false;if(d<=3.5&&Math.abs(cpHeadingDelta(A.heading,H(-rx*Math.sin(A.approachAngle)*A.loiterDir,ry*Math.cos(A.approachAngle)*A.loiterDir)))<24){A.loiterAngle=A.approachAngle;A.dest=null;A.mode='LOITER';ciRadioEvent('arrival');rec('LOITER_CAPTURE',`dir=${A.loiterDir>0?'CW':'CCW'} merge=${d.toFixed(2)}`)}}else if(A.mode==='LOITER_ENTRY'&&valid(A.loiterCenter)){const rx=57,ry=32;A.loiterAngle=Math.atan2((A.y-A.loiterCenter.y)/ry,(A.x-A.loiterCenter.x)/rx);if(!Number.isFinite(A.loiterAngle))A.loiterAngle=0;A.dest=null;A.mode='LOITER';A.lastMove=now;stallLogged=false}else if(A.mode==='LOITER'&&valid(A.loiterCenter)){const rx=57,ry=32,loiterSpeed=cpEffectiveISRSpeed()*.70,omega=loiterSpeed/Math.max(1,(rx+ry)*.5);A.loiterAngle=(A.loiterAngle+(A.loiterDir||1)*omega*dt)%(Math.PI*2);const nx=A.loiterCenter.x+Math.cos(A.loiterAngle)*rx,ny=A.loiterCenter.y+Math.sin(A.loiterAngle)*ry,dx=nx-A.x,dy=ny-A.y;if(Math.hypot(dx,dy)>.01)A.heading=H(dx,dy);A.x=nx;A.y=ny;A.lastMove=now;stallLogged=false}}}if(running){mirageTick(dt);verdantSmartTick(dt);verdantTrafficTick(dt);cpTempestVesselTick(dt);cpTempestMissionTick(dt,now);cpPriorityNAITick(now);vantageAffinityTick(now);updateTrackMemory(now);networkTick(now);}if(/^02-/.test(campaignMission||''))cpCheckCampaign02();geometry();ui();diagnostic(now);ciGameplaySchedule()}function supplyTargetFromPoint(p){if(!supplyRepairMode||supplyPackages<1||!valid(p))return false;const candidates=B.filter(b=>b.degraded&&!b.reconstituting).map(b=>({b,d:Math.hypot(b.x-p.x,b.y-p.y)})).sort((a,b)=>a.d-b.d);if(!candidates.length)return false;const hit=candidates[0];if(hit.d>62){cpNotice('SUPPLY TARGETING','SELECT A HIGHLIGHTED DEGRADED SITE','intel');return false;}reconstituteSite(hit.b);return true}
 $('#map').addEventListener('pointerdown',e=>{if(!running||!supplyRepairMode)return;const p=point(e);if(supplyTargetFromPoint(p)){e.preventDefault();e.stopImmediatePropagation();}},true);
 function cpTrackUnderISRPointer(e){if(!running)return null;const p=point(e);return T.filter(t=>!t.done&&t.el?.getAttribute('visibility')!=='hidden').map(t=>({t,d:Math.hypot(t.x-p.x,t.y-p.y)})).filter(o=>o.d<=34).sort((a,b)=>a.d-b.d)[0]?.t||null}
-$('#asset').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!running)return;const t=cpTrackUnderISRPointer(e);if(t){C.track++;rec('TRACK_THROUGH_ISR',`${t.id} mode=${A.mode}`);sel=t;ui(true);return}acquire()});$('#map').addEventListener('pointerdown',e=>{e.preventDefault();if(verdantTrafficSel){verdantTrafficSel=null;updateSpotReport(null,false)}if(mirageSiteSel||mirageTrafficSel){mirageSiteSel=null;mirageTrafficSel=null;updateSpotReport(null,false)}C.map++;rec('MAP_POINTER',`mode=${A.mode}`);if(!running)return;if(passiveDeployMode){passivePlace(point(e));return}if(ewoTargetMode){ewoFire(point(e));return}if(!A.controlSelected)return;order(point(e));ui(true)});function actionPointer(el,fn){el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn();requestAnimationFrame(()=>el.blur())});el.addEventListener('click',e=>e.preventDefault())}actionPointer($('#collect'),collect);actionPointer($('#isrTask'),()=>{if(A.controlSelected){A.controlSelected=false;ui(true)}else acquire()});actionPointer($('#clear'),()=>decide('CLEAR'));actionPointer($('#intercept'),()=>decide('INTERCEPT'));actionPointer($('#tempestPriority'),cpTempestPrioritize);actionPointer($('#assessRoutine'),()=>mirageSelectJudgment('ROUTINE'));actionPointer($('#assessElevated'),()=>mirageSelectJudgment('ELEVATED'));actionPointer($('#assessWarning'),()=>mirageSelectJudgment('WARNING'));actionPointer($('#mirageSubmitJudgment'),mirageConfirmAssessment);actionPointer($('#mirageReturnToMap'),mirageCloseAssessment);actionPointer($('#mirageReopenAssessment'),mirageShowAssessment);actionPointer($('#passiveDeploy'),passiveToggleDeploy);actionPointer($('#ewoSweep'),ewoSweep);actionPointer($('#supplyUse'),supplyActivate);function deploy(){ciControllerManualEnabled=true;ciControllerClearIntelFocus();ciControllerPauseStop();ciControllerCursorHide();ciControllerFlightArmed=false;window.CIController?.reset();window.CP_MENU=false;window.CP_PAUSED=false;ciGameplayDeploy();ciRuntimeInvalidate();ciRadioResetOperation();ciRadioThreatReset();ciCommendationBeginOperation();cpRenderStrategicPriorityNAI();stopCollect();passiveReset();cpCyberReset();Object.assign(C,{raf:0,isr:0,map:0,track:0,orders:0,errors:0,lastRaf:performance.now(),maxGap:0,fps:0,fpsFrames:0,fpsAt:performance.now()});dbg=[];rec('DEPLOY','diagnostic session started');T.forEach(t=>{t.el?.remove();t.ring?.remove();t.lkp?.g?.remove()});T=[];sel=null;next=1;score=0;integrity=100;decisionCorrect=0;decisionTotal=0;resolved=0;ints=0;phase=1;campaignStationarySpawned=0;stallLogged=false;Object.assign(A,{x:145,y:510,dest:null,mode:'IDLE',heading:0,lastMove:performance.now(),loiterCenter:null,loiterAngle:0,loiterDir:1,approachAngle:0,exitUntil:0,exitStarted:0,exitTurnDir:0,exitTurnCommitted:false,sensorPosture:1,controlSelected:false});if(/^04-0[1-5]$/.test(campaignMission||'')){verdantSmartActive=false;Object.assign(A,{x:450,y:610,dest:null,mode:'IDLE',heading:0,lastMove:performance.now()});mirageReset();updateSpotReport(null,false);}else if(/^03-0[1-5]$/.test(campaignMission||'')){const vc=VERDANT_DEPLOY[campaignMission];verdantSmartActive=true;verdantTrafficSel=null;Object.assign(A,{x:vc.isr.x,y:vc.isr.y,dest:null,mode:'IDLE',heading:0,lastMove:performance.now()});verdantMissionReset();verdantResetSmartRoutes();verdantTrafficReset();updateSpotReport(null,false);}else if(campaignMission==='TUTORIAL'){Object.assign(A,{x:450,y:560,dest:null,mode:'IDLE',heading:0,lastMove:performance.now()});verdantSmartActive=false;}else{verdantSmartActive=false;}cpTempestVesselInit();$('#phase').textContent=headerMissionTitle();if(/^03-0[1-5]$/.test(campaignMission||''))verdantMissionProgress();$('#log').textContent='';$('#enemyRings').textContent='';let lk=$('#lastKnownPositions');if(lk)lk.textContent='';let df=$('#decisionFeedback');if(df)df.textContent='';$('#end').classList.remove('show');initBlue();running=false;$('#clock').textContent=(campaignMission==='ARCADE'||campaignMission==='RETRO')?'00:00':campaignMission==='TUTORIAL'?'TRAIN':/^03-0[1-5]$/.test(campaignMission||'')?'':'03:00';if(/^03-0[1-5]$/.test(campaignMission||''))verdantUpdateHud();let n=campaignMission==='TUTORIAL'?1:5;ciRadioMissionStandby();banner(campaignMission==='TUTORIAL'?'TRAINING ENVIRONMENT':String(n),700);const deploymentGeneration=ciRuntimeGeneration,deploymentMission=campaignMission;function countdownStep(){if(!ciRuntimeCurrent(deploymentGeneration,deploymentMission))return;n--;if(n>0){banner(String(n),700);ciDeploymentSchedule(countdownStep,850)}else{banner(campaignMission==='TUTORIAL'?'TRAINING // SYSTEMS ONLINE':campaignMission==='RETRO'?'SURVIVE':'PREPARE THE OPERATIONAL ENVIRONMENT',1600);if(campaignMission==='TUTORIAL'){ciRadioEvent('training')}else if(campaignMission!=='RETRO'){ciRadioEvent('prepare')}ciDeploymentSchedule(()=>{if(!ciRuntimeCurrent(deploymentGeneration,deploymentMission))return;running=true;A.mode='ON_STATION';ciRadioHangarDeployment();start=performance.now();lastSpawn=start;A.lastMove=start;if(campaignMission!=='TUTORIAL'){ciRadioEvent('commence')}if(campaignMission!=='RETRO')ciRadioEvent('isrOperational');if(campaignMission==='01-02'){spawn(false);spawn(true);spawn(true)}else if(/^06-0[1-5]$/.test(campaignMission||'')){spawn();spawn();spawn()}
+$('#asset').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!running)return;const t=cpTrackUnderISRPointer(e);if(t){C.track++;rec('TRACK_THROUGH_ISR',`${t.id} mode=${A.mode}`);sel=t;ui(true);return}acquire()});$('#map').addEventListener('pointerdown',e=>{e.preventDefault();if(verdantTrafficSel){verdantTrafficSel=null;updateSpotReport(null,false)}if(mirageSiteSel||mirageTrafficSel){mirageSiteSel=null;mirageTrafficSel=null;updateSpotReport(null,false)}C.map++;rec('MAP_POINTER',`mode=${A.mode}`);if(!running)return;if(passiveDeployMode){passivePlace(point(e));return}if(ewoTargetMode){ewoFire(point(e));return}if(!A.controlSelected)return;order(point(e));ui(true)});function actionPointer(el,fn){el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn();requestAnimationFrame(()=>el.blur())});el.addEventListener('click',e=>e.preventDefault())}actionPointer($('#collect'),collect);actionPointer($('#isrTask'),()=>{if(A.controlSelected){A.controlSelected=false;ui(true)}else acquire()});actionPointer($('#clear'),()=>decide('CLEAR'));actionPointer($('#intercept'),()=>decide('INTERCEPT'));actionPointer($('#tempestPriority'),cpTempestPrioritize);actionPointer($('#assessRoutine'),()=>mirageSelectJudgment('ROUTINE'));actionPointer($('#assessElevated'),()=>mirageSelectJudgment('ELEVATED'));actionPointer($('#assessWarning'),()=>mirageSelectJudgment('WARNING'));actionPointer($('#mirageSubmitJudgment'),mirageConfirmAssessment);actionPointer($('#mirageReturnToMap'),mirageCloseAssessment);actionPointer($('#mirageReopenAssessment'),mirageShowAssessment);actionPointer($('#passiveDeploy'),passiveToggleDeploy);actionPointer($('#ewoSweep'),ewoSweep);actionPointer($('#supplyUse'),supplyActivate);function deploy(){ciMissionAssistReset();$('#operationalReferenceMenu')?.classList.add('hidden');ciControllerManualEnabled=true;ciControllerClearIntelFocus();ciControllerPauseStop();ciControllerCursorHide();ciControllerFlightArmed=false;window.CIController?.reset();window.CP_MENU=false;window.CP_PAUSED=false;ciGameplayDeploy();ciRuntimeInvalidate();ciRadioResetOperation();ciRadioThreatReset();ciCommendationBeginOperation();cpRenderStrategicPriorityNAI();stopCollect();passiveReset();cpCyberReset();Object.assign(C,{raf:0,isr:0,map:0,track:0,orders:0,errors:0,lastRaf:performance.now(),maxGap:0,fps:0,fpsFrames:0,fpsAt:performance.now()});dbg=[];rec('DEPLOY','diagnostic session started');T.forEach(t=>{t.el?.remove();t.ring?.remove();t.lkp?.g?.remove()});T=[];sel=null;next=1;score=0;integrity=100;decisionCorrect=0;decisionTotal=0;resolved=0;ints=0;phase=1;campaignStationarySpawned=0;stallLogged=false;Object.assign(A,{x:145,y:510,dest:null,mode:'IDLE',heading:0,lastMove:performance.now(),loiterCenter:null,loiterAngle:0,loiterDir:1,approachAngle:0,exitUntil:0,exitStarted:0,exitTurnDir:0,exitTurnCommitted:false,sensorPosture:1,controlSelected:false});if(/^04-0[1-5]$/.test(campaignMission||'')){verdantSmartActive=false;Object.assign(A,{x:450,y:610,dest:null,mode:'IDLE',heading:0,lastMove:performance.now()});mirageReset();updateSpotReport(null,false);}else if(/^03-0[1-5]$/.test(campaignMission||'')){const vc=VERDANT_DEPLOY[campaignMission];verdantSmartActive=true;verdantTrafficSel=null;Object.assign(A,{x:vc.isr.x,y:vc.isr.y,dest:null,mode:'IDLE',heading:0,lastMove:performance.now()});verdantMissionReset();verdantResetSmartRoutes();verdantTrafficReset();updateSpotReport(null,false);}else if(campaignMission==='TUTORIAL'){Object.assign(A,{x:450,y:560,dest:null,mode:'IDLE',heading:0,lastMove:performance.now()});verdantSmartActive=false;}else{verdantSmartActive=false;}cpTempestVesselInit();$('#phase').textContent=headerMissionTitle();if(/^03-0[1-5]$/.test(campaignMission||''))verdantMissionProgress();$('#log').textContent='';$('#enemyRings').textContent='';let lk=$('#lastKnownPositions');if(lk)lk.textContent='';let df=$('#decisionFeedback');if(df)df.textContent='';$('#end').classList.remove('show');initBlue();running=false;$('#clock').textContent=(campaignMission==='ARCADE'||campaignMission==='RETRO')?'00:00':campaignMission==='TUTORIAL'?'TRAIN':/^03-0[1-5]$/.test(campaignMission||'')?'':'03:00';if(/^03-0[1-5]$/.test(campaignMission||''))verdantUpdateHud();let n=campaignMission==='TUTORIAL'?1:5;ciRadioMissionStandby();banner(campaignMission==='TUTORIAL'?'TRAINING ENVIRONMENT':String(n),700);const deploymentGeneration=ciRuntimeGeneration,deploymentMission=campaignMission;function countdownStep(){if(!ciRuntimeCurrent(deploymentGeneration,deploymentMission))return;n--;if(n>0){banner(String(n),700);ciDeploymentSchedule(countdownStep,850)}else{banner(campaignMission==='TUTORIAL'?'TRAINING // SYSTEMS ONLINE':campaignMission==='RETRO'?'SURVIVE':'PREPARE THE OPERATIONAL ENVIRONMENT',1600);if(campaignMission==='TUTORIAL'){ciRadioEvent('training')}else if(campaignMission!=='RETRO'){ciRadioEvent('prepare')}ciDeploymentSchedule(()=>{if(!ciRuntimeCurrent(deploymentGeneration,deploymentMission))return;running=true;A.mode='ON_STATION';ciRadioHangarDeployment();start=performance.now();lastSpawn=start;A.lastMove=start;if(campaignMission!=='TUTORIAL'){ciRadioEvent('commence')}if(campaignMission!=='RETRO')ciRadioEvent('isrOperational');if(campaignMission==='01-02'){spawn(false);spawn(true);spawn(true)}else if(/^06-0[1-5]$/.test(campaignMission||'')){spawn();spawn();spawn()}
 else if(campaignMission==='01-03'||campaignMission==='01-04'||campaignMission==='01-05'||campaignMission==='ARCADE'||/^02-/.test(campaignMission||'')||/^06-0[1-5]$/.test(campaignMission||'')){spawn();spawn();spawn()}
 else if(/^05-0[1-5]$/.test(campaignMission||'')){cpTempestMissionStart()}
 else if(campaignMission==='TUTORIAL'){/* Guided contacts are created by the tutorial steps. */}
 else if(!/^04-0[1-5]$/.test(campaignMission||'')&&!/^03-0[1-5]$/.test(campaignMission||'')){spawn(false);spawn(false);spawn(true)}
-log(campaignMission==='RETRO'?'MISSION START // CONTACT IMMINENT // RETRO':'MISSION START // CONTACT IMMINENT 0.11.6.154 // OA RUNTIME');if(/^04-0[1-5]$/.test(campaignMission||'')){const mm=mirageMissionConfig();cpNotice(campaignMission+' // '+mm.title,campaignMission==='04-03'?'ESTABLISH BASELINE // IDENTIFY DEVIATION':'ESTABLISH THE OPERATING PICTURE','intel')}else if(/^03-0[1-5]$/.test(campaignMission||'')){const vm=VERDANT_MISSIONS[campaignMission];cpNotice(campaignMission+' // '+vm.title,vm.notice,'intel')}},900)}}ciDeploymentSchedule(countdownStep,850);ui(true)}$('#copyDiag').addEventListener('click',copyDiag);$('#saveDiag').addEventListener('click',saveDiag);$('#again').addEventListener('click',deploy);document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});window.visualViewport?.addEventListener('resize',()=>rec('VIEWPORT',`${Math.round(innerWidth)}x${Math.round(innerHeight)} scale=${visualViewport.scale}`));initBlue();running=false;$('#clock').textContent=(campaignMission==='ARCADE'||campaignMission==='RETRO')?'00:00':campaignMission==='TUTORIAL'?'TRAIN':'03:00';$('#phase').textContent='MISSION STANDBY';ui(true);
+log(campaignMission==='RETRO'?'MISSION START // CONTACT IMMINENT // RETRO':'MISSION START // CONTACT IMMINENT 0.11.6.155 // OA RUNTIME');if(/^04-0[1-5]$/.test(campaignMission||'')){const mm=mirageMissionConfig();cpNotice(campaignMission+' // '+mm.title,campaignMission==='04-03'?'ESTABLISH BASELINE // IDENTIFY DEVIATION':'ESTABLISH THE OPERATING PICTURE','intel')}else if(/^03-0[1-5]$/.test(campaignMission||'')){const vm=VERDANT_MISSIONS[campaignMission];cpNotice(campaignMission+' // '+vm.title,vm.notice,'intel')}},900)}}ciDeploymentSchedule(countdownStep,850);ui(true)}$('#copyDiag').addEventListener('click',copyDiag);$('#saveDiag').addEventListener('click',saveDiag);$('#again').addEventListener('click',deploy);document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});window.visualViewport?.addEventListener('resize',()=>rec('VIEWPORT',`${Math.round(innerWidth)}x${Math.round(innerHeight)} scale=${visualViewport.scale}`));initBlue();running=false;$('#clock').textContent=(campaignMission==='ARCADE'||campaignMission==='RETRO')?'00:00':campaignMission==='TUTORIAL'?'TRAIN':'03:00';$('#phase').textContent='MISSION STANDBY';ui(true);
 $('#startMission').addEventListener('click',()=>{$('#startScreen').style.display='none';deploy()});
 window.CP_PAUSED=false;window.CP_MENU=true;window.CP_PAUSE_AT=0;
 function strategicPriorityNAIIdentifier(){const mission=String(campaignMission||''),match=mission.match(/^(\d{2}-\d{2})$/);if(match)return 'NAI-'+match[1];const series=({KESTREL:'01',VANTAGE:'02',VERDANT:'03',MIRAGE:'04',TEMPEST:'05',ARCTIC:'06'})[activeOA]||'00';return 'NAI-'+series+'-69'}
@@ -7364,11 +7458,11 @@ function cpTempestWouldCreateCycle(a,b,edges){
 let tempestVessels=[],tempestMissionContacts=[],tempestSpawned=0,tempestEvidence=0,tempestMissionStart=0,tempestLastFallback=0;
 let tempestAssociationEdges=new Set(),tempestPrioritized=new Set(),tempestExpired=new Set(),tempestSustainedMs=0,tempestIntegrityPenalty=0,tempestFailureReason='',tempestBriefingMission='05-02';
 const TEMPEST_BRIEFS={
- '05-01':{title:'SEA LANES',brief:'Establish the maritime operating picture. Four known shipping vessels continue along the original routes while additional contacts appear over time. Unknown tracks require ISR discovery and collection before disposition.',goals:['Resolve 10 maritime contacts','Collect 8 evidence reports','Maintain at least 80% intelligence integrity']},
- '05-02':{title:'DARK TRANSIT',brief:'Commercial AIS is intermittent and some identities or routes do not match observed movement. AIS loss by itself is not evidence of hostile intent. Corroborate behavior with collection and repeated ISR observations; benign anomalies remain in the traffic.',goals:['Resolve 8 maritime contacts','Collect 6 evidence reports','Corroborate 2 tracks with movement history and ISR','Maintain at least 80% intelligence integrity']},
- '05-03':{title:'SHADOW NETWORK',brief:'Develop maritime associations from observed rendezvous, coordinated movement, and shared ports. Collect both tracks in a relationship and use independent observations. Duplicate links and circular evidence do not count.',goals:['Resolve 8 maritime contacts','Collect 8 evidence reports','Establish 2 unique, evidence-supported associations','Maintain at least 80% intelligence integrity']},
- '05-04':{title:'INTERDICTION WINDOW',brief:'Legitimate shipping shares the operating area with a small number of higher-interest vessels. Collect and corroborate before prioritizing; unsupported guesses reduce intelligence integrity. Each vessel has a limited identification window.',goals:['Resolve 8 maritime contacts','Collect 6 evidence reports','Prioritize 3 supported high-interest vessels in time','Resolve 3 benign vessels correctly','Maintain at least 80% intelligence integrity']},
- '05-05':{title:'MARITIME FUSION',brief:'Integrate the maritime picture. Corroborate associations, identify high-interest vessels with supporting intelligence, and sustain priority coverage while preserving the legitimate shipping picture.',goals:['Resolve 10 maritime contacts','Collect 8 evidence reports','Establish 2 unique associations','Prioritize 3 supported high-interest vessels','Sustain priority coverage for 45 seconds','Maintain at least 80% intelligence integrity']}
+ '05-01':{title:'SEA LANES',brief:'Establish the maritime operating picture. Four known shipping vessels continue along the original routes while additional contacts appear over time. Unknown tracks require ISR discovery and collection before disposition.',goals:['Resolve 10 maritime contacts','Collect 8 evidence reports','Maintain at least 80% intelligence integrity'],guide:'Move your aircraft near unknown vessels and use COLLECT. CLEAR legitimate shipping and INTERCEPT confirmed hostile contacts.'},
+ '05-02':{title:'DARK TRANSIT',brief:'Commercial AIS is intermittent and some identities or routes do not match observed movement. AIS loss by itself is not evidence of hostile intent. Corroborate behavior with collection and repeated ISR observations; benign anomalies remain in the traffic.',goals:['Resolve 8 maritime contacts','Collect 6 evidence reports','Corroborate 2 tracks with movement history and ISR','Maintain at least 80% intelligence integrity'],guide:'Keep vessels inside sensor coverage to build movement history and use COLLECT. Look for route or identity discrepancies. Missing AIS information alone does not mean a vessel is hostile.'},
+ '05-03':{title:'SHADOW NETWORK',brief:'Develop maritime associations from observed rendezvous, coordinated movement, and shared ports. Collect both tracks in a relationship and use independent observations. Duplicate links and circular evidence do not count.',goals:['Resolve 8 maritime contacts','Collect 8 evidence reports','Establish 2 unique, evidence-supported associations','Maintain at least 80% intelligence integrity'],guide:'Keep vessels within sensor coverage and COLLECT both vessels in a suspected relationship. Allow movement history to develop before clearing or intercepting them.'},
+ '05-04':{title:'INTERDICTION WINDOW',brief:'Legitimate shipping shares the operating area with a small number of higher-interest vessels. Collect and corroborate before prioritizing; unsupported guesses reduce intelligence integrity. Each vessel has a limited identification window.',goals:['Resolve 8 maritime contacts','Collect 6 evidence reports','Prioritize 3 supported high-interest vessels in time','Resolve 3 benign vessels correctly','Maintain at least 80% intelligence integrity'],guide:'Keep vessels within sensor coverage and COLLECT them. Check for route or identity discrepancies. Use PRIORITY SET on supported high-interest vessels before their window closes. CLEAR legitimate shipping.'},
+ '05-05':{title:'MARITIME FUSION',brief:'Integrate the maritime picture. Corroborate associations, identify high-interest vessels with supporting intelligence, and sustain priority coverage while preserving the legitimate shipping picture.',goals:['Resolve 10 maritime contacts','Collect 8 evidence reports','Establish 2 unique associations','Prioritize 3 supported high-interest vessels','Sustain priority coverage for 45 seconds','Maintain at least 80% intelligence integrity'],guide:'COLLECT vessels and develop relationships through observation. Use PRIORITY SET on three supported high-interest vessels. Allow the 45-second hold counter to finish while completing your remaining objectives.'}
 };
 let tempestMissionStats={corroborated:new Set(),benign:new Set()},tempestPrioritySince=0,tempestUiReady=false;
 
@@ -7631,7 +7725,7 @@ function cpTempestRoutePreview(){
  }
 }
 function cpTempestRaster(){const im=document.getElementById('tempestRaster');if(!im)return;if(activeOA!=='TEMPEST'){im.setAttribute('visibility','hidden');im.removeAttribute('href');return}im.removeAttribute('href');im.setAttribute('visibility','hidden')}
-function cpSetOAVisual(oa){cpInvalidateVerdantAspect();const w=$('#mapWrap'),brand=document.querySelector('.brand-block small'),map=$('#map');if(!w)return;const retroDisplay=oa==='RETRO';activeOA=['VANTAGE','VERDANT','MIRAGE','TEMPEST','ARCTIC'].includes(oa)?oa:'KESTREL';['vantage','verdant','mirage','tempest','arctic'].forEach(k=>w.classList.toggle('oa-'+k,activeOA===k.toUpperCase()));if(map)map.setAttribute('preserveAspectRatio',activeOA==='VERDANT'?'none':'xMidYMid meet');if(brand)brand.textContent=retroDisplay?'v0.11.6.154 // OA RETRO // BLANK CANVAS // RETRO CONTACT IMMINENT':'v0.11.6.154 // OA '+(activeOA==='ARCTIC'?'POLARIS':activeOA)+' // GEOMETRIC GRID';initBlue();if(activeOA!=='MIRAGE'){if($('#mirageSites'))$('#mirageSites').textContent='';if($('#mirageTraffic'))$('#mirageTraffic').textContent='';if($('#miragePopulation'))$('#miragePopulation').textContent='';}cpVerdantRaster();cpTempestRaster();cpTempestRoutePreview();cpRenderStrategicPriorityNAI();cpRenderVerdantRoutes();requestAnimationFrame(()=>{window.ciPhysicalPhoneMapFit?.();cpVerdantHexAspect();requestAnimationFrame(()=>{window.ciPhysicalPhoneMapFit?.();cpVerdantHexAspect()})});}
+function cpSetOAVisual(oa){cpInvalidateVerdantAspect();const w=$('#mapWrap'),brand=document.querySelector('.brand-block small'),map=$('#map');if(!w)return;const retroDisplay=oa==='RETRO';activeOA=['VANTAGE','VERDANT','MIRAGE','TEMPEST','ARCTIC'].includes(oa)?oa:'KESTREL';['vantage','verdant','mirage','tempest','arctic'].forEach(k=>w.classList.toggle('oa-'+k,activeOA===k.toUpperCase()));if(map)map.setAttribute('preserveAspectRatio',activeOA==='VERDANT'?'none':'xMidYMid meet');if(brand)brand.textContent=retroDisplay?'v0.11.6.155 // OA RETRO // BLANK CANVAS // RETRO CONTACT IMMINENT':'v0.11.6.155 // OA '+(activeOA==='ARCTIC'?'POLARIS':activeOA)+' // GEOMETRIC GRID';initBlue();if(activeOA!=='MIRAGE'){if($('#mirageSites'))$('#mirageSites').textContent='';if($('#mirageTraffic'))$('#mirageTraffic').textContent='';if($('#miragePopulation'))$('#miragePopulation').textContent='';}cpVerdantRaster();cpTempestRaster();cpTempestRoutePreview();cpRenderStrategicPriorityNAI();cpRenderVerdantRoutes();requestAnimationFrame(()=>{window.ciPhysicalPhoneMapFit?.();cpVerdantHexAspect();requestAnimationFrame(()=>{window.ciPhysicalPhoneMapFit?.();cpVerdantHexAspect()})});}
 
 
 function cpRefreshVerdant(){for(let n=1;n<=5;n++){const id='03-0'+n,b=$('#mission03'+String(n).padStart(2,'0')),st=$('#mission03'+String(n).padStart(2,'0')+'Status'),available=campaignMissionUnlocked(id),done=progressionComplete('ci-c03-0'+n+'-complete');if(b){b.disabled=!available;b.classList.toggle('available',available)}if(st)st.textContent=progressionStatusLabel('ci-c03-0'+n+'-complete',available,done)}}
@@ -7751,16 +7845,16 @@ function cpTempestRefresh(){
  ['05-02','05-03','05-04','05-05'].forEach((id,i)=>{let b=document.getElementById('mission'+id.replace('-',''));if(!b){b=document.createElement('button');b.type='button';b.id='mission'+id.replace('-','');b.className='mission-row';b.innerHTML='<b>'+id+' // '+TEMPEST_BRIEFS[id].title+'</b><span></span>';b.addEventListener('click',()=>cpTempestBrief(id));list.appendChild(b)}const available=cpTempestUnlocked(id),done=progressionComplete('ci-c05-'+id.slice(-2)+'-complete'),sp=b.querySelector('span');b.disabled=!available;b.classList.toggle('available',available);if(sp)sp.textContent=progressionStatusLabel('ci-c05-'+id.slice(-2)+'-complete',available,done)});
 }
 function cpTempestBrief(id){if(!cpTempestUnlocked(id))return;tempestBriefingMission=id;let o=$('#briefingTempest');if(!o){o=document.createElement('div');o.id='briefingTempest';o.className='gameoverlay ci-popup-overlay';o.innerHTML='<div class="menupanel briefingpanel briefingpanel-tempest ci-popup-panel ci-popup-structured ci-operational-popup"><div class="ci-popup-header ci-operational-header"><div class="menu-kicker">CAMPAIGN 05 // OA TEMPEST</div><div class="menu-title small" id="tempestBriefTitle"></div></div><div class="briefing-scroll ci-popup-body ci-operational-body" data-ci-menu-scroll><p class="brief-copy" id="tempestBriefCopy"></p><div class="objectives"><div>MISSION OBJECTIVES</div><div id="tempestBriefGoals"></div><div>EXECUTION GUIDANCE</div><p id="tempestBriefGuidance"></p></div></div><div class="briefing-actions ci-popup-footer ci-operational-footer"><button id="tempestBriefBegin" class="menu-primary">BEGIN OPERATION</button><button id="tempestBriefBack" class="menu-secondary active">BACK TO CAMPAIGN</button></div></div>';document.body.appendChild(o);$('#tempestBriefBegin').addEventListener('click',()=>cpBeginTempest(tempestBriefingMission));$('#tempestBriefBack').addEventListener('click',()=>{o.classList.add('hidden');$('#campaignMenu').classList.remove('hidden')})}
- const b=TEMPEST_BRIEFS[id];$('#tempestBriefTitle').textContent=id+' // '+b.title;$('#tempestBriefBegin').textContent=id==='05-05'?'BEGIN FINAL OPERATION':'BEGIN OPERATION';$('#tempestBriefCopy').textContent=b.brief;$('#tempestBriefGoals').innerHTML=b.goals.map(x=>'<p>'+x+'</p>').join('');$('#tempestBriefGuidance').textContent=id==='05-01'?'Use ISR to discover unknown maritime tracks, collect evidence reports, then clear confirmed benign traffic or intercept confirmed hostile contacts. Base every disposition on collected evidence to protect intelligence integrity.':id==='05-04'||id==='05-05'?'Select and collect maritime tracks inside ISR coverage, resolve contacts from evidence, then prioritize corroborated high-interest vessels before their 3-minute window closes.':id==='05-03'?'Collect both tracks and observe each repeatedly under ISR to establish a unique shared-port or coordinated-movement association.':'Collect contacts and observe them repeatedly inside ISR coverage; AIS gaps alone do not establish intent.';$('#campaignMenu').classList.add('hidden');o.classList.remove('hidden')
+ const b=TEMPEST_BRIEFS[id];$('#tempestBriefTitle').textContent=id+' // '+b.title;$('#tempestBriefBegin').textContent=id==='05-05'?'BEGIN FINAL OPERATION':'BEGIN OPERATION';$('#tempestBriefCopy').textContent=b.brief;$('#tempestBriefGoals').innerHTML=b.goals.map(x=>'<p>'+x+'</p>').join('');$('#tempestBriefGuidance').textContent=b.guide;$('#campaignMenu').classList.add('hidden');o.classList.remove('hidden')
 }function cpBeginTempest(id){if(!cpTempestUnlocked(id))return;missionTransition(id+' // '+TEMPEST_BRIEFS[id].title,'OA TEMPEST // LOADING OPERATION',()=>cpBeginTempestNow(id))}
 function cpBeginTempestNow(id){if(!cpTempestUnlocked(id))return;ciSelectMusicContext('campaign');musicSetMode('mission');campaignMenuOA='TEMPEST';campaignMission=id;campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignCollectionInterrupted=0;campaignFinished=false;campaignCompromise=0;tempestFailureReason='';cpSetOAVisual('TEMPEST');cpHideCampaignOverlays();$('#briefingTempest')?.classList.add('hidden');window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();last=performance.now()}
 /* CAMPAIGN 06 // POLARIS // FIVE-MISSION FIELDING */
 const POLARIS_BRIEFS={
- '06-01':{title:'ICE WATCH',brief:'Initial reporting indicates unfamiliar movement across the POLARIS archipelago. Routine research, rescue, and supply activity remains active. Establish a clean baseline before elevating any contact.',goals:['Resolve 8 contacts correctly','Collect supporting ISR on 4 contacts','Maintain at least 80% intelligence integrity'],guide:'Task ISR over the active corridors. Collect each unknown before classifying; clear routine research, rescue, and supply tracks, and intercept only confirmed threats.'},
- '06-02':{title:'DRIFT SIGNATURE',brief:'The baseline shows recurrent movement around the island corridors. Determine which contacts follow established patterns and which depart from them.',goals:['Resolve 9 contacts correctly','Re-observe 4 contacts after they leave ISR coverage','Maintain at least 80% intelligence integrity'],guide:'Observe a contact, allow it to leave ISR coverage, then reacquire it. Repeated observations develop track history and distinguish routine drift from anomalous movement.'},
- '06-03':{title:'RELAY SILENCE',brief:'Several remote relay sites report intermittent traffic and unexplained signal loss. Correlate independently observed contacts with the sites before drawing conclusions.',goals:['Resolve 9 contacts correctly','Establish 3 evidence-supported relay associations','Maintain at least 80% intelligence integrity'],guide:'The blue infrastructure sites are the relay network. Re-observe a contact near the same site at least twice, collect it, then issue the supported disposition. Each unique contact/site link counts once.'},
- '06-04':{title:'POLAR WINDOW',brief:'Polar communications alternate between a clear satellite look window and a predictable signal shadow. Evidence gathered during a clear window is required to establish the northern route picture.',goals:['Resolve 10 contacts correctly','Collect evidence from 5 contacts during clear windows','Maintain at least 80% intelligence integrity'],guide:'The satellite look cycle is deterministic: CLEAR WINDOW for 40 seconds, then SIGNAL SHADOW for 20 seconds. The objective ribbon shows the current state. Collect distinct contacts during clear windows; use shadow periods to reposition ISR.'},
- '06-05':{title:'NORTH PASSAGE',brief:'Integrate the POLARIS picture across research, rescue, supply, and unidentified movement. Establish which contacts support the remote relay network while preserving legitimate activity.',goals:['Resolve 12 contacts correctly','Collect evidence from 8 distinct contacts','Establish 2 evidence-supported relay associations','Maintain at least 80% intelligence integrity'],guide:'Combine repeated observation near relay sites with evidence-based classification. A location alone does not establish hostile intent; preserve routine research, rescue, and supply traffic.'}
+ '06-01':{title:'ICE WATCH',brief:'Initial reporting indicates unfamiliar movement across the POLARIS archipelago. Routine research, rescue, and supply activity remains active. Establish a clean baseline before elevating any contact.',goals:['Resolve 8 contacts correctly','Collect supporting ISR on 4 contacts','Maintain at least 80% intelligence integrity'],guide:'Move your aircraft near unknown contacts and use COLLECT. CLEAR legitimate research, rescue and supply traffic. INTERCEPT confirmed threats.'},
+ '06-02':{title:'DRIFT SIGNATURE',brief:'The baseline shows recurrent movement around the island corridors. Determine which contacts follow established patterns and which depart from them.',goals:['Resolve 9 contacts correctly','Re-observe 4 contacts after they leave ISR coverage','Maintain at least 80% intelligence integrity'],guide:'Observe a contact, allow it to leave sensor coverage, then return to observe it again before clearing or intercepting.'},
+ '06-03':{title:'RELAY SILENCE',brief:'Several remote relay sites report intermittent traffic and unexplained signal loss. Correlate independently observed contacts with the sites before drawing conclusions.',goals:['Resolve 9 contacts correctly','Establish 3 evidence-supported relay associations','Maintain at least 80% intelligence integrity'],guide:'Find contacts near blue relay sites. Observe the same contact near the same site at least twice, then COLLECT and correctly resolve it.'},
+ '06-04':{title:'POLAR WINDOW',brief:'Polar communications alternate between a clear satellite look window and a predictable signal shadow. Evidence gathered during a clear window is required to establish the northern route picture.',goals:['Resolve 10 contacts correctly','Collect evidence from 5 contacts during clear windows','Maintain at least 80% intelligence integrity'],guide:'Watch the window countdown above the map. Complete COLLECT on different contacts during the 40-second CLEAR WINDOW. Use the 20-second SIGNAL SHADOW to reposition your aircraft.'},
+ '06-05':{title:'NORTH PASSAGE',brief:'Integrate the POLARIS picture across research, rescue, supply, and unidentified movement. Establish which contacts support the remote relay network while preserving legitimate activity.',goals:['Resolve 12 contacts correctly','Collect evidence from 8 distinct contacts','Establish 2 evidence-supported relay associations','Maintain at least 80% intelligence integrity'],guide:'COLLECT different contacts. Observe contacts near the same blue relay site at least twice before correctly clearing or intercepting them. Watch the relay and evidence counters.'}
 };
 const POLARIS_OBJECTIVES={
  '06-01':{resolve:8,metric:'evidence',metricLabel:'EVIDENCE',metricTarget:4,third:'integrity',thirdLabel:'INTEGRITY'},
@@ -7798,7 +7892,7 @@ function cpPolarisBrief(id){if(!cpPolarisUnlocked(id))return;polarisBriefingMiss
 function cpPolarisBegin(id){if(!cpPolarisUnlocked(id))return;missionTransition(id+' // '+POLARIS_BRIEFS[id].title,'OA POLARIS // LOADING OPERATION',()=>cpPolarisBeginNow(id))}
 function cpPolarisBeginNow(id){if(!cpPolarisUnlocked(id))return;ciSelectMusicContext('campaign');musicSetMode('mission');campaignMenuOA='ARCTIC';campaignMission=id;campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignCollectionInterrupted=0;campaignFinished=false;campaignCompromise=0;cpPolarisReset();cpSetOAVisual('ARCTIC');cpHideCampaignOverlays();$('#briefingPolaris')?.classList.add('hidden');window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();last=performance.now()}
 $('#resultRetry')?.addEventListener('click',e=>{if(!cpPolarisId())return;e.preventDefault();e.stopImmediatePropagation();cpPolarisBegin(campaignMission)},true);
-function cpHideCampaignOverlays(){['campaignMenu','briefing0101','briefing0102','briefing0103','briefing0104','briefing0105','briefing0301','briefing0302','briefing0303','briefing0304','briefing0305','briefing0401','briefing0402','briefing0403','briefing0404','briefing0405','briefingTempest','briefingPolaris','campaignResult'].forEach(id=>$('#'+id)?.classList.add('hidden'))}
+function cpHideCampaignOverlays(){['operationalReferenceMenu','campaignMenu','briefing0101','briefing0102','briefing0103','briefing0104','briefing0105','briefing0301','briefing0302','briefing0303','briefing0304','briefing0305','briefing0401','briefing0402','briefing0403','briefing0404','briefing0405','briefingTempest','briefingPolaris','campaignResult'].forEach(id=>$('#'+id)?.classList.add('hidden'))}
 let campaignMenuOA='KESTREL';function refreshCampaignOAClassification(now=performance.now()){
  const areas={
   KESTREL:{num:'01',name:'KESTREL',theme:'FOUNDATION',pane:'campaignPaneKestrel'},
@@ -7927,7 +8021,576 @@ function cpBegin0102Now(){if(!campaignMissionUnlocked('01-02'))return;ciSelectMu
 
 function cpBegin0101(){missionTransition('01-01 // ESTABLISH','OA KESTREL // LOADING OPERATION',cpBegin0101Now)}
 function cpBegin0101Now(){ciSelectMusicContext('campaign');musicSetMode('mission');campaignMission='01-01';campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignFinished=false;cpHideCampaignOverlays();window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();last=performance.now()}
-function outcomeFeedback(pass){ciRadioMissionOutcome(pass);ciRadioCampaignOutcome(pass);ciCommendationFinishCampaign(pass);const overlay=$('#campaignResult'),region=String(campaignMission||'').slice(0,2),oa={'01':'KESTREL','02':'VANTAGE','03':'VERDANT','04':'MIRAGE','05':'TEMPEST','06':'POLARIS'}[region],kicker=$('#resultKicker');if(kicker&&oa)kicker.textContent='CAMPAIGN '+region+' // OA '+oa;$('#resultReturnCommand')?.classList.toggle('hidden',pass);if(pass){playAsset(missionSuccessAudio,.9,'sfx');banner('MISSION COMPLETE // CONDITIONS SET',2200);overlay.classList.remove('loss-flash');overlay.classList.add('win-flash')}else{playAsset(missionFailAudio,.95,'sfx');banner('MISSION FAILURE // CONDITIONS NOT SET',2600);overlay.classList.remove('win-flash');overlay.classList.add('loss-flash')}}
+/* .155 Shared After-Action Report Foundation */
+
+function ciAARNode(tag, className, text){
+    const el=document.createElement(tag);
+    if(className)el.className=className;
+    if(text!==undefined&&text!==null)el.textContent=String(text);
+    return el;
+}
+
+function ciAARSection(parent,title){
+    const section=ciAARNode('section','ci-aar-section');
+    section.appendChild(ciAARNode('h3','ci-aar-section-title',title));
+    parent.appendChild(section);
+    return section;
+}
+
+function ciAARMetric(label,value,state='neutral'){
+    return {label,value:String(value),state};
+}
+
+function ciAARObjective(label,actual,target,options={}){
+    const direction=options.direction||'minimum';
+    const unit=options.unit||'';
+    const met=direction==='below'?actual<target:actual>=target;
+    const format=options.format||((value)=>String(value)+unit);
+    const targetText=direction==='below'
+        ?'BELOW '+format(target)
+        :format(target)+' MINIMUM';
+
+    return {
+        label,
+        actual:format(actual),
+        target:targetText,
+        met,
+        advice:options.advice||''
+    };
+}
+
+/* .155 Campaign AAR Objective Adapter */
+
+function ciAARCampaignObjectives(id){
+    const objectives=[];
+
+    const add=(label,actual,target,options={})=>{
+        if(!Number.isFinite(actual)||!Number.isFinite(target))return;
+        objectives.push(ciAARObjective(label,actual,target,options));
+    };
+
+    if(id!==campaignMission)return objectives;
+
+    const percent={
+        unit:'%',
+        format:value=>String(Math.round(value*100)/100)+'%',
+        advice:'Identify contacts before selecting their disposition to preserve intelligence integrity.'
+    };
+
+    const resolveAdvice='Identify and correctly resolve additional contacts.';
+
+    if(/^01-0[1-5]$/.test(id||'')){
+        const targets={
+            '01-01':10,
+            '01-02':12,
+            '01-03':14,
+            '01-04':14,
+            '01-05':16
+        };
+
+        add('Correct dispositions',campaignCorrect,targets[id],{
+            advice:resolveAdvice
+        });
+
+        if(id==='01-02'){
+            add('Stationary contacts assessed',campaignStationaryAssessed,4,{
+                advice:'Locate and collect against additional stationary contacts.'
+            });
+        }
+
+        if(id==='01-03'){
+            add('Proximity contacts assessed',campaignProximityAssessed,5,{
+                advice:'Collect against additional contacts near friendly sites.'
+            });
+        }
+
+        if(id==='01-04'||id==='01-05'){
+            add('Hostile collection interrupted',campaignCollectionInterrupted,id==='01-05'?5:4,{
+                advice:'Prioritize hostile contacts collecting against friendly sites.'
+            });
+
+            add('OE compromise',campaignCompromise,id==='01-05'?50:60,{
+                ...percent,
+                direction:'below',
+                advice:'Interrupt hostile collection and use available mitigation support.'
+            });
+        }
+
+        add('Intelligence integrity',integrity,80,percent);
+    }
+
+    if(/^02-0[1-5]$/.test(id||'')){
+        const s=campaign02Stats();
+
+        const targets={
+            '02-01':8,
+            '02-02':10,
+            '02-03':10,
+            '02-04':12,
+            '02-05':14
+        };
+
+        add('Correct dispositions',campaignCorrect,targets[id],{
+            advice:resolveAdvice
+        });
+
+        if(id==='02-01'){
+            add('Continuity tracks',s.continuity,4,{
+                advice:'Allow observed contacts to leave sensor coverage, then reacquire them.'
+            });
+        }
+
+        if(id==='02-02'){
+            add('Recurring location patterns',s.patterns,3,{
+                advice:'Re-observe known contacts near activity areas.'
+            });
+        }
+
+        if(id==='02-03'){
+            add('Association events',s.associations,3,{
+                advice:'Observe groups of contacts together before resolving them.'
+            });
+        }
+
+        if(id==='02-04'||id==='02-05'){
+            add('Supported relationships',s.supported,3,{
+                advice:'Maintain observation of affiliated contacts to develop relationships.'
+            });
+
+            add('Established networks',s.established,1,{
+                advice:'Develop three supported relationships to establish the network.'
+            });
+
+            add('OE compromise',campaignCompromise,id==='02-05'?50:60,{
+                ...percent,
+                direction:'below',
+                advice:'Control OE compromise through correct dispositions and available mitigation.'
+            });
+        }
+
+        if(id==='02-05'){
+            add('Intelligence integrity',integrity,80,percent);
+        }
+    }
+
+    if(/^03-0[1-5]$/.test(id||'')){
+        const config=VERDANT_MISSIONS[id];
+        const values=verdantMissionValues(id);
+
+        const labels={
+            '03-01':['Routes confirmed','Traffic classified','Recurring movement'],
+            '03-02':['Recurring movement','Anomalous movement','Traffic classified'],
+            '03-03':['Recurring movement','Transfer relationships','Traffic classified'],
+            '03-04':['Anomalous movement','Threat signatures','Traffic classified'],
+            '03-05':['Actionable traffic','Legitimate traffic','Traffic classified']
+        };
+
+        const advice={
+            '03-01':[
+                'Observe traffic moving along additional routes.',
+                'Collect against additional traffic contacts.',
+                'Revisit known moving contacts.'
+            ],
+            '03-02':[
+                'Revisit known contacts along their routes.',
+                'Observe contacts displaying unusual movement.',
+                'Classify additional traffic contacts.'
+            ],
+            '03-03':[
+                'Develop recurring movement through repeated observations.',
+                'Observe repeated movement between locations.',
+                'Classify additional traffic contacts.'
+            ],
+            '03-04':[
+                'Revisit contacts displaying unusual movement.',
+                'Collect additional evidence against irregular or hostile traffic.',
+                'Classify additional traffic contacts.'
+            ],
+            '03-05':[
+                'Identify and intercept actionable hostile or irregular traffic.',
+                'Correctly clear legitimate traffic.',
+                'Classify additional traffic contacts.'
+            ]
+        };
+
+        if(config&&labels[id]){
+            config.goals.forEach((target,index)=>{
+                add(labels[id][index],values[index],target,{
+                    advice:advice[id][index]
+                });
+            });
+        }
+    }
+
+    if(/^05-0[1-5]$/.test(id||'')){
+        const g=TEMPEST_CAMPAIGN_OBJECTIVES[id];
+        const m=cpTempestMetrics();
+
+        if(g){
+            const fields=[
+                ['Contacts resolved','resolved','resolve',resolveAdvice],
+                ['Collection evidence','evidence','evidence','Complete collection against additional vessels.'],
+                ['Corroborated contacts','corroborated','corroborated','Develop supporting movement and identity evidence.'],
+                ['Vessel associations','associations','associations','Observe related vessels together and collect against both.'],
+                ['Supported priorities','prioritized','prioritized','Use PRIORITY SET on supported high-interest vessels.'],
+                ['Legitimate shipping resolved','legitimate','legitimate','Correctly clear legitimate shipping.']
+            ];
+
+            for(const [label,valueKey,targetKey,advice] of fields){
+                if(g[targetKey]>0){
+                    add(label,m[valueKey],g[targetKey],{advice});
+                }
+            }
+
+            if(g.sustainedMs>0){
+                add('Priority hold duration',m.sustainedMs,g.sustainedMs,{
+                    format:value=>String(Math.floor(value/1000))+' SEC',
+                    advice:'Establish the required priorities and allow the hold counter to finish.'
+                });
+            }
+
+            add('Intelligence integrity',m.integrity,g.integrity,percent);
+        }
+    }
+
+    if(/^06-0[1-5]$/.test(id||'')){
+        const g=POLARIS_OBJECTIVES[id];
+        const m=cpPolarisCounts();
+
+        const labels={
+            evidence:'Unique collection evidence',
+            clearEvidence:'Clear-window evidence',
+            reobserved:'Re-observed tracks',
+            relay:'Relay associations',
+            integrity:'Intelligence integrity'
+        };
+
+        const advice={
+            evidence:'Complete collection against additional contacts.',
+            clearEvidence:'Complete collection during the clear window.',
+            reobserved:'Allow known contacts to leave sensor coverage, then reacquire them.',
+            relay:'Observe the same contact near the same relay site at least twice.'
+        };
+
+        if(g){
+            add('Contacts resolved',m.resolved,g.resolve,{
+                advice:resolveAdvice
+            });
+
+            add(labels[g.metric],m[g.metric],g.metricTarget,{
+                advice:advice[g.metric]
+            });
+
+            if(g.third==='relay'&&g.metric!=='relay'){
+                add(labels.relay,m.relay,g.thirdTarget,{
+                    advice:advice.relay
+                });
+            }
+
+            add('Intelligence integrity',m.integrity,80,percent);
+        }
+    }
+
+    if(/^04-0[1-5]$/.test(id||'')&&id===campaignMission){
+        const config=MIRAGE_MISSIONS[id];
+        const values=mirageMissionValues();
+
+        const labels={
+            '04-01':[
+                'Infrastructure sites characterized',
+                'Traffic contacts identified',
+                'Infrastructure links established'
+            ],
+            '04-02':[
+                'Site capabilities assessed',
+                'Infrastructure links established',
+                'Networks established'
+            ],
+            '04-03':[
+                'Posture deviations identified',
+                'Deviations corroborated',
+                'Contacts re-observed'
+            ],
+            '04-04':[
+                'Indicators developed',
+                'Indicators corroborated',
+                'Contacts re-observed'
+            ],
+            '04-05':[
+                'Warning indicators developed',
+                'Indicators corroborated',
+                'Contacts re-observed'
+            ]
+        };
+
+        const advice={
+            '04-01':[
+                'Complete collection against additional infrastructure sites.',
+                'Identify additional unknown traffic contacts.',
+                'Observe identified traffic near characterized infrastructure.'
+            ],
+            '04-02':[
+                'Use ASSESS CAPABILITY on additional infrastructure sites.',
+                'Observe identified traffic moving near assessed sites.',
+                'Develop relationships between traffic and multiple assessed sites.'
+            ],
+            '04-03':[
+                'Re-observe contacts displaying unusual posture.',
+                'Develop supporting relationships between anomalous traffic and assessed sites.',
+                'Complete re-observation on additional contacts.'
+            ],
+            '04-04':[
+                'Re-observe contacts to develop additional indicators.',
+                'Gather supporting evidence for developed indicators.',
+                'Complete re-observation on additional contacts.'
+            ],
+            '04-05':[
+                'Use RE-OBSERVE WARNING to develop additional warning indicators.',
+                'Gather supporting evidence for developed warning indicators.',
+                'Complete re-observation on additional contacts.'
+            ]
+        };
+
+        if(config&&labels[id]){
+            config.goals.forEach((target,index)=>{
+                add(labels[id][index],values[index],target,{
+                    advice:advice[id][index]
+                });
+            });
+        }
+    }
+
+    if(id==='04-05'){
+        const submitted=mirageAssessment||'NOT SUBMITTED';
+
+        objectives.push({
+            label:'Analytic judgment',
+            actual:submitted,
+            target:'WARNING REQUIRED',
+            met:submitted==='WARNING',
+            advice:'Evaluate the combined significance of independent indicators, corroborated infrastructure relationships and deviations from the established baseline.'
+        });
+    }
+
+    return objectives;
+}
+
+/* END .155 Campaign AAR Objective Adapter */
+
+function ciAARRender(host,data){
+    if(!host||!data)return false;
+
+    const report=ciAARNode('div','ci-aar-report');
+    const state=data.state==='success'?'success':
+        data.state==='failure'?'failure':'neutral';
+
+    const status=ciAARNode('div','ci-aar-status ci-aar-'+state);
+    status.appendChild(ciAARNode('strong','ci-aar-status-label',data.status||'AFTER-ACTION REPORT'));
+
+    if(data.mission){
+        status.appendChild(ciAARNode('span','ci-aar-mission',data.mission));
+    }
+
+    report.appendChild(status);
+
+    if(Array.isArray(data.metrics)&&data.metrics.length){
+        const grid=ciAARNode('div','ci-aar-metrics');
+
+        for(const metric of data.metrics){
+            const tone=['success','failure','gold'].includes(metric.state)
+                ?metric.state:'neutral';
+
+            const card=ciAARNode('div','ci-aar-metric ci-aar-'+tone);
+            card.appendChild(ciAARNode('strong','ci-aar-metric-value',metric.value));
+            card.appendChild(ciAARNode('span','ci-aar-metric-label',metric.label));
+            grid.appendChild(card);
+        }
+
+        report.appendChild(grid);
+    }
+
+    if(Array.isArray(data.objectives)&&data.objectives.length){
+        const section=ciAARSection(report,'MISSION OBJECTIVES');
+
+        for(const objective of data.objectives){
+            const row=ciAARNode('div','ci-aar-objective ci-aar-'+(objective.met?'success':'failure'));
+
+            row.appendChild(ciAARNode('span','ci-aar-objective-label',objective.label));
+
+            const values=ciAARNode('div','ci-aar-objective-values');
+            values.appendChild(ciAARNode('strong','ci-aar-objective-actual',objective.actual));
+            values.appendChild(ciAARNode('span','ci-aar-objective-target',objective.target));
+            row.appendChild(values);
+
+            row.appendChild(ciAARNode('span','ci-aar-objective-status',objective.met?'MET':'NOT MET'));
+            section.appendChild(row);
+        }
+    }
+
+    if(Array.isArray(data.details)&&data.details.length){
+        const section=ciAARSection(report,'OPERATIONAL STATISTICS');
+
+        for(const detail of data.details){
+            const row=ciAARNode('div','ci-aar-detail');
+            row.appendChild(ciAARNode('span','ci-aar-detail-label',detail.label));
+            row.appendChild(ciAARNode('strong','ci-aar-detail-value',detail.value));
+            section.appendChild(row);
+        }
+    }
+
+    if(data.assessment){
+        const section=ciAARSection(report,'OPERATIONAL ASSESSMENT');
+        section.appendChild(ciAARNode('p','ci-aar-copy',data.assessment));
+    }
+
+    const recommendations=Array.isArray(data.recommendations)
+        ?data.recommendations.filter(Boolean):[];
+
+    if(recommendations.length){
+        const section=ciAARSection(report,'RECOMMENDED IMPROVEMENT');
+
+        for(const recommendation of recommendations){
+            section.appendChild(ciAARNode('p','ci-aar-copy',recommendation));
+        }
+    }
+
+    host.replaceChildren(report);
+
+    const scrollHost=host.closest('[data-ci-menu-scroll]');
+    if(scrollHost)scrollHost.scrollTop=0;
+
+    return true;
+}
+
+/* END .155 Shared After-Action Report Foundation */
+
+/* .155 Live Campaign After-Action Report */
+
+function ciAARCampaignRender(pass){
+    const id=String(campaignMission||'');
+    const host=$('#resultBody');
+
+    if(!host||!/^0[1-6]-0[1-5]$/.test(id))return false;
+
+    const original=host.innerHTML;
+
+    try{
+        const objectives=ciAARCampaignObjectives(id);
+
+        if(!objectives.length){
+            throw new Error('No campaign objective data for '+id);
+        }
+
+        const met=objectives.filter(row=>row.met).length;
+        const unmet=objectives.filter(row=>!row.met);
+
+        const metrics=[
+            ciAARMetric('MISSION SCORE',
+                Math.max(0,Math.round(score)).toLocaleString('en-US'),
+                'gold'),
+            ciAARMetric('OBJECTIVES MET',
+                met+' / '+objectives.length,
+                met===objectives.length?'success':'failure')
+        ];
+
+        const integrityObjective=objectives.find(
+            row=>row.label==='Intelligence integrity'
+        );
+
+        if(integrityObjective){
+            metrics.push(ciAARMetric(
+                'INTEL INTEGRITY',
+                integrityObjective.actual,
+                integrityObjective.met?'success':'failure'
+            ));
+        }
+
+        const details=[];
+
+        if(/^01-/.test(id)){
+            details.push(
+                {label:'Contacts identified',value:campaignIds},
+                {label:'Hostile / irregular resolved',value:campaignThreatResolved},
+                {label:'Friendly / neutral resolved',value:campaignNonThreatResolved}
+            );
+        }
+
+        if(id==='04-05'&&mirageAssessment){
+            details.push(
+                {label:'Submitted judgment',value:mirageAssessment},
+                {label:'Supported judgment',value:'WARNING'},
+                {label:'Assessment confidence',
+                    value:mirageAssessment==='WARNING'?'HIGH':'LOW'}
+            );
+        }
+
+        const recommendations=pass?[]:[
+            ...new Set(unmet.map(row=>row.advice).filter(Boolean))
+        ];
+
+        let assessment;
+
+        if(pass){
+            assessment=met===objectives.length
+                ?'Mission completed successfully. All reported objectives were satisfied.'
+                :'Mission completed successfully according to the operational completion criteria.';
+        }else{
+            assessment=unmet.length
+                ?'Mission unsuccessful. Review the unmet operational objectives and recommended improvements.'
+                :'Mission unsuccessful. Review the recorded mission outcome for additional conditions affecting completion.';
+        }
+
+        const legacy=document.createElement('div');
+        legacy.innerHTML=original;
+
+        legacy.querySelectorAll('br').forEach(
+            node=>node.replaceWith(document.createTextNode('\n'))
+        );
+
+        const recorded=legacy.textContent
+            .replace(/\u00a0/g,' ')
+            .split('\n')
+            .map(line=>line.trim())
+            .filter(Boolean);
+
+        const rendered=ciAARRender(host,{
+            state:pass?'success':'failure',
+            status:pass?'MISSION SUCCESS':'MISSION FAILURE',
+            mission:id,
+            metrics,
+            objectives,
+            details,
+            assessment,
+            recommendations
+        });
+
+        if(!rendered){
+            throw new Error('Campaign AAR renderer returned false');
+        }
+
+        if(recorded.length){
+            const report=host.querySelector('.ci-aar-report');
+            const section=ciAARSection(report,'RECORDED MISSION OUTCOME');
+
+            for(const line of recorded){
+                section.appendChild(
+                    ciAARNode('p','ci-aar-copy',line)
+                );
+            }
+        }
+
+        return true;
+
+    }catch(error){
+        host.innerHTML=original;
+        console.warn('[CI AAR] Legacy report retained:',error);
+        return false;
+    }
+}
+
+/* END .155 Live Campaign After-Action Report */
+
+function outcomeFeedback(pass){ciAARCampaignRender(pass);ciRadioMissionOutcome(pass);ciRadioCampaignOutcome(pass);ciCommendationFinishCampaign(pass);const overlay=$('#campaignResult'),region=String(campaignMission||'').slice(0,2),oa={'01':'KESTREL','02':'VANTAGE','03':'VERDANT','04':'MIRAGE','05':'TEMPEST','06':'POLARIS'}[region],kicker=$('#resultKicker');if(kicker&&oa)kicker.textContent='CAMPAIGN '+region+' // OA '+oa;$('#resultReturnCommand')?.classList.toggle('hidden',pass);if(pass){playAsset(missionSuccessAudio,.9,'sfx');banner('MISSION COMPLETE // CONDITIONS SET',2200);overlay.classList.remove('loss-flash');overlay.classList.add('win-flash')}else{playAsset(missionFailAudio,.95,'sfx');banner('MISSION FAILURE // CONDITIONS NOT SET',2600);overlay.classList.remove('win-flash');overlay.classList.add('loss-flash')}}
 function cpCheck0101(){if(campaignMission!=='01-01'||campaignFinished)return;if(campaignCorrect>=10){campaignFinished=true;running=false;stopCollect();window.CP_MENU=true;const pass=integrity>=80;if(pass){campaignProgressionWrite('ci-c01-01-complete','1');campaignProgressionWrite('ci-c01-0102-unlocked','1');campaignSessionProgressionWrite('ci-c01-0102-unlocked','1');cpRefreshCampaign()}$('#resultTitle').textContent=pass?'CONDITIONS HAVE BEEN SET':'CONDITIONS NOT SET';$('#resultBody').innerHTML='OA KESTREL<br>INITIAL OPERATIONAL PICTURE '+(pass?'ESTABLISHED':'INCOMPLETE')+'<br><br>CONTACTS IDENTIFIED&nbsp;&nbsp;&nbsp;&nbsp;'+campaignIds+'<br>CORRECT DISPOSITIONS&nbsp;&nbsp;'+campaignCorrect+'<br>HOSTILE / IRREGULAR&nbsp;&nbsp;&nbsp;'+campaignThreatResolved+'<br>FRIENDLY / NEUTRAL&nbsp;&nbsp;&nbsp;'+campaignNonThreatResolved+'<br>INTELLIGENCE INTEGRITY&nbsp;'+Math.round(integrity)+'%<br>SCORE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+Math.max(0,Math.round(score));$('#resultContinue').classList.toggle('hidden',!pass);$('#resultRetry').classList.toggle('hidden',pass);$('#campaignResult').classList.remove('hidden');outcomeFeedback(pass)}}
 function cpCheck0102(){
 if(campaignMission!=='01-02'||campaignFinished)return;
@@ -8015,11 +8678,11 @@ function cpFinish0105(reason){
 }
 function cpCheck0105(){if(campaignMission!=='01-05'||campaignFinished)return;if(campaignCorrect>=16&&campaignCollectionInterrupted>=5&&integrity>=80&&campaignCompromise<50)cpFinish0105('SUCCESS')}
 const C02={
- '02-01':{title:'MEMORY',sub:'MAINTAIN CONTACT CONTINUITY',guide:'Maintain ISR coverage long enough to establish track memory. When a previously observed contact leaves coverage, reacquire it later to develop continuity.',need:'Reacquire 4 persistent contacts and resolve 8 correctly.',pass:s=>s.continuity>=4&&campaignCorrect>=8},
- '02-02':{title:'PATTERN',sub:'DEVELOP RECURRING LOCATION PATTERNS',guide:'Re-observe known contacts operating around VANTAGE activity areas. Repeated observations of the same track develop recurring location patterns.',need:'Develop patterns on 3 contacts and resolve 10 correctly.',pass:s=>s.patterns>=3&&campaignCorrect>=10},
- '02-03':{title:'ASSOCIATION',sub:'DEVELOP CONTACT RELATIONSHIPS',guide:'Maintain coverage around VANTAGE activity areas. Distinct affiliated contacts observed together develop supported relationships. Develop three distinct relationships while continuing to resolve contacts.',need:'Develop 3 supported relationships and resolve 10 contacts correctly.',pass:s=>s.associations>=3&&campaignCorrect>=10},
- '02-04':{title:'NETWORK',sub:'BUILD THE OBSERVED NETWORK',guide:'Develop distinct supported relationships between affiliated contacts. Three supported relationships establish the observed network; continue resolving contacts while controlling OE compromise.',need:'Develop 3 supported relationships and 1 established network, resolve 12 contacts correctly, and hold OE below 60%.',pass:s=>s.supported>=3&&s.established>=1&&campaignCorrect>=12&&campaignCompromise<60},
- '02-05':{title:'DISRUPTION',sub:'RESOLVE THE NETWORK UNDER PRESSURE',guide:'Maintain the established network picture while resolving contacts under pressure. Develop three supported relationships to establish the network, preserve Intelligence Integrity, and finish below the OE compromise limit.',need:'Develop 3 supported relationships to establish 1 network. Resolve 14 contacts correctly, maintain at least 80% intelligence integrity, and finish with OE compromise below 50%.',pass:s=>s.supported>=3&&s.established>=1&&campaignCorrect>=14&&integrity>=80&&campaignCompromise<50}
+ '02-01':{title:'MEMORY',sub:'MAINTAIN CONTACT CONTINUITY',guide:'Observe a contact, move your aircraft away until the contact leaves sensor coverage, then return to observe it again. Do this before clearing or intercepting the contact.',need:'Reacquire 4 persistent contacts and resolve 8 correctly.',pass:s=>s.continuity>=4&&campaignCorrect>=8},
+ '02-02':{title:'PATTERN',sub:'DEVELOP RECURRING LOCATION PATTERNS',guide:'Observe contacts near activity areas. Move out of sensor range and return to observe them again near the same area. Watch the pattern counter before clearing or intercepting.',need:'Develop patterns on 3 contacts and resolve 10 correctly.',pass:s=>s.patterns>=3&&campaignCorrect>=10},
+ '02-03':{title:'ASSOCIATION',sub:'DEVELOP CONTACT RELATIONSHIPS',guide:'Keep groups of contacts near activity areas inside your sensor coverage. Allow relationships to develop before clearing or intercepting them. Watch the association counter.',need:'Develop 3 supported relationships and resolve 10 contacts correctly.',pass:s=>s.associations>=3&&campaignCorrect>=10},
+ '02-04':{title:'NETWORK',sub:'BUILD THE OBSERVED NETWORK',guide:'Observe groups of contacts together near activity areas until three supported relationships establish a network. Continue resolving contacts and monitor OE compromise.',need:'Develop 3 supported relationships and 1 established network, resolve 12 contacts correctly, and hold OE below 60%.',pass:s=>s.supported>=3&&s.established>=1&&campaignCorrect>=12&&campaignCompromise<60},
+ '02-05':{title:'DISRUPTION',sub:'RESOLVE THE NETWORK UNDER PRESSURE',guide:'Build the network by observing groups of contacts together before removing them. Once the network is established, continue resolving contacts correctly. Keep OE compromise below 50%.',need:'Develop 3 supported relationships to establish 1 network. Resolve 14 contacts correctly, maintain at least 80% intelligence integrity, and finish with OE compromise below 50%.',pass:s=>s.supported>=3&&s.established>=1&&campaignCorrect>=14&&integrity>=80&&campaignCompromise<50}
 };
 function c02Unlocked(id){return campaignMissionUnlocked(id)}
 function cpRefreshCampaign02(){Object.keys(C02).forEach(id=>{let b=$('#mission'+id.replace('-','')),s=$('#mission'+id.replace('-','')+'Status');if(!b)return;let u=c02Unlocked(id),done=progressionComplete('ci-c02-'+id.slice(-2)+'-complete');b.disabled=!u;b.classList.toggle('available',u);if(s)s.textContent=progressionStatusLabel('ci-c02-'+id.slice(-2)+'-complete',u,done)})}
@@ -8027,7 +8690,7 @@ function cpBrief02(id){if(!C02[id]||!c02Unlocked(id))return;let m=C02[id];$('#ca
 function cpBegin02(id){if(!campaignMissionUnlocked(id))return;let m=C02[id];if(!m)return;missionTransition(id+' // '+m.title,'OA VANTAGE // LOADING OPERATION',()=>cpBegin02Now(id))}
 function cpBegin02Now(id){if(!campaignMissionUnlocked(id))return;ciSelectMusicContext('campaign');musicSetMode('mission');campaignMenuOA='VANTAGE';cpSetOAVisual('VANTAGE');campaignMission=id;campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignCollectionInterrupted=0;campaignCompromise=0;campaignFinished=false;networkAssociations.clear();networkLastPair.clear();campaign02AssocEvents=0;campaign02PatternTracks.clear();campaign02ContinuityTracks.clear();resetCampaignHints();cpIntelDropReset();cpHideCampaignOverlays();$('#briefing02').classList.add('hidden');window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();last=performance.now()}
 function resetCampaignHints(){campaignHintSig='';campaignHintAt=performance.now();campaignHintLevel=0}
-function campaignHintTick(now){if(campaignMission!=='02-05'||!running||campaignFinished)return;const s=campaign02Stats(),sig=[campaignCorrect,s.established,campaignCollectionInterrupted,Math.round(campaignCompromise/5)].join(':');if(sig!==campaignHintSig){campaignHintSig=sig;campaignHintAt=now;campaignHintLevel=0;return}const idle=now-campaignHintAt;if(idle>65000&&campaignHintLevel<2){campaignHintLevel=2;cpNotice('ANALYST ASSIST // DISRUPTION','Develop 3 supported relationships to establish the observed network, then interrupt hostile collection while keeping OE below 50%.','intel')}else if(idle>35000&&campaignHintLevel<1){campaignHintLevel=1;cpNotice('ANALYST ASSIST','Maintain coverage around VANTAGE activity areas. Distinct affiliated contacts observed together develop supported relationships.','intel')}}
+
 function cpCheckCampaign02(){if(!isCampaign02()||campaignFinished)return;if(usesThreatEnvironment()&&campaignCompromise>=60){cpFinishCampaign02(false);return}let m=C02[campaignMission],s=campaign02Stats();if(m&&m.pass(s))cpFinishCampaign02(true)}
 function cpFinishCampaign02(pass){if(campaignFinished)return;campaignMenuOA='VANTAGE';const rk=$('#resultKicker');if(rk)rk.textContent='CAMPAIGN 02 // OA VANTAGE';campaignFinished=true;running=false;stopCollect();window.CP_MENU=true;let id=campaignMission,m=C02[id],s=campaign02Stats();if(pass){campaignProgressionWrite('ci-c02-'+id.slice(-2)+'-complete','1');if(id==='02-05'){campaignProgressionWrite('ci-c02-complete','1');progressionCollectUnlocks()}cpRefreshCampaign02()}$('#resultTitle').textContent=pass?'NETWORK PICTURE ADVANCED':'NETWORK PICTURE INCOMPLETE';$('#resultBody').innerHTML='OA VANTAGE // '+id+' '+m.title+'<br><br>CONTACTS RESOLVED&nbsp;&nbsp;'+campaignCorrect+'<br>CONTINUITY TRACKS&nbsp;&nbsp;&nbsp;'+s.continuity+'<br>PATTERN TRACKS&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+s.patterns+'<br>ASSOCIATION EVENTS&nbsp;&nbsp;&nbsp;'+s.associations+'<br>SUPPORTED LINKS&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+s.supported+'<br>ESTABLISHED LINKS&nbsp;&nbsp;&nbsp;&nbsp;'+s.established+'<br>INTEL INTEGRITY&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+Math.round(integrity)+'%';$('#resultContinue').classList.toggle('hidden',!pass);$('#resultRetry').classList.toggle('hidden',pass);$('#campaignResult').classList.remove('hidden');outcomeFeedback(pass)}
 function tutorialGuide(step,title,text,button=false){tutorialStep=step;if(campaignMission==='TUTORIAL'&&(step===2||step===3||step===4)&&!T.some(t=>!t.done)){spawn(false);const q=T[T.length-1];if(q){q.truth='FRIENDLY';q.type='UNKNOWN';q.x=430;q.y=315;q.vx=.25;q.vy=.1}}const g=$('#tutorialGuide');const map=$('#mapWrap');if(map&&g.parentElement!==map)map.appendChild(g);map?.classList.toggle("training-intel-report",step===5);g.dataset.trainingStep=String(step);g.classList.remove('hidden');$('#tutorialTitle').textContent=title;$('#tutorialText').textContent=text;const kicker=g.querySelector('.tutorial-kicker');if(kicker)kicker.textContent=step>=12?'TRAINING // COMPLETE':'TRAINING // STEP '+step+' OF 12';const n=$('#tutorialNext');n.textContent=step>=12?'RETURN TO MENU':'CONTINUE';n.classList.toggle('hidden',!button);tutorialSetHighlights(step)}
@@ -8053,7 +8716,65 @@ function arcadeOAAllowed(){
 function setArcadeOA(oa){const allowed=arcadeOAAllowed();arcadeOA=allowed.includes(oa)?oa:(allowed[0]||'KESTREL');if(!devProgressionSimulationActive())localStorage.setItem(ARCADE_OA_KEY,arcadeOA);document.querySelectorAll('[data-arcade-oa]').forEach(b=>{const unlocked=allowed.includes(b.dataset.arcadeOa);b.hidden=!unlocked;b.disabled=!unlocked;b.classList.toggle('selected',b.dataset.arcadeOa===arcadeOA)});let l=$('#arcadeOALabel');if(l)l.textContent=(arcadeOA==='ARCTIC'?'POLARIS':arcadeOA);const k=$('#arcadeOAKicker');if(k)k.textContent='ARCADE // OA '+(arcadeOA==='ARCTIC'?'POLARIS':arcadeOA)}
 function arcadeBegin(){if(!arcadeOAAllowed().includes(arcadeOA))return;missionTransition('ARCADE // OA '+(arcadeOA==='ARCTIC'?'POLARIS':arcadeOA),'ENDLESS OPERATION // LOADING',arcadeBeginNow)}
 function arcadeBeginNow(){if(!arcadeOAAllowed().includes(arcadeOA))return;ciSelectMusicContext('arcade');musicSetMode('mission');cpSetOAVisual(arcadeOA);campaignMission='ARCADE';campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignCollectionInterrupted=0;campaignCompromise=0;campaignFinished=false;arcadeStreak=0;arcadeBestStreak=0;arcadeCorrect=0;arcadeWrong=0;arcadeThreatLevel=1;cpIntelDropReset();arcadeHide();cpHideCampaignOverlays();window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();arcadeStart=performance.now();last=performance.now()}
-function arcadeFinish(reason){if(campaignMission!=='ARCADE'||campaignFinished)return;campaignFinished=true;ciThreatNoticeClear();ciRadioMissionArcadeEnd();ciCommendationFinishArcade();playAsset(missionFailAudio,.95,'sfx');banner('ARCADE FAILURE // '+reason,2600);running=false;stopCollect();window.CP_MENU=true;const w=$('#hostileCollectionWarning');if(w)w.classList.add('hidden');const elapsed=Math.max(0,Math.floor((performance.now()-(arcadeStart||start))/1000)),acc=(arcadeCorrect+arcadeWrong)?Math.round(arcadeCorrect*100/(arcadeCorrect+arcadeWrong)):100;$('#arcadeResultTitle').textContent=reason;$('#arcadeResultBody').innerHTML='OA '+(activeOA==='ARCTIC'?'POLARIS':activeOA)+' // ARCADE AAR<br><br>SCORE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+Math.max(0,Math.round(score))+'<br>SURVIVAL TIME&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(elapsed%60).padStart(2,'0')+'<br>THREAT LEVEL&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+arcadeThreatLevel+'<br>CONTACTS RESOLVED&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+resolved+'<br>THREATS INTERCEPTED&nbsp;&nbsp;&nbsp;&nbsp;'+ints+'<br>COLLECTION INTERRUPTED&nbsp;&nbsp;'+campaignCollectionInterrupted+'<br>DECISION ACCURACY&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+acc+'%<br>LONGEST STREAK&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+arcadeBestStreak+'<br>SITES DEGRADED&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+cpDegradedCount()+' / 5<br>FINAL OE COMPROMISE&nbsp;&nbsp;&nbsp;&nbsp;'+Math.round(campaignCompromise)+'%';$('#arcadeResult').classList.remove('hidden');$('#arcadeResult').classList.add('loss-flash')}
+function arcadeFinish(reason){if(campaignMission!=='ARCADE'||campaignFinished)return;campaignFinished=true;ciThreatNoticeClear();ciRadioMissionArcadeEnd();ciCommendationFinishArcade();playAsset(missionFailAudio,.95,'sfx');banner('ARCADE FAILURE // '+reason,2600);running=false;stopCollect();window.CP_MENU=true;const w=$('#hostileCollectionWarning');if(w)w.classList.add('hidden');const elapsed=Math.max(0,Math.floor((performance.now()-(arcadeStart||start))/1000)),acc=(arcadeCorrect+arcadeWrong)?Math.round(arcadeCorrect*100/(arcadeCorrect+arcadeWrong)):100;$('#arcadeResultTitle').textContent=reason;$('#arcadeResultBody').innerHTML='OA '+(activeOA==='ARCTIC'?'POLARIS':activeOA)+' // ARCADE AAR<br><br>SCORE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+Math.max(0,Math.round(score))+'<br>SURVIVAL TIME&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(elapsed%60).padStart(2,'0')+'<br>THREAT LEVEL&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+arcadeThreatLevel+'<br>CONTACTS RESOLVED&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+resolved+'<br>THREATS INTERCEPTED&nbsp;&nbsp;&nbsp;&nbsp;'+ints+'<br>COLLECTION INTERRUPTED&nbsp;&nbsp;'+campaignCollectionInterrupted+'<br>DECISION ACCURACY&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+acc+'%<br>LONGEST STREAK&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+arcadeBestStreak+'<br>SITES DEGRADED&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+cpDegradedCount()+' / 5<br>FINAL OE COMPROMISE&nbsp;&nbsp;&nbsp;&nbsp;'+Math.round(campaignCompromise)+'%';
+
+/* .155 Standard Arcade AAR Adapter */
+{
+    const host=$('#arcadeResultBody');
+    const legacy=host.innerHTML;
+
+    try{
+        const survival=
+            String(Math.floor(elapsed/60)).padStart(2,'0')+
+            ':'+
+            String(elapsed%60).padStart(2,'0');
+
+        const metrics=[
+            ciAARMetric(
+                'FINAL SCORE',
+                Math.max(0,Math.round(score)).toLocaleString('en-US'),
+                'gold'
+            ),
+            ciAARMetric(
+                'SURVIVAL TIME',
+                survival,
+                'neutral'
+            ),
+            ciAARMetric(
+                'THREAT LEVEL',
+                arcadeThreatLevel,
+                'failure'
+            )
+        ];
+
+        const details=[
+            {label:'Contacts resolved',value:resolved},
+            {label:'Threats intercepted',value:ints},
+            {label:'Collection interrupted',value:campaignCollectionInterrupted},
+            {label:'Decision accuracy',value:acc+'%'},
+            {label:'Longest streak',value:arcadeBestStreak},
+            {label:'Sites degraded',value:cpDegradedCount()+' / 5'},
+            {label:'Final OE compromise',value:Math.round(campaignCompromise)+'%'}
+        ];
+
+        const rendered=ciAARRender(host,{
+            state:'failure',
+            status:'SESSION COMPLETE',
+            mission:'OA '+(activeOA==='ARCTIC'?'POLARIS':activeOA),
+            metrics,
+            details
+        });
+
+        if(!rendered){
+            throw new Error('Arcade AAR renderer returned false');
+        }
+    }catch(error){
+        host.innerHTML=legacy;
+        console.warn('Arcade AAR fallback:',error);
+    }
+}
+/* END .155 Standard Arcade AAR Adapter */
+$('#arcadeResult').classList.remove('hidden');$('#arcadeResult').classList.add('loss-flash')}
 function arcadeMenu(){ciRadioRetainTerminalTraffic();ciSelectMusicContext('strategic');ciFirstVisitMark('arcade');progressionMarkRead('arcade');clearTutorialState();musicSetMode('menu');setArcadeOA(arcadeOA);cpHideCampaignOverlays();$('#mainMenu').classList.add('hidden');$('#arcadeResult').classList.add('hidden');$('#arcadeBriefing').classList.remove('hidden');refreshArcadeIntelAssist();window.CP_MENU=true}
 function cpShowMenu(){ciRadioRetainTerminalTraffic();ciSelectMusicContext('title');ciCommendationAbandonOperation();ciRuntimeInvalidate();
   clearTutorialState();musicSetMode('menu');rotateCommandBackground();
@@ -8065,7 +8786,278 @@ function cpCampaign(){
   $('#mainMenu').classList.add('hidden');$('#pauseMenu').classList.add('hidden');
   $('#startScreen').style.display='none';deploy();last=performance.now();
 }
+/* .155 Operational Reference */
+
+function ciOperationalReferenceContent(id) {
+    const areas = {
+        '01':'KESTREL',
+        '02':'VANTAGE',
+        '03':'VERDANT',
+        '04':'MIRAGE',
+        '05':'TEMPEST',
+        '06':'POLARIS'
+    };
+
+    const tips = {
+        '01':[
+            'Move your aircraft within sensor range before collecting.',
+            'Identify contacts before deciding whether to clear or intercept.',
+            'When hostile collection is an objective, protect blue friendly sites.'
+        ],
+        '02':[
+            'Leave sensor coverage and return to generate a new observation.',
+            'Observe affiliated contacts together near activity areas to develop relationships.',
+            'Avoid removing contacts before the required relationships have developed.'
+        ],
+        '03':[
+            'Follow road traffic and observe movement between locations.',
+            'Repeated observations help distinguish recurring and unusual movement.',
+            'Movement alone does not establish hostile intent.'
+        ],
+        '04':[
+            'Assess infrastructure and identify nearby traffic when required.',
+            'Use the available RE-OBSERVE action to gather additional evidence.',
+            'When an assessment is required, review the collected evidence before submitting your judgment.'
+        ],
+        '05':[
+            'Maintain sensor coverage to develop vessel movement history.',
+            'Missing AIS information alone does not establish hostile intent.',
+            'When priority assignment is required, collect supporting evidence before using PRIORITY SET.'
+        ],
+        '06':[
+            'Revisit contacts after they leave sensor coverage.',
+            'Repeated observations near the same relay site can support relay relationships.',
+            'During POLAR WINDOW, finish collection before the clear window closes.'
+        ]
+    };
+
+    if (/^0[1-6]-0[1-5]$/.test(id || '')) {
+        const area = id.slice(0,2);
+        const result = {
+            kicker:'OA '+areas[area]+' // '+id,
+            title:id,
+            objectives:[],
+            guidance:'',
+            tips:tips[area] || []
+        };
+
+        if (area === '02') {
+            const b = C02[id];
+            if (!b) return null;
+            result.title = id+' // '+b.title;
+            result.objectives = [b.need];
+            result.guidance = b.guide;
+        } else if (area === '05' || area === '06') {
+            const b = area === '05'
+                ? TEMPEST_BRIEFS[id]
+                : POLARIS_BRIEFS[id];
+
+            if (!b) return null;
+
+            result.title = id+' // '+b.title;
+            result.objectives = b.goals.slice();
+            result.guidance = b.guide;
+        } else {
+            const root = document.getElementById(
+                'briefing'+id.replace('-','')
+            );
+
+            if (!root) return null;
+
+            result.title =
+                root.querySelector('.menu-title')?.textContent.trim()
+                || id;
+
+            const block = root.querySelector('.objectives');
+
+            if (!block) return null;
+
+            let section = '';
+
+            for (const child of block.children) {
+                const value = child.textContent.trim();
+
+                if (child.tagName === 'DIV') {
+                    section = value;
+                } else if (child.tagName === 'P') {
+                    if (section === 'MISSION OBJECTIVES') {
+                        result.objectives.push(value);
+                    } else if (section === 'EXECUTION GUIDANCE') {
+                        result.guidance +=
+                            (result.guidance ? ' ' : '')+value;
+                    }
+                }
+            }
+        }
+
+        return result;
+    }
+
+    if (id === 'TUTORIAL') {
+        return {
+            kicker:'TRAINING // COMMAND HOLD',
+            title:'COMMAND ORIENTATION',
+            objectives:[
+                'Complete the guided systems walkthrough.'
+            ],
+            guidance:
+                document.getElementById('tutorialText')?.textContent.trim()
+                || 'Follow the active training instructions.',
+            tips:[
+                'Select your aircraft and move within sensor range.',
+                'Use COLLECT to identify unknown contacts.',
+                'Follow the training prompts to practice intelligence reports, passive ISR, EWO and supply recovery.'
+            ]
+        };
+    }
+
+    if (id === 'ARCADE' || id === 'RETRO') {
+        const retro = id === 'RETRO';
+        const oa = activeOA === 'ARCTIC'
+            ? 'POLARIS'
+            : (activeOA || 'KESTREL');
+
+        return {
+            kicker:retro
+                ? 'RETRO ARCADE // COMMAND HOLD'
+                : 'OA '+oa+' // STANDARD ARCADE',
+            title:retro ? 'RETRO ARCADE' : 'STANDARD ARCADE',
+            objectives:[
+                'Survive and maintain the operational environment.',
+                'Resolve contacts correctly and build your score.'
+            ],
+            guidance:
+                'Collect information on unknown contacts before clearing legitimate activity or intercepting confirmed threats.',
+            tips:[
+                'Monitor OE compromise and intelligence integrity.',
+                'Use available support systems when needed.',
+                'Prioritize threats to friendly sites.'
+            ]
+        };
+    }
+
+    return null;
+}
+
+function ciOperationalReferenceDiagram(id) {
+    const area = /^0[1-6]-0[1-5]$/.test(id || '')
+        ? id.slice(0,2)
+        : '01';
+
+    const diagrams = {
+        '01':{
+            labels:['DETECT','COLLECT','RESOLVE'],
+            symbols:['sensor','contact','check']
+        },
+        '02':{
+            labels:['OBSERVE','REVISIT','LINK'],
+            symbols:['sensor','revisit','network']
+        },
+        '03':{
+            labels:['FOLLOW','COMPARE','CLASSIFY'],
+            symbols:['road','revisit','check']
+        },
+        '04':{
+            labels:['ASSESS','RE-OBSERVE','EVALUATE'],
+            symbols:['site','revisit','report']
+        },
+        '05':{
+            labels:['TRACK','CORROBORATE','PRIORITIZE'],
+            symbols:['vessel','sensor','priority']
+        },
+        '06':{
+            labels:['OBSERVE','REVISIT','CORRELATE'],
+            symbols:['relay','revisit','network']
+        }
+    };
+
+    const icons = {
+        sensor:'<circle r="25" stroke-dasharray="4 4"/><path d="M0 -18 L-8 3 L0 -2 L8 3 Z" fill="#83b5a1"/><circle cx="13" cy="14" r="5" fill="#d6b47c"/>',
+        contact:'<circle r="8" fill="#d6b47c"/><circle r="22"/><path d="M-28 0 H-12 M12 0 H28 M0 -28 V-12 M0 12 V28"/>',
+        check:'<circle r="25"/><path d="M-13 0 L-4 10 L15 -12" stroke="#72d49a" stroke-width="4"/>',
+        revisit:'<path d="M18 -13 A22 22 0 1 0 21 8"/><path d="M9 -15 L20 -13 L20 -25"/><circle r="6" fill="#d6b47c"/>',
+        network:'<path d="M0 -23 L-24 19 H24 Z" stroke="#72d49a"/><circle cy="-23" r="6" fill="#d6b47c"/><circle cx="-24" cy="19" r="6" fill="#d6b47c"/><circle cx="24" cy="19" r="6" fill="#d6b47c"/>',
+        road:'<path d="M-30 22 L-12 -18 L12 12 L30 -22" stroke-width="7"/><path d="M-30 22 L-12 -18 L12 12 L30 -22" stroke="#172a2e" stroke-dasharray="4 4"/><rect x="-9" y="-4" width="14" height="9" rx="2" fill="#d6b47c"/>',
+        site:'<rect x="-19" y="-24" width="38" height="48" rx="2"/><path d="M-12 -12 H12 M-12 0 H12 M-12 12 H12"/><circle cx="25" cy="20" r="5" fill="#d6b47c"/>',
+        report:'<rect x="-19" y="-25" width="38" height="50" rx="2"/><path d="M-11 -14 H11 M-11 -4 H11 M-11 6 H5"/><path d="M0 15 L6 21 L18 8" stroke="#72d49a" stroke-width="3"/>',
+        vessel:'<path d="M0 -25 L-10 -7 V20 H10 V-7 Z" fill="#263c3d"/><path d="M-30 27 Q-20 20 -10 27 T10 27 T30 27" stroke="#78aee0"/>',
+        priority:'<circle r="25" stroke="#d6b47c"/><circle r="15" stroke="#d6b47c"/><path d="M0 -11 L-5 0 V11 H5 V0 Z" fill="#d6b47c"/>',
+        relay:'<path d="M0 -24 L-17 24 H17 Z" stroke="#78aee0"/><path d="M-12 10 H12 M-8 -2 H8 M-6 -13 H6"/><path d="M-19 -20 Q0 -38 19 -20 M-12 -14 Q0 -25 12 -14" stroke="#78aee0"/>'
+    };
+
+    const data = diagrams[area];
+
+    return '<svg class="ci-reference-diagram" viewBox="0 0 480 112" role="img" aria-label="'+data.labels.join(', ')+'">'+
+        data.labels.map((label,i)=>{
+            const x=80+i*160;
+            return '<rect x="'+(x-70)+'" y="3" width="140" height="105" rx="5" fill="#172a2e" stroke="#38534f"/>'+
+                '<g transform="translate('+x+' 43)" stroke="#83b5a1" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">'+
+                icons[data.symbols[i]]+'</g>'+
+                '<text x="'+x+'" y="94" text-anchor="middle" fill="#d6b47c" font-size="12" font-weight="700">'+label+'</text>'+
+                (i<2?'<path d="M'+(x+72)+' 43 h14 l-5 -5 m5 5 l-5 5" fill="none" stroke="#83b5a1" stroke-width="2"/>':'');
+        }).join('')+'</svg>';
+}
+
+function ciOperationalReferenceRender() {
+    const data = ciOperationalReferenceContent(campaignMission);
+
+    if (!data) return false;
+
+    $('#operationalReferenceKicker').textContent = data.kicker;
+    $('#operationalReferenceMission').textContent = data.title;
+    const guidanceHost = $('#operationalReferenceGuidance');
+    guidanceHost.innerHTML = ciOperationalReferenceDiagram(campaignMission);
+
+    const guidanceText = document.createElement('p');
+    guidanceText.textContent = data.guidance;
+    guidanceHost.appendChild(guidanceText);
+
+    const populate = (id,items) => {
+        const host = document.getElementById(id);
+        host.textContent = '';
+
+        for (const item of items) {
+            const p = document.createElement('p');
+            p.textContent = item;
+            host.appendChild(p);
+        }
+    };
+
+    populate('operationalReferenceObjectives',data.objectives);
+    populate('operationalReferenceTips',data.tips);
+
+    return true;
+}
+
+function ciOperationalReferenceOpen() {
+    if (!window.CP_PAUSED || window.CP_MENU || !running) {
+        return;
+    }
+
+    if (!ciOperationalReferenceRender()) return;
+
+    $('#pauseMenu').classList.add('hidden');
+    $('#operationalReferenceMenu').classList.remove('hidden');
+
+    const body = $('#operationalReferenceMenu')
+        .querySelector('.ci-reference-body');
+
+    if (body) body.scrollTop = 0;
+}
+
+function ciOperationalReferenceClose() {
+    $('#operationalReferenceMenu')?.classList.add('hidden');
+
+    if (window.CP_PAUSED && !window.CP_MENU && running) {
+        $('#pauseMenu').classList.remove('hidden');
+    }
+}
+
+/* END .155 Operational Reference */
+
 function cpSetPause(v){
+  ciMissionAssistReset();
+  $('#operationalReferenceMenu')?.classList.add('hidden');
   ciSetAbortConfirmation(false);
   if(window.CP_MENU||!running)return;ciCommendationSuspendArcadeClock();
   if(v){
@@ -11558,6 +12550,108 @@ let ciContextHintElement = null;
 let ciContextHintLast = -Infinity;
 let ciContextHintSignature = '';
 
+/* .155 Mission-Specific Contextual Assistance */
+
+let ciMissionAssistSignature = '';
+let ciMissionAssistAt = 0;
+let ciMissionAssistText = '';
+
+function ciMissionAssistReset() {
+    ciMissionAssistSignature = '';
+    ciMissionAssistAt = 0;
+    ciMissionAssistText = '';
+}
+
+function ciMissionAssistContent(now) {
+    if (!/^0[1-6]-0[1-5]$/.test(campaignMission || '') ||
+        campaignFinished) {
+        ciMissionAssistReset();
+        return null;
+    }
+
+    const values = [
+        'objResolved',
+        'objInterrupted',
+        'objIntegrity',
+        'ciVantageIntegrityObjective',
+        'ciMirageAssessmentObjective',
+        'tempestObjectiveExtra'
+    ].map(id => {
+        const el = document.getElementById(id);
+        return el && el.getClientRects().length
+            ? el.textContent.trim()
+            : '';
+    });
+
+    const signature = [
+        campaignMission,
+        ...values
+    ].join('|');
+
+    if (signature !== ciMissionAssistSignature) {
+        ciMissionAssistSignature = signature;
+        ciMissionAssistAt = now;
+        ciMissionAssistText = '';
+        return null;
+    }
+
+    if (now - ciMissionAssistAt < 35000) {
+        return null;
+    }
+
+    if (!ciMissionAssistText) {
+        const hints = {
+            '01-01':'Move within sensor range and collect unknown contacts.',
+            '01-02':'Collect stationary contacts before resolving them.',
+            '01-03':'Collect contacts near blue friendly sites.',
+            '01-04':'Identify hostile collection activity near friendly sites.',
+            '01-05':'Protect friendly sites and resolve contacts correctly.',
+
+            '02-01':'Leave sensor coverage and return to observe contacts again.',
+            '02-02':'Revisit known contacts around activity areas.',
+            '02-03':'Observe affiliated contacts together before resolving them.',
+            '02-04':'Develop three supported relationships before removing contacts.',
+            '02-05':'Establish the network, resolve contacts and keep OE below 50%.',
+
+            '03-01':'Follow road traffic and revisit known moving contacts.',
+            '03-02':'Compare repeated movement along the roads.',
+            '03-03':'Observe repeated movement between locations.',
+            '03-04':'Gather additional evidence on unusual traffic.',
+            '03-05':'Use collected evidence to distinguish legitimate and actionable traffic.',
+
+            '04-01':'Collect infrastructure sites and identify nearby traffic.',
+            '04-02':'Observe identified traffic near assessed infrastructure.',
+            '04-03':'Re-observe known traffic to gather supporting evidence.',
+            '04-04':'Revisit known contacts and investigate unusual activity.',
+            '04-05':'Gather supporting evidence and complete the intelligence assessment.',
+
+            '05-01':'Collect unknown vessels before deciding how to resolve them.',
+            '05-02':'Revisit vessels to build movement history.',
+            '05-03':'Observe vessels together to develop supported relationships.',
+            '05-04':'Gather evidence and prioritize eligible high-interest vessels.',
+            '05-05':'Develop relationships and maintain required priority coverage.',
+
+            '06-01':'Collect unknown contacts and resolve them correctly.',
+            '06-02':'Leave sensor coverage and return to revisit known contacts.',
+            '06-03':'Revisit contacts near the same relay site.',
+            '06-04':'Collect evidence during the clear window.',
+            '06-05':'Collect contacts and develop relay relationships.'
+        };
+
+        ciMissionAssistText = hints[campaignMission] || '';
+    }
+
+    if (!ciMissionAssistText) return null;
+
+    return [
+        'MISSION ASSISTANCE',
+        ciMissionAssistText,
+        'PAUSE > OPERATIONAL REFERENCE'
+    ];
+}
+
+/* END .155 Mission-Specific Contextual Assistance */
+
 function ciContextHintClear() {
     if (ciContextHintElement) {
         ciContextHintElement.hidden = true;
@@ -11566,7 +12660,7 @@ function ciContextHintClear() {
     ciContextHintSignature = '';
 }
 
-function ciContextHintContent(profile) {
+function ciContextHintContent(profile,missionAssist) {
     const label = action =>
         ciControllerPromptResolve(profile,action)?.label || '';
 
@@ -11647,6 +12741,8 @@ function ciContextHintContent(profile) {
         ];
     }
 
+    if (missionAssist) return missionAssist;
+
     return [
         'CONTROLLER GUIDANCE',
         pair('L1','R1') + '  CYCLE TRACKS',
@@ -11669,10 +12765,8 @@ function ciContextHintRefresh(now) {
         window.CP_PAUSED ||
         document.hidden ||
         !document.hasFocus() ||
-        !api?.settings?.enabled ||
-        !input?.connected ||
-        !input?.profile ||
         campaignMission === 'TUTORIAL') {
+        ciMissionAssistReset();
         ciContextHintClear();
         return;
     }
@@ -11686,7 +12780,21 @@ function ciContextHintRefresh(now) {
         return;
     }
 
-    const content = ciContextHintContent(input.profile);
+    const missionAssist = ciMissionAssistContent(now);
+
+    const controllerReady =
+        api?.settings?.enabled &&
+        input?.connected &&
+        input?.profile;
+
+    const content = controllerReady
+        ? ciContextHintContent(input.profile,missionAssist)
+        : missionAssist;
+
+    if (!content) {
+        ciContextHintClear();
+        return;
+    }
     const signature = JSON.stringify(content);
 
     if (!ciContextHintElement) {
@@ -11759,6 +12867,13 @@ function ciMenuHintContent(root,profile) {
         }
         return result;
     };
+
+    if (root.id === 'operationalReferenceMenu') {
+        return scroll([
+            hint('A','BACK TO PAUSE'),
+            hint('B','BACK TO PAUSE')
+        ]);
+    }
 
     if (root.id === 'ciControllerCaptureDialog') {
         if (ciCaptureSession?.capturing) return [];
@@ -12478,6 +13593,8 @@ $( '#devProgressionSelect' )?.addEventListener('change',e=>setDevProgressionStag
 document.querySelectorAll('[data-campaign-oa]').forEach(b=>b.addEventListener('click',()=>selectCampaignOA(b.dataset.campaignOa)));document.querySelectorAll('[data-intel-assist]').forEach(b=>b.addEventListener('click',()=>setArcadeIntelAssist(b.dataset.intelAssist)));refreshArcadeIntelAssist();
 $('#tutorialBtn').addEventListener('click',tutorialMenu);$('#tutorialBegin').addEventListener('click',tutorialBegin);$('#tutorialBack').addEventListener('click',()=>{$('#tutorialBriefing').classList.add('hidden');$('#mainMenu').classList.remove('hidden')});$('#tutorialNext').addEventListener('click',tutorialSupportNext);$('#campaignBtn').addEventListener('click',cpCampaignMenu);$('#mission0301').addEventListener('click',cpBrief0301);$('#mission0302').addEventListener('click',cpBrief0302);$('#mission0303').addEventListener('click',cpBrief0303);$('#mission0304').addEventListener('click',cpBrief0304);$('#mission0305').addEventListener('click',cpBrief0305);$('#briefBack0301').addEventListener('click',()=>{$('#briefing0301').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#briefBack0302').addEventListener('click',()=>{$('#briefing0302').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#briefBack0303').addEventListener('click',()=>{$('#briefing0303').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#briefBack0304').addEventListener('click',()=>{$('#briefing0304').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#briefBack0305').addEventListener('click',()=>{$('#briefing0305').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#begin0301').addEventListener('click',cpBegin0301);$('#begin0302').addEventListener('click',cpBegin0302);$('#begin0303').addEventListener('click',cpBegin0303);$('#begin0304').addEventListener('click',cpBegin0304);$('#begin0305').addEventListener('click',cpBegin0305);$('#mission0401').addEventListener('click',cpBrief0401);$('#mission0402').addEventListener('click',cpBrief0402);$('#mission0403').addEventListener('click',cpBrief0403);$('#mission0404').addEventListener('click',cpBrief0404);$('#mission0405').addEventListener('click',cpBrief0405);$('#mission0501Dev').addEventListener('click',()=>cpTempestBrief('05-01'));$('#briefBack0401').addEventListener('click',()=>{$('#briefing0401').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#begin0401').addEventListener('click',cpBegin0401);$('#briefBack0402').addEventListener('click',()=>{$('#briefing0402').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#begin0402').addEventListener('click',cpBegin0402);$('#briefBack0403').addEventListener('click',()=>{$('#briefing0403').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#begin0403').addEventListener('click',cpBegin0403);$('#briefBack0404').addEventListener('click',()=>{$('#briefing0404').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#begin0404').addEventListener('click',cpBegin0404);$('#briefBack0405').addEventListener('click',()=>{$('#briefing0405').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#begin0405').addEventListener('click',cpBegin0405);$('#arcadeBtn').addEventListener('click',arcadeMenu);$('#arcadeBegin').addEventListener('click',arcadeBegin);$('#arcadeBack').addEventListener('click',()=>{$('#arcadeBriefing').classList.add('hidden');if(globalActivityContext){document.body.classList.remove('global-context-arcade');globalActivityContext=false;openGlobal();if(globalSelectedOA)selectGlobalOA(globalSelectedOA);}else $('#mainMenu').classList.remove('hidden')});$('#arcadeRedeploy').addEventListener('click',arcadeBegin);$('#arcadeMenuBtn').addEventListener('click',()=>ciInterstitialThen(()=>{arcadeHide();cpShowMenu()}));$('#mission0101').addEventListener('click',cpBrief0101);$('#mission0102').addEventListener('click',cpBrief0102);$('#mission0103').addEventListener('click',cpBrief0103);$('#mission0104').addEventListener('click',cpBrief0104);$('#mission0105').addEventListener('click',cpBrief0105);$('#campaignBack').addEventListener('click',()=>{$('#campaignMenu').classList.add('hidden');if(globalActivityContext){document.body.classList.remove('global-context-campaign');globalActivityContext=false;openGlobal();if(globalSelectedOA)selectGlobalOA(globalSelectedOA);}else $('#mainMenu').classList.remove('hidden')});$('#briefBack').addEventListener('click',()=>{$('#briefing0101').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#briefBack0102').addEventListener('click',()=>{$('#briefing0102').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#briefBack0103').addEventListener('click',()=>{$('#briefing0103').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#briefBack0104').addEventListener('click',()=>{$('#briefing0104').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#briefBack0105').addEventListener('click',()=>{$('#briefing0105').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')});$('#begin0101').addEventListener('click',cpBegin0101);$('#begin0102').addEventListener('click',cpBegin0102);$('#begin0103').addEventListener('click',cpBegin0103);$('#begin0104').addEventListener('click',cpBegin0104);$('#begin0105').addEventListener('click',cpBegin0105);$('#intelMitigate').addEventListener('click',()=>cpIntelDropChoose('MITIGATE'));$('#intelExploit').addEventListener('click',()=>cpIntelDropChoose('EXPLOIT'));$('#intelSupply').addEventListener('click',()=>cpIntelDropChoose('SUPPLY'));$('#resultRetry').addEventListener('click',()=>campaignMission==='04-05'?cpBegin0405():campaignMission==='04-04'?cpBegin0404():campaignMission==='04-03'?cpBegin0403():campaignMission==='04-02'?cpBegin0402():campaignMission==='04-01'?cpBegin0401():/^02-/.test(campaignMission||'')?cpBegin02(campaignMission):(/^05-0[1-5]$/.test(campaignMission||'')?cpBeginTempest(campaignMission):(campaignMission==='01-05'?cpBegin0105():(campaignMission==='01-04'?cpBegin0104():(campaignMission==='01-03'?cpBegin0103():(campaignMission==='01-02'?cpBegin0102():cpBegin0101()))))));$('#resultContinue').addEventListener('click',()=>ciInterstitialThen(cpCampaignMenu));$('#resultReturnCommand').addEventListener('click',()=>ciInterstitialThen(cpCampaignMenu));
 $('#pauseBtn').addEventListener('click',()=>cpSetPause(!window.CP_PAUSED));$('#muteBtn').addEventListener('click',ciCycleAudioMode);$('#homeAudioBtn')?.addEventListener('click',ciCycleAudioMode);
+$('#pauseReferenceBtn')?.addEventListener('click',ciOperationalReferenceOpen);
+$('#operationalReferenceBack')?.addEventListener('click',ciOperationalReferenceClose);
 $('#resumeBtn').addEventListener('click',()=>cpSetPause(false));
 $('#restartBtn').addEventListener('click',async()=>{if(!await ciControllerConfirm('Restart this mission? Current mission progress will be reset.'))return;ciCommendationAbandonOperation();window.CP_PAUSED=false;$('#pauseMenu').classList.add('hidden');if(campaignMission==='ARCADE')arcadeBegin();else{deploy();last=performance.now()}});$('#pauseUtilitiesBtn')?.addEventListener('click',()=>{$('#pauseMenu').classList.add('hidden');$('#utilityMenu').classList.remove('hidden')});$('#utilityBack')?.addEventListener('click',()=>{$('#utilityMenu').classList.add('hidden');$('#pauseMenu').classList.remove('hidden')});
 function ciSetAbortConfirmation(show){
@@ -12498,7 +13615,20 @@ $('#abortConfirmBtn').addEventListener('click',()=>{ciRadioMissionAbort();
     ciSetAbortConfirmation(false);
     ciCommendationAbandonOperation();campaignMission==='RETRO'?cpRetroExit():(campaignMission==='ARCADE'?cpShowMenu():(campaignMission?cpCampaignMenu():cpShowMenu()));
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!window.CP_MENU&&running){e.preventDefault();cpSetPause(!window.CP_PAUSED)}});
+document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!window.CP_MENU&&running){
+        e.preventDefault();
+
+        const reference=$('#operationalReferenceMenu');
+
+        if(reference&&!reference.classList.contains('hidden')){
+            ciOperationalReferenceClose();
+            return;
+        }
+
+        cpSetPause(!window.CP_PAUSED);
+    }
+});
 
 document.querySelectorAll('[data-arcade-oa]').forEach(b=>b.addEventListener('click',()=>setArcadeOA(b.dataset.arcadeOa)));
 ['0201','0202','0203','0204','0205'].forEach(n=>{let b=$('#mission'+n);if(b)b.addEventListener('click',()=>cpBrief02('02-'+n.slice(-2)))});

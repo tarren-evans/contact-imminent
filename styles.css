@@ -8340,7 +8340,7 @@ body > #tutorialBriefing.ci-popup-overlay
 }
 
 #app > header .brand-block #objectiveTracker.ci-campaign-objectives .objective-chip.complete b {
-    color: #72d49a !important;
+    color: var(--green) !important;
 }
 
 #app > header .brand-block #objectiveTracker.ci-campaign-objectives .objective-chip.danger b {
@@ -8365,3 +8365,445 @@ body > #tutorialBriefing.ci-popup-overlay
     gap: 3px;
     white-space: nowrap;
 }
+
+
+/* .155 Operational Reference Presentation */
+
+#operationalReferenceMenu > .ci-reference-popup {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    text-align: left;
+}
+
+#operationalReferenceMenu .ci-admin-header {
+    flex: 0 0 auto;
+}
+
+#operationalReferenceMenu .menu-kicker {
+    font-size: clamp(10px, 1vw, 13px);
+    letter-spacing: .08em;
+}
+
+#operationalReferenceMenu .menu-title {
+    font-size: clamp(20px, 2.3vw, 32px);
+    line-height: 1.2;
+}
+
+#operationalReferenceMenu .ci-reference-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    padding: clamp(8px, 1vw, 16px);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(8px, 1vw, 16px);
+}
+
+#operationalReferenceMenu .ci-reference-mission {
+    color: #d6b47c;
+    font-size: clamp(15px, 1.6vw, 22px);
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: .04em;
+}
+
+#operationalReferenceMenu .ci-reference-section {
+    flex: 0 0 auto;
+    min-width: 0;
+    padding: clamp(10px, 1.2vw, 18px);
+    border: 1px solid rgba(150, 190, 175, .22);
+    border-radius: 4px;
+    background: rgba(110, 150, 135, .045);
+}
+
+#operationalReferenceMenu .ci-reference-section h3 {
+    margin: 0 0 9px;
+    color: #d6b47c;
+    font-size: clamp(12px, 1.25vw, 17px);
+    font-weight: 700;
+    letter-spacing: .07em;
+    line-height: 1.3;
+}
+
+#operationalReferenceMenu .ci-reference-section p,
+#operationalReferenceGuidance {
+    color: #d5e1dc;
+    font-size: clamp(13px, 1.3vw, 17px);
+    line-height: 1.55;
+    overflow-wrap: break-word;
+    white-space: normal;
+}
+
+#operationalReferenceMenu .ci-reference-section p {
+    margin: 0 0 8px;
+}
+
+#operationalReferenceMenu .ci-reference-section p:last-child {
+    margin-bottom: 0;
+}
+
+#operationalReferenceObjectives p,
+#operationalReferenceTips p {
+    position: relative;
+    padding-left: 15px;
+}
+
+#operationalReferenceObjectives p::before,
+#operationalReferenceTips p::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: .65em;
+    width: 5px;
+    height: 5px;
+    background: #83b5a1;
+    border-radius: 1px;
+}
+
+#operationalReferenceMenu .ci-admin-footer {
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 8px;
+}
+
+#operationalReferenceBack {
+    width: auto;
+    min-width: min(220px, 100%);
+    min-height: clamp(36px, 4vw, 48px);
+    font-size: clamp(12px, 1.2vw, 16px);
+}
+
+#operationalReferenceMenu .ci-reference-diagram {
+    display: block;
+    width: 100%;
+    max-width: 640px;
+    height: auto;
+    margin: 0 auto 12px;
+}
+
+#operationalReferenceMenu .ci-reference-diagram text {
+    font-family: inherit;
+}
+
+/* END .155 Operational Reference Presentation */
+
+
+/* .155 Operational Reference Visual Continuity */
+
+#pauseMenu #pauseReferenceBtn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+}
+
+#pauseMenu #pauseReferenceBtn > span {
+    margin-left: auto;
+    text-align: right;
+}
+
+#operationalReferenceMenu #operationalReferenceMission,
+#operationalReferenceMenu .ci-reference-section h3 {
+    color: #d8a83e;
+}
+
+/* END .155 Operational Reference Visual Continuity */
+
+
+/* .155 Shared AAR Presentation */
+
+#campaignResult .ci-aar-report,
+#arcadeResult .ci-aar-report,
+body.retro-mode #end.ci-retro-aar-active .ci-aar-report {
+    display:flex;
+    flex-direction:column;
+    gap:clamp(12px,1.6vw,22px);
+    width:100%;
+    min-width:0;
+    box-sizing:border-box;
+    text-align:left;
+    white-space:normal;
+    font-size:clamp(13px,1.25vw,17px);
+    line-height:1.5;
+    color:#e5e9eb;
+}
+
+.ci-aar-report * {
+    box-sizing:border-box;
+}
+
+.ci-aar-report .ci-aar-success {
+    color:var(--green);
+}
+
+.ci-aar-report .ci-aar-failure {
+    color:#ff5b55;
+}
+
+.ci-aar-report .ci-aar-gold {
+    color:#d8a83e;
+}
+
+.ci-aar-report .ci-aar-neutral {
+    color:#e5e9eb;
+}
+
+.ci-aar-report .ci-aar-status {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:8px;
+    padding:10px 0;
+    border-bottom:1px solid rgba(160,190,200,.22);
+}
+
+.ci-aar-report .ci-aar-status-label {
+    font-size:clamp(16px,2vw,26px);
+    font-weight:700;
+    letter-spacing:.06em;
+}
+
+.ci-aar-report .ci-aar-mission {
+    font-size:clamp(12px,1.2vw,16px);
+    color:#d8a83e;
+}
+
+.ci-aar-report .ci-aar-metrics {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));
+    gap:clamp(8px,1.2vw,16px);
+}
+
+.ci-aar-report .ci-aar-metric {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    min-width:0;
+    padding:clamp(12px,2vw,24px) 8px;
+    border:1px solid rgba(160,190,200,.22);
+    border-radius:5px;
+    background:rgba(0,0,0,.16);
+    text-align:center;
+}
+
+.ci-aar-report .ci-aar-metric-value {
+    font-size:clamp(24px,3.6vw,48px);
+    line-height:1.1;
+    font-weight:700;
+    font-variant-numeric:tabular-nums;
+    overflow-wrap:anywhere;
+}
+
+.ci-aar-report .ci-aar-metric-label {
+    color:#b4c3ca;
+    font-size:clamp(10px,1.1vw,14px);
+    letter-spacing:.045em;
+}
+
+.ci-aar-report .ci-aar-section {
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    padding:clamp(10px,1.5vw,20px);
+    border:1px solid rgba(160,190,200,.18);
+    border-radius:5px;
+    min-width:0;
+}
+
+.ci-aar-report .ci-aar-section-title {
+    margin:0 0 5px;
+    color:#d8a83e;
+    font-size:clamp(13px,1.5vw,19px);
+    font-weight:700;
+    letter-spacing:.06em;
+}
+
+.ci-aar-report .ci-aar-objective {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(90px,auto) minmax(62px,auto);
+    align-items:center;
+    gap:10px;
+    padding:10px 0;
+    border-bottom:1px solid rgba(160,190,200,.12);
+}
+
+.ci-aar-report .ci-aar-objective:last-child {
+    border-bottom:0;
+}
+
+.ci-aar-report .ci-aar-objective-label {
+    color:#e5e9eb;
+    font-size:clamp(12px,1.25vw,17px);
+    overflow-wrap:anywhere;
+}
+
+.ci-aar-report .ci-aar-objective-values {
+    display:flex;
+    flex-direction:column;
+    align-items:flex-end;
+    gap:2px;
+    text-align:right;
+}
+
+.ci-aar-report .ci-aar-objective-actual {
+    font-size:clamp(17px,2vw,25px);
+    font-variant-numeric:tabular-nums;
+}
+
+.ci-aar-report .ci-aar-objective-target {
+    font-size:clamp(10px,1vw,13px);
+    color:#a9b8c0;
+}
+
+.ci-aar-report .ci-aar-objective-status {
+    font-size:clamp(10px,1vw,13px);
+    font-weight:700;
+    text-align:right;
+    white-space:nowrap;
+}
+
+.ci-aar-report .ci-aar-detail {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    padding:5px 0;
+}
+
+.ci-aar-report .ci-aar-detail-value {
+    text-align:right;
+    font-variant-numeric:tabular-nums;
+}
+
+.ci-aar-report .ci-aar-copy {
+    margin:0;
+    color:#e5e9eb;
+    font-size:clamp(13px,1.25vw,17px);
+    line-height:1.55;
+    white-space:normal;
+    overflow-wrap:anywhere;
+}
+
+@media(max-width:600px){
+    .ci-aar-report .ci-aar-objective {
+        grid-template-columns:minmax(0,1fr) auto;
+        gap:5px 10px;
+    }
+
+    .ci-aar-report .ci-aar-objective-status {
+        grid-column:2;
+    }
+}
+
+/* END .155 Shared AAR Presentation */
+
+
+/* .155 Retro AAR Presentation */
+
+#ciRetroAAR {
+    display:none;
+}
+
+body.retro-mode #end.ci-retro-aar-active .summary {
+    display:none;
+}
+
+body.retro-mode #end.ci-retro-aar-active .modal {
+    max-height:100%;
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    box-sizing:border-box;
+}
+
+body.retro-mode #end.ci-retro-aar-active #endTitle {
+    flex-shrink:0;
+    margin:0 0 12px;
+}
+
+body.retro-mode #end.ci-retro-aar-active #ciRetroAAR {
+    display:block;
+    min-height:0;
+    overflow-y:auto;
+    overflow-x:hidden;
+    text-align:left;
+    margin:0 0 12px;
+}
+
+body.retro-mode #end.ci-retro-aar-active #again {
+    flex-shrink:0;
+}
+
+/* END .155 Retro AAR Presentation */
+
+
+/* .155 Retro AAR Overlay Correction */
+
+body.retro-mode #end.ci-retro-aar-active.show {
+    position:absolute;
+    inset:0;
+    z-index:2147483647;
+    isolation:isolate;
+    background:#0b1014;
+    padding:8px;
+    box-sizing:border-box;
+    overflow:hidden;
+}
+
+body.retro-mode #end.ci-retro-aar-active .modal {
+    width:100%;
+    max-width:none;
+    height:100%;
+    max-height:100%;
+    min-height:0;
+    padding:clamp(10px,1.5vw,20px);
+    box-sizing:border-box;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+}
+
+body.retro-mode #end.ci-retro-aar-active #endTitle {
+    flex:0 0 auto;
+    margin:0 0 8px;
+}
+
+body.retro-mode #end.ci-retro-aar-active #ciRetroAAR {
+    flex:1 1 auto;
+    min-height:0;
+    overflow-y:auto;
+    overflow-x:hidden;
+    overscroll-behavior:contain;
+    margin:0 0 8px;
+}
+
+body.retro-mode #end.ci-retro-aar-active .ci-aar-report {
+    gap:10px;
+}
+
+body.retro-mode #end.ci-retro-aar-active .ci-aar-metric {
+    min-height:0;
+    padding:10px 6px;
+}
+
+body.retro-mode #end.ci-retro-aar-active .ci-aar-section {
+    padding:10px;
+}
+
+body.retro-mode #end.ci-retro-aar-active #again {
+    flex:0 0 auto;
+    margin-top:4px;
+}
+
+/* END .155 Retro AAR Overlay Correction */

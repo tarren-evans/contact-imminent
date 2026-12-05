@@ -1,7 +1,7 @@
 /*
  * CONTACT IMMINENT
  * Controller Input Foundation
- * Release: v0.11.6.154
+ * Release: v0.11.6.155
  */
 (function () {
     'use strict';
@@ -597,7 +597,10 @@
 
         const factoryNavigation =
             window.CP_MENU !== false ||
-            window.CP_PAUSED === true;
+            window.CP_PAUSED === true ||
+            !!document.querySelector(
+                'body.retro-mode #end.show'
+            );
 
         const profile = resolveProfile(pad);
         const key = pad.id + ':' + pad.index + ':' + profile + ':' + factoryNavigation;
