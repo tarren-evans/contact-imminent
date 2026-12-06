@@ -8807,3 +8807,223 @@ body.retro-mode #end.ci-retro-aar-active #again {
 }
 
 /* END .155 Retro AAR Overlay Correction */
+
+
+/* BEGIN CI VERDANT RENDERING OPTIMIZATION // .156 */
+#verdantTraffic .verdant-traffic-mover {
+    transition: none !important;
+    filter: none !important;
+}
+
+#mapWrap.oa-verdant #verdantRouteNetwork .verdant-smart-route {
+    transition: none !important;
+    filter: none !important;
+}
+/* END CI VERDANT RENDERING OPTIMIZATION */
+
+/* BEGIN CI WEATHER HUD PROTOTYPE // .156 */
+
+#ciWeatherHUD {
+    display: none !important;
+}
+
+@media (min-width:681px) and (orientation:landscape) {
+
+    body.ci-wx-prototype #app > header {
+        grid-template-columns:
+            minmax(0,1.05fr)
+            minmax(0,1.05fr)
+            clamp(112px,14vw,174px)
+            minmax(0,.85fr) !important;
+    }
+
+    body.ci-wx-prototype #app > header > .brand-block {
+        grid-column: 1 !important;
+        min-width: 0 !important;
+    }
+
+    body.ci-wx-prototype #app > header > .clock {
+        grid-column: 2 !important;
+        min-width: 0 !important;
+    }
+
+    body.ci-wx-prototype #app > header > #ciWeatherHUD {
+        --ci-wx-color: #e5a064;
+        display: grid !important;
+        grid-column: 3 !important;
+        align-self: center;
+        justify-self: stretch;
+        grid-template-columns: minmax(0,1fr);
+        gap: 2px;
+        box-sizing: border-box;
+        min-width: 0;
+        max-width: 174px;
+        padding: 3px 5px;
+        border: 1px solid var(--ci-wx-color);
+        border-radius: 3px;
+        background: rgba(9,19,23,.94);
+        color: var(--ci-wx-color);
+        font-family: inherit;
+        line-height: 1;
+        pointer-events: none;
+        user-select: none;
+    }
+
+    body.ci-wx-prototype #app > header > .status {
+        grid-column: 4 !important;
+        min-width: 0 !important;
+    }
+
+    #ciWeatherHUD .ci-wx-top,
+    #ciWeatherHUD .ci-wx-reading,
+    #ciWeatherHUD .ci-wx-bottom {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-width: 0;
+        gap: 3px;
+        white-space: nowrap;
+    }
+
+    #ciWeatherHUD .ci-wx-feed {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 7px;
+        font-weight: 600;
+        letter-spacing: .08em;
+    }
+
+    #ciWeatherHUD .ci-wx-feed i {
+        display: block;
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+
+    #ciWeatherHUD .ci-wx-icon {
+        display: block;
+        width: 10px;
+        height: 10px;
+        flex: 0 0 10px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    #ciWxSeverity {
+        font-size: clamp(8px,.8vw,11px);
+        font-weight: 700;
+        letter-spacing: .025em;
+    }
+
+    #ciWxFactor {
+        font-size: clamp(10px,1vw,14px);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    #ciWeatherHUD .ci-wx-track {
+        height: 3px;
+        border-radius: 1px;
+        background: #293a40;
+        overflow: hidden;
+    }
+
+    #ciWxMeter {
+        width: 85%;
+        height: 100%;
+        background: var(--ci-wx-color);
+    }
+
+    #ciWeatherHUD .ci-wx-bottom {
+        font-size: clamp(6px,.55vw,8px);
+        letter-spacing: 0;
+        color: #a9bdc3;
+    }
+
+    #ciWxTrend {
+        color: var(--ci-wx-color);
+    }
+}
+
+/* END CI WEATHER HUD PROTOTYPE */
+/* BEGIN CI WEATHER HUD REFINEMENT // .156 */
+@media (min-width:681px) and (orientation:landscape) {
+    body.ci-wx-prototype #app > header {
+        grid-template-columns:
+            minmax(0,1.05fr)
+            minmax(0,1.05fr)
+            clamp(134px,17vw,210px)
+            minmax(0,.85fr) !important;
+    }
+
+    body.ci-wx-prototype #ciWeatherHUD {
+        max-width:210px !important;
+        height:43px !important;
+        padding:2px 6px !important;
+        gap:1px !important;
+    }
+
+    #ciWeatherHUD .ci-wx-feed {
+        font-size:8px !important;
+    }
+
+    #ciWeatherHUD .ci-wx-icon {
+        width:12px !important;
+        height:12px !important;
+        flex-basis:12px !important;
+    }
+
+    #ciWxSeverity {
+        font-size:10px !important;
+    }
+
+    #ciWxFactor {
+        font-size:13px !important;
+    }
+
+    #ciWeatherHUD .ci-wx-track {
+        height:4px !important;
+    }
+
+    #ciWeatherHUD .ci-wx-bottom {
+        font-size:7px !important;
+    }
+}
+/* END CI WEATHER HUD REFINEMENT */
+
+/* BEGIN CI WEATHER HUD ALERT // .156 */
+
+#ciWeatherHUD[data-wx-alert="improving"] {
+    --ci-wx-alert-rgb: 134,201,154;
+}
+
+#ciWeatherHUD[data-wx-alert="deteriorating"] {
+    --ci-wx-alert-rgb: 229,160,100;
+}
+
+#ciWeatherHUD[data-wx-alert="severe"] {
+    --ci-wx-alert-rgb: 227,108,108;
+}
+
+#ciWeatherHUD[data-wx-alert="improving"],
+#ciWeatherHUD[data-wx-alert="deteriorating"],
+#ciWeatherHUD[data-wx-alert="severe"] {
+    box-shadow: inset 0 0 8px 2px
+        rgba(var(--ci-wx-alert-rgb),var(--ci-wx-pulse,0));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #ciWeatherHUD[data-wx-alert="improving"],
+    #ciWeatherHUD[data-wx-alert="deteriorating"],
+    #ciWeatherHUD[data-wx-alert="severe"] {
+        box-shadow: inset 0 0 0 1px
+            rgba(var(--ci-wx-alert-rgb),.8);
+    }
+}
+
+/* END CI WEATHER HUD ALERT */
