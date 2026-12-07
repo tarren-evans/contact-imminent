@@ -7086,6 +7086,25 @@ body > .gameoverlay.ci-popup-overlay >
     background: rgba(9,19,23,.55);
 }
 
+/* CI157 // DISPLAY SLIDER ALIGNMENT */
+#settingsMenu #ciSettingsDisplay .audio-setting {
+    padding-inline: 10px !important;
+    min-width: 0;
+}
+
+#settingsMenu #ciSettingsDisplay .audio-setting > div {
+    min-width: 0;
+    margin: 0;
+    text-align: left;
+    font-size: 9px;
+    letter-spacing: .08em;
+}
+
+#settingsMenu #ciSettingsDisplay .audio-setting > div > span {
+    flex-shrink: 0;
+}
+/* END CI157 DISPLAY SLIDER ALIGNMENT */
+
 #settingsMenu .ci-settings-body .audio-setting > div {
     display: flex;
     align-items: center;
@@ -7164,6 +7183,11 @@ body > .gameoverlay.ci-popup-overlay >
     #settingsMenu .ci-settings-body .setting-select {
         min-height: 34px;
         padding: 5px 7px;
+    }
+
+    /* CI157 // DISPLAY SLIDER ALIGNMENT COMPACT */
+    #settingsMenu #ciSettingsDisplay .audio-setting {
+        padding-inline: 7px !important;
     }
 }
 
@@ -9027,3 +9051,10 @@ body.retro-mode #end.ci-retro-aar-active #again {
 }
 
 /* END CI WEATHER HUD ALERT */
+
+
+/* CI157 // Campaign AAR direct touch scrolling */
+#campaignResult .ci-results-body {
+    touch-action: none !important;
+}
+/* END CI157 Campaign AAR direct touch scrolling */

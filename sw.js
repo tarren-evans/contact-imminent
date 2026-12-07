@@ -1,4 +1,4 @@
-const VERSION='0.11.6.156';
+const VERSION='0.11.6.157';
 const CACHE=`contact-imminent-v${VERSION}`;
 const CORE=[
   `./maps/oa-vantage.js?v=${VERSION}`,
@@ -67,6 +67,15 @@ const CI_OFFLINE_AUDIO=[
   "./assets/audio/radio/effects/radio-squelch-close.ogg",
   "./assets/audio/radio/effects/radio-squelch-open.ogg",
   "./assets/audio/radio/effects/radio-static-loop.ogg",
+  // CI157 ENV006 - Environmental audio assets
+  "./assets/audio/environment/weather-kestrel-wind.ogg",
+  "./assets/audio/environment/weather-vantage-wind.ogg",
+  "./assets/audio/environment/weather-verdant-rain.ogg",
+  "./assets/audio/environment/weather-mirage-sand.ogg",
+  "./assets/audio/environment/weather-tempest-storm.ogg",
+  "./assets/audio/environment/weather-polaris-blizzard.ogg",
+  "./assets/audio/environment/weather-thunder-01.ogg",
+  "./assets/audio/environment/weather-thunder-02.ogg",
   "./assets/audio/radio/radio-assets.json",
   "./assets/audio/radio/voice/arr-01.ogg",
   "./assets/audio/radio/voice/arr-02.ogg",
