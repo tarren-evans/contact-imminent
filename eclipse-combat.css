@@ -1,0 +1,120 @@
+/* CONTACT IMMINENT // ECLIPSE
+ * CI158 BATCH04 // WEAPON PRESENTATION
+ */
+
+.ci-eclipse-scene .ci-eclipse-projectile-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.ci-eclipse-scene .ci-eclipse-projectile {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    transform-origin: center;
+}
+
+.ci-eclipse-scene .ci-eclipse-projectile[data-mode="GUNS"] {
+    width: 3px;
+    height: clamp(12px,2.8vmin,22px);
+    border-radius: 3px;
+    background: #bafaff;
+    box-shadow: 0 0 5px #00dcff, 0 0 10px #00dcff;
+}
+
+.ci-eclipse-scene .ci-eclipse-projectile[data-mode="MISSILES"] {
+    width: 6px;
+    height: clamp(14px,3vmin,24px);
+    border-radius: 50% 50% 25% 25%;
+    background: linear-gradient(
+        to bottom,#fff4cf 0%,#ffc052 48%,#e86a22 100%
+    );
+    box-shadow: 0 0 6px #ffb43c;
+}
+
+.ci-eclipse-scene .ci-eclipse-weapon-hud {
+    display: block;
+    color: #78edff;
+    font-family: monospace;
+    font-size: clamp(9px,1.8vmin,13px);
+    font-weight: bold;
+    letter-spacing: .06em;
+    white-space: nowrap;
+}
+
+.ci-eclipse-scene .ci-eclipse-weapon-hud[data-mode="MISSILES"] {
+    color: #ffc052;
+}
+
+.ci-eclipse-scene .ci-eclipse-weapon-hud[data-mode="CYBER"] {
+    color: #b78cff;
+}
+
+/* DEV20 // ENEMY PROJECTILE PRESENTATION */
+
+.ci-eclipse-scene .ci-eclipse-projectile[data-owner="ENEMY"][data-mode="GUNS"] {
+    background: #ff6666;
+    box-shadow: 0 0 4px #ff3030, 0 0 8px #ff3030;
+}
+
+.ci-eclipse-scene .ci-eclipse-projectile[data-owner="ENEMY"][data-mode="MISSILES"] {
+    background: linear-gradient(
+        to bottom,#fff0ad 0%,#ffb52e 45%,#c94a24 100%
+    );
+    outline: 1px solid #ff5555;
+    box-shadow: 0 0 6px #ff6b35;
+}
+
+/* DEV20 // WRAITH INTEGRITY */
+.ci-eclipse-integrity-hud {
+    width: clamp(112px, 18vw, 180px);
+    display: grid;
+    gap: 3px;
+    margin: 4px 0;
+    align-self: flex-end;
+    font-size: 10px;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+}
+
+.ci-eclipse-integrity-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.ci-eclipse-integrity-track {
+    height: 5px;
+    overflow: hidden;
+    background: rgba(140,170,190,.20);
+}
+
+.ci-eclipse-integrity-track i {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform-origin: left center;
+}
+
+.ci-eclipse-shield-fill {
+    background: #40c9f4;
+}
+
+.ci-eclipse-hull-fill {
+    background: #46d3a0;
+}
+
+.ci-eclipse-integrity-hud[data-critical="true"]
+.ci-eclipse-hull-fill {
+    background: #ff5555;
+}
+
+.ci-eclipse-integrity-hud[data-critical="true"]
+.ci-eclipse-integrity-status {
+    color: #ff5555;
+}

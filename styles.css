@@ -9058,3 +9058,1864 @@ body.retro-mode #end.ci-retro-aar-active #again {
     touch-action: none !important;
 }
 /* END CI157 Campaign AAR direct touch scrolling */
+
+
+/* CI158 ECLIPSE // ORBITAL SELECTION AND INTERCEPTION */
+.globe-unk-contact{
+    -webkit-tap-highlight-color:transparent;
+    -webkit-user-select:none;
+    user-select:none;
+    touch-action:manipulation;
+}
+.globe-unk-contact::before{
+    content:"";
+    position:absolute;
+    width:48px;
+    height:48px;
+    left:50%;
+    top:50%;
+    transform:translate(-50%,-50%);
+    background:transparent;
+}
+.globe-unk-contact:focus{
+    outline:none;
+}
+.globe-unk-contact:focus-visible{
+    outline:1px solid #c477ff;
+    outline-offset:5px;
+}
+.globe-unk-contact.backside::before{
+    pointer-events:none;
+}
+.ci-eclipse-interception{
+    position:absolute;
+    inset:0;
+    overflow:hidden;
+    isolation:isolate;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:#080d10;
+    color:#dce5e8;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    pointer-events:auto;
+    animation:ciEclipseInterceptIn .22s ease-out both;
+}
+.ci-eclipse-intercept-reticle{
+    position:absolute;
+    left:var(--ci-intercept-x,50%);
+    top:var(--ci-intercept-y,50%);
+    width:72px;
+    height:72px;
+    border:2px solid #c477ff;
+    border-radius:50%;
+    transform:translate(-50%,-50%);
+    animation:ciEclipseInterceptRing 1.45s ease-out both;
+    pointer-events:none;
+}
+.ci-eclipse-intercept-card{
+    position:relative;
+    width:min(480px,86%);
+    padding:22px 14px;
+    text-align:center;
+    border-top:1px solid #775099;
+    border-bottom:1px solid #775099;
+    background:#0d1418;
+    animation:ciEclipseInterceptCard 1.6s ease both;
+}
+.ci-eclipse-intercept-card small{
+    color:#c477ff;
+    font-size:11px;
+    letter-spacing:.18em;
+}
+.ci-eclipse-intercept-card h2{
+    margin:12px 0;
+    font-size:clamp(18px,4vmin,30px);
+    letter-spacing:.12em;
+}
+.ci-eclipse-intercept-card p{
+    margin:0;
+    color:#55d66b;
+    font-size:10px;
+    letter-spacing:.14em;
+}
+.ci-eclipse-intercept-rule{
+    height:2px;
+    margin-top:18px;
+    background:#55d66b;
+    transform-origin:left center;
+    animation:ciEclipseInterceptProgress 1.4s linear both;
+}
+@keyframes ciEclipseInterceptIn{
+    from{opacity:0}
+    to{opacity:1}
+}
+@keyframes ciEclipseInterceptRing{
+    0%{transform:translate(-50%,-50%) scale(.5);opacity:1}
+    100%{transform:translate(-50%,-50%) scale(14);opacity:0}
+}
+@keyframes ciEclipseInterceptCard{
+    0%{opacity:0;transform:scale(.96)}
+    20%,85%{opacity:1;transform:scale(1)}
+    100%{opacity:0;transform:scale(1.025)}
+}
+@keyframes ciEclipseInterceptProgress{
+    from{transform:scaleX(0)}
+    to{transform:scaleX(1)}
+}
+@media(prefers-reduced-motion:reduce){
+    .ci-eclipse-interception,
+    .ci-eclipse-intercept-card,
+    .ci-eclipse-intercept-rule{
+        animation:none;
+    }
+    .ci-eclipse-intercept-reticle{
+        display:none;
+    }
+}
+
+
+/* BEGIN CI158 ECLIPSE MISSION SELECTOR */
+.ci-eclipse-mission-selector{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:auto;
+    padding:12px;
+    box-sizing:border-box;
+    background:#080d18;
+    color:#e7efff;
+    font-family:inherit;
+}
+
+.ci-eclipse-mission-panel{
+    width:min(440px,100%);
+    max-height:100%;
+    overflow:auto;
+    box-sizing:border-box;
+    padding:18px;
+    border:1px solid #775099;
+    background:#101722;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+}
+
+.ci-eclipse-mission-panel>small{
+    color:#c477ff;
+    font-size:10px;
+    letter-spacing:.12em;
+}
+
+.ci-eclipse-mission-panel h2{
+    margin:0;
+    color:#e7efff;
+    font-size:26px;
+    letter-spacing:.22em;
+}
+
+.ci-eclipse-mission-panel p{
+    margin:0 0 5px;
+    color:#52e69b;
+    font-size:10px;
+    letter-spacing:.08em;
+}
+
+.ci-eclipse-mission-panel button{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:3px;
+    width:100%;
+    min-height:44px;
+    padding:8px 12px;
+    border:1px solid #775099;
+    border-radius:3px;
+    background:#141d2c;
+    color:#e7efff;
+    font:inherit;
+    text-align:left;
+    cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+}
+
+.ci-eclipse-mission-panel button strong{
+    font-size:13px;
+    letter-spacing:.04em;
+}
+
+.ci-eclipse-mission-panel button span{
+    font-size:10px;
+    color:#52e69b;
+}
+
+.ci-eclipse-mission-panel button small{
+    font-size:10px;
+    color:#a8b5ca;
+}
+
+.ci-eclipse-mission-panel button:disabled{
+    opacity:.45;
+    cursor:default;
+    border-color:#414958;
+}
+
+.ci-eclipse-mission-panel button:disabled span{
+    color:#a8b5ca;
+}
+
+.ci-eclipse-mission-panel button.ci-eclipse-selected,
+.ci-eclipse-mission-panel button:focus-visible{
+    outline:1px solid #c477ff;
+    outline-offset:1px;
+    border-color:#c477ff;
+    background:#231b36;
+}
+
+.ci-eclipse-mission-panel footer{
+    color:#a8b5ca;
+    text-align:center;
+    font-size:9px;
+    letter-spacing:.04em;
+}
+
+@media(max-height:480px){
+    .ci-eclipse-mission-panel{
+        padding:10px 14px;
+        gap:5px;
+    }
+
+    .ci-eclipse-mission-panel h2{
+        font-size:21px;
+    }
+
+    .ci-eclipse-mission-panel button{
+        padding:5px 10px;
+        min-height:38px;
+    }
+}
+/* END CI158 ECLIPSE MISSION SELECTOR */
+
+/* BEGIN DEV21 // ECLIPSE COMMAND PRESENTATION */
+
+.ci-eclipse-command-popup {
+    --accent:#c477ff;
+    --border:rgba(196,119,255,.36);
+    --muted:#a5a9ba;
+    --ci-eclipse-green:#52e69b;
+    --ci-eclipse-purple:#c477ff;
+    font-family:inherit;
+}
+
+.ci-eclipse-command-popup .menupanel {
+    position:relative!important;
+    inset:auto!important;
+    transform:none!important;
+    box-sizing:border-box;
+    display:flex!important;
+    flex-direction:column!important;
+    width:min(470px,calc(100vw - 20px))!important;
+    max-height:calc(100dvh - 16px)!important;
+    min-height:0;
+    padding:10px 14px!important;
+    overflow:hidden!important;
+    border:1px solid rgba(196,119,255,.48)!important;
+    border-top-color:rgba(196,119,255,.85)!important;
+    border-radius:2px!important;
+    background:linear-gradient(180deg,#141522,#090e17)!important;
+    color:#e7efff!important;
+    box-shadow:0 14px 40px rgba(0,0,0,.28)!important;
+    backdrop-filter:none!important;
+    text-align:center;
+}
+
+.ci-eclipse-command-popup .menupanel::before {
+    content:"";
+    position:absolute;
+    left:12px;
+    right:12px;
+    top:-1px;
+    height:1px;
+    background:linear-gradient(
+        90deg,transparent,#c477ff,transparent
+    );
+    pointer-events:none;
+}
+
+.ci-eclipse-command-header {
+    flex:0 0 auto;
+    border-bottom:1px solid rgba(196,119,255,.25);
+    padding-bottom:7px;
+    margin-bottom:6px;
+}
+
+.ci-eclipse-command-popup .menu-kicker {
+    color:#c477ff!important;
+    letter-spacing:.2em!important;
+    font-size:8px!important;
+}
+
+.ci-eclipse-command-popup .menu-title {
+    color:#e7efff!important;
+    font-size:20px!important;
+    letter-spacing:3px!important;
+    line-height:1.1!important;
+    margin:5px 0!important;
+}
+
+.ci-eclipse-command-sub {
+    color:#52e69b;
+    font-size:9px;
+    letter-spacing:.12em;
+}
+
+.ci-eclipse-command-body {
+    flex:1 1 auto;
+    min-height:0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+}
+
+.ci-eclipse-command-footer {
+    flex:0 0 auto;
+    border-top:1px solid rgba(196,119,255,.25);
+    padding-top:6px;
+    margin-top:6px;
+}
+
+.ci-eclipse-command-popup button {
+    box-sizing:border-box;
+    border-radius:2px!important;
+    min-height:34px!important;
+    font-family:inherit!important;
+    font-size:10px!important;
+    letter-spacing:.08em;
+}
+
+.ci-eclipse-command-popup .menu-primary {
+    border:1px solid #52e69b!important;
+    background:linear-gradient(
+        90deg,#17382d,#10251e
+    )!important;
+    color:#e7fff2!important;
+}
+
+.ci-eclipse-command-popup .menu-secondary {
+    border:1px solid rgba(196,119,255,.42)!important;
+    background:#10131e!important;
+    color:#dce4f4!important;
+}
+
+.ci-eclipse-command-popup button:focus-visible,
+.ci-eclipse-command-popup button.selected {
+    outline:1px solid #c477ff!important;
+    outline-offset:-2px;
+    border-color:#c477ff!important;
+}
+
+.ci-eclipse-command-popup button:disabled {
+    opacity:.45;
+    cursor:default;
+}
+
+.ci-eclipse-mission-panel .ci-eclipse-command-body {
+    display:flex;
+    flex-direction:column;
+    gap:5px;
+}
+
+.ci-eclipse-mission-panel button[data-eclipse-mode] {
+    flex:0 0 auto;
+    width:100%;
+    text-align:left;
+    padding:7px 10px!important;
+    border:1px solid rgba(196,119,255,.32);
+    border-left:2px solid #c477ff;
+    background:#101720;
+}
+
+.ci-eclipse-mission-panel button[data-eclipse-mode] span {
+    color:#52e69b;
+}
+
+.ci-eclipse-mission-panel button:disabled span {
+    color:#a5a9ba;
+}
+
+.ci-eclipse-result-status {
+    margin:5px 0;
+    padding:6px 8px;
+    border-left:2px solid #c477ff;
+    background:rgba(196,119,255,.07);
+    color:#c9c4d8;
+    font-size:9px;
+    letter-spacing:.09em;
+}
+
+.ci-eclipse-result-status.confirmed {
+    border-left-color:#52e69b;
+    color:#52e69b;
+    background:rgba(82,230,155,.06);
+}
+
+.ci-eclipse-command-popup .brief-copy {
+    color:#bfc9d8!important;
+    font-size:10px!important;
+    line-height:1.35!important;
+    margin:5px 0!important;
+}
+
+.ci-eclipse-command-popup .ci-eclipse-aar-stats {
+    border:0!important;
+    border-left:2px solid rgba(196,119,255,.48)!important;
+    background:rgba(8,13,24,.55)!important;
+    padding:7px 9px!important;
+    margin:5px 0!important;
+    font-size:10px!important;
+    text-align:left;
+}
+
+.ci-eclipse-command-popup .ci-eclipse-aar-stats strong {
+    color:#52e69b;
+    font-variant-numeric:tabular-nums;
+}
+
+.ci-eclipse-command-popup .ci-eclipse-aar-cyber {
+    color:#c477ff!important;
+}
+
+.ci-eclipse-command-popup .ci-eclipse-aar-actions {
+    display:grid!important;
+    grid-template-columns:1fr 1fr;
+    gap:6px;
+}
+
+.ci-eclipse-command-popup .ci-eclipse-aar-actions button {
+    width:100%!important;
+    margin:0!important;
+}
+
+.ci-eclipse-mission-panel footer {
+    color:#a5a9ba;
+    font-size:8px;
+    letter-spacing:.1em;
+}
+
+@media(max-height:480px) and (orientation:landscape) {
+    .ci-eclipse-command-popup .menupanel {
+        max-height:calc(100dvh - 8px)!important;
+        padding:6px 12px!important;
+    }
+
+    .ci-eclipse-command-popup .menu-title {
+        font-size:17px!important;
+        margin:3px 0!important;
+    }
+
+    .ci-eclipse-command-header {
+        padding-bottom:4px;
+        margin-bottom:4px;
+    }
+
+    .ci-eclipse-command-footer {
+        padding-top:4px;
+        margin-top:4px;
+    }
+
+    .ci-eclipse-command-popup button {
+        min-height:30px!important;
+        font-size:9px!important;
+    }
+
+    .ci-eclipse-command-popup .ci-eclipse-aar-stats {
+        font-size:9px!important;
+        padding:4px 7px!important;
+        row-gap:2px!important;
+    }
+
+    .ci-eclipse-command-popup .brief-copy {
+        font-size:9px!important;
+        margin:3px 0!important;
+    }
+}
+
+/* END DEV21 // ECLIPSE COMMAND PRESENTATION */
+
+
+/* CI158 SHARED ECLIPSE OA FOUNDATION */
+.campaign-oa-tabs > [data-campaign-oa="ECLIPSE"] {
+    grid-column: 1 / -1;
+    position: relative;
+    overflow: hidden;
+    border-color: #9360bc;
+    background-color: #191526;
+    color: #d4a0ff;
+}
+
+.campaign-oa-tabs > [data-campaign-oa="ECLIPSE"] b {
+    color: #d4a0ff;
+}
+
+.campaign-oa-tabs > [data-campaign-oa="ECLIPSE"] span {
+    color: #65dca0;
+}
+
+.campaign-oa-tabs > [data-campaign-oa="ECLIPSE"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        linear-gradient(90deg,
+            transparent 0 7%,
+            rgba(169,95,220,.24) 7% 23%,
+            transparent 23%) left 20% / 100% 1px no-repeat,
+        linear-gradient(90deg,
+            transparent 0 79%,
+            rgba(78,222,149,.22) 79% 94%,
+            transparent 94%) left 78% / 100% 1px no-repeat;
+}
+
+.campaign-oa-tabs > [data-campaign-oa="ECLIPSE"].selected {
+    border-color: #d4a0ff;
+    background-color: #291c38;
+}
+
+.ci-eclipse-home-oa {
+    color: #d4a0ff;
+}
+
+.ci-eclipse-campaign-pane .campaign-section-title {
+    color: #d4a0ff;
+}
+
+.ci-eclipse-campaign-pane .mission-row {
+    border-color: #9360bc;
+}
+
+.ci-eclipse-campaign-pane .mission-row span {
+    color: #65dca0;
+}
+/* END CI158 SHARED ECLIPSE OA FOUNDATION */
+
+/* BEGIN CI158 SHARED ECLIPSE BRIEFING */
+.ci-eclipse-shared-briefing .ci-popup-panel {
+    border-color: #9360bc;
+}
+
+.ci-eclipse-shared-briefing .menu-kicker,
+.ci-eclipse-shared-briefing .menu-title {
+    color: #d4a0ff;
+}
+
+.ci-eclipse-shared-briefing .objectives > div {
+    color: #65dca0;
+}
+
+.ci-eclipse-shared-briefing .menu-primary {
+    border-color: #9360bc;
+    color: #d4a0ff;
+    background-color: #291c38;
+}
+
+[data-arcade-oa="ECLIPSE"] {
+    border-color: #9360bc;
+    color: #d4a0ff;
+    background-color: #191526;
+}
+
+[data-arcade-oa="ECLIPSE"].selected {
+    border-color: #65dca0;
+    color: #65dca0;
+    background-color: #291c38;
+}
+/* END CI158 SHARED ECLIPSE BRIEFING */
+
+
+/* BEGIN CI158 SHARED COMMAND HOLD */
+body.ci-eclipse-shared-command-hold #pauseMenu,
+body.ci-eclipse-shared-command-hold #utilityMenu,
+body.ci-eclipse-shared-command-hold #operationalReferenceMenu {
+    z-index: 10020;
+}
+
+
+body.ci-eclipse-shared-command-hold #pauseMenu .menupanel,
+body.ci-eclipse-shared-command-hold #utilityMenu .menupanel,
+body.ci-eclipse-shared-command-hold #operationalReferenceMenu .menupanel {
+    border-color: #9360bc;
+}
+
+body.ci-eclipse-shared-command-hold #pauseMenu .menu-kicker,
+body.ci-eclipse-shared-command-hold #pauseMenu .menu-title,
+body.ci-eclipse-shared-command-hold #utilityMenu .menu-title,
+body.ci-eclipse-shared-command-hold #operationalReferenceMenu .menu-title {
+    color: #d4a0ff;
+}
+
+body.ci-eclipse-shared-command-hold #pauseMenu .menu-primary {
+    color: #65dca0;
+    border-color: #65dca0;
+    background-color: #211b30;
+}
+/* END CI158 SHARED COMMAND HOLD */
+
+/* BEGIN CI158 SHARED COMMAND HOLD SUBMENUS */
+body.ci-eclipse-shared-command-hold #settingsMenu,
+body.ci-eclipse-shared-command-hold #controllerConfigMenu,
+body.ci-eclipse-shared-command-hold #abortConfirmation {
+    z-index: 10003;
+}
+
+body.ci-eclipse-shared-command-hold #settingsMenu .menupanel,
+body.ci-eclipse-shared-command-hold #controllerConfigMenu .menupanel,
+body.ci-eclipse-shared-command-hold #ciControllerConfirmation .menupanel {
+    border-color: #c477ff;
+}
+
+body.ci-eclipse-shared-command-hold #settingsMenu .menu-title,
+body.ci-eclipse-shared-command-hold #controllerConfigMenu .menu-title,
+body.ci-eclipse-shared-command-hold #ciControllerConfirmation .menu-title {
+    color: #c477ff;
+}
+
+body.ci-eclipse-shared-command-hold #settingsMenu .menu-primary,
+body.ci-eclipse-shared-command-hold #controllerConfigMenu .menu-primary {
+    border-color: #52e69b;
+}
+/* END CI158 SHARED COMMAND HOLD SUBMENUS */
+
+
+/* BEGIN CI158 CYBER SATELLITE */
+
+.globe-unk-contact > i.ci-eclipse-satellite-anchor {
+    position: relative;
+    overflow: visible;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    animation: none;
+}
+
+.globe-unk-contact > i.ci-eclipse-satellite-anchor::before,
+.globe-unk-contact > i.ci-eclipse-satellite-anchor::after {
+    content: none;
+}
+
+.globe-unk-contact .ci-eclipse-satellite-art {
+    position: absolute;
+    display: block;
+    width: 48px;
+    height: 33px;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%,-50%);
+    overflow: visible;
+    pointer-events: none;
+}
+
+.globe-unk-contact > span {
+    color: #d4a0ff;
+    text-shadow: 1px 0 #246b4a;
+}
+
+.globe-unk-contact[role="button"] > span {
+    color: #83ffc0;
+}
+
+.globe-unk-contact:focus-visible
+.ci-eclipse-satellite-art {
+    outline: 1px solid #83ffc0;
+    outline-offset: 2px;
+}
+
+@media (max-height: 480px) {
+    .globe-unk-contact .ci-eclipse-satellite-art {
+        width: 40px;
+        height: 28px;
+    }
+}
+
+/* END CI158 CYBER SATELLITE */
+
+
+/* BEGIN CI158 SHARED ORBITAL AAR */
+
+body.ci-eclipse-active .ci-eclipse-shared-aar {
+    z-index:10020 !important;
+}
+
+.ci-eclipse-shared-aar .ci-popup-panel {
+    border-color:#a855f7 !important;
+}
+
+.ci-eclipse-shared-aar .menu-kicker,
+.ci-eclipse-shared-aar .ci-aar-mission,
+.ci-eclipse-shared-aar .ci-aar-metric-label {
+    color:#c084fc !important;
+}
+
+.ci-eclipse-shared-aar .menu-title,
+.ci-eclipse-shared-aar .ci-aar-detail-value {
+    color:#86efac !important;
+}
+
+.ci-eclipse-shared-aar .ci-aar-status {
+    border-color:#a855f7 !important;
+}
+
+.ci-eclipse-shared-aar .ci-aar-success {
+    color:#86efac;
+}
+
+.ci-eclipse-shared-aar .menu-primary {
+    border-color:#86efac !important;
+}
+
+.ci-eclipse-shared-aar button:focus-visible,
+.ci-eclipse-shared-aar button.controller-focus {
+    outline:2px solid #86efac;
+    outline-offset:2px;
+}
+
+/* END CI158 SHARED ORBITAL AAR */
+
+
+/* BEGIN CI158 SEVEN-OA RECONCILIATION */
+#mainMenu .command-worldline{
+    min-width:0;
+    flex-wrap:wrap;
+}
+#mainMenu .command-worldline [data-home-oa="ECLIPSE"]{
+    flex:0 0 auto;
+    max-width:100%;
+    white-space:nowrap;
+}
+#mainMenu .command-worldline [data-home-oa="ECLIPSE"]:not(.oa-classified){
+    color:#d4a0ff!important;
+    text-shadow:0 0 5px rgba(185,90,255,.42)!important;
+}
+#mainMenu .command-worldline [data-home-oa="ECLIPSE"].oa-classified{
+    color:#bd78ee!important;
+    text-shadow:0 0 4px rgba(185,90,255,.35)!important;
+}
+#arcadeTerrestrialIntelAssists[hidden]{
+    display:none!important;
+}
+#arcadeBriefing.ci-eclipse-arcade-briefing .menu-kicker,
+#arcadeBriefing.ci-eclipse-arcade-briefing .menu-title{
+    color:#d4a0ff!important;
+}
+#arcadeBriefing.ci-eclipse-arcade-briefing .ci-popup-panel{
+    border-color:rgba(185,90,255,.58)!important;
+}
+#arcadeBriefing.ci-eclipse-arcade-briefing #arcadeBegin{
+    color:#65ffab!important;
+    border-color:rgba(185,90,255,.68)!important;
+}
+/* END CI158 SEVEN-OA RECONCILIATION */
+
+
+/* BEGIN CI158 // ECLIPSE SHARED CYBER PRESENTATION */
+
+#globalMenu.ci-eclipse-global-selection {
+    --ci-orbital-purple: #c795ff;
+    --ci-orbital-green: #83efb0;
+    --ci-orbital-cold: #e2e8f0;
+}
+
+#globalMenu.ci-eclipse-global-selection #globalOAName {
+    color: var(--ci-orbital-purple) !important;
+}
+
+#globalMenu.ci-eclipse-global-selection #globalOADetail {
+    color: var(--ci-orbital-cold) !important;
+}
+
+#globalMenu.ci-eclipse-global-selection
+:is(#globalCampaign,#globalArcade) {
+    border-color: rgba(199,149,255,.65) !important;
+    background-color: rgba(29,18,43,.72) !important;
+    color: var(--ci-orbital-green) !important;
+}
+
+#globalMenu.ci-eclipse-global-selection
+:is(#globalCampaign,#globalArcade) .global-feature-label {
+    color: inherit !important;
+}
+
+#globalMenu.ci-eclipse-global-selection
+:is(#globalCampaign,#globalArcade):disabled {
+    color: #a99bb7 !important;
+    border-color: rgba(199,149,255,.22) !important;
+}
+
+#globalMenu.ci-eclipse-global-selection
+:is(#globalCampaign,#globalArcade):not(:disabled):is(
+    :focus-visible,.controller-focus
+) {
+    outline: 1px solid #83efb0 !important;
+    border-color: #83efb0 !important;
+}
+
+/* Existing shared menus retain their original geometry. */
+
+body.ci-eclipse-active {
+    --ci-orbital-purple: #c795ff;
+    --ci-orbital-green: #83efb0;
+    --ci-orbital-cold: #e2e8f0;
+    --ci-orbital-border: rgba(199,149,255,.48);
+}
+
+body.ci-eclipse-active
+:is(
+    #pauseMenu,
+    #settingsMenu,
+    #utilityMenu,
+    #operationalReferenceMenu,
+    #controllerConfigMenu,
+    #abortConfirmation,
+    #ciControllerConfirmation,
+    #ciControllerCaptureDialog,
+    .ci-eclipse-shared-aar
+)
+:is(.menupanel,.ci-popup-panel) {
+    border-color: var(--ci-orbital-border) !important;
+}
+
+body.ci-eclipse-active
+:is(
+    #pauseMenu,
+    #settingsMenu,
+    #utilityMenu,
+    #operationalReferenceMenu,
+    #controllerConfigMenu,
+    #abortConfirmation,
+    #ciControllerConfirmation,
+    #ciControllerCaptureDialog,
+    .ci-eclipse-shared-aar
+)
+.menu-kicker {
+    color: var(--ci-orbital-purple) !important;
+}
+
+body.ci-eclipse-active
+:is(
+    #pauseMenu,
+    #settingsMenu,
+    #utilityMenu,
+    #operationalReferenceMenu,
+    #controllerConfigMenu,
+    #abortConfirmation,
+    #ciControllerConfirmation,
+    #ciControllerCaptureDialog,
+    .ci-eclipse-shared-aar
+)
+.menu-title {
+    color: var(--ci-orbital-cold) !important;
+}
+
+body.ci-eclipse-active
+:is(
+    #pauseMenu,
+    #settingsMenu,
+    #utilityMenu,
+    #operationalReferenceMenu,
+    #controllerConfigMenu,
+    .ci-eclipse-shared-aar
+)
+.menu-primary {
+    color: var(--ci-orbital-green) !important;
+    border-color: var(--ci-orbital-green) !important;
+    background-color: rgba(35,86,65,.18) !important;
+}
+
+body.ci-eclipse-active
+:is(
+    #pauseMenu,
+    #settingsMenu,
+    #utilityMenu,
+    #operationalReferenceMenu,
+    #controllerConfigMenu,
+    #abortConfirmation,
+    #ciControllerConfirmation,
+    #ciControllerCaptureDialog,
+    .ci-eclipse-shared-aar
+)
+button:not(:disabled):is(:focus-visible,.controller-focus) {
+    outline-color: var(--ci-orbital-green) !important;
+    border-color: var(--ci-orbital-green) !important;
+}
+
+body.ci-eclipse-active
+:is(
+    #pauseMenu,
+    #settingsMenu,
+    #utilityMenu,
+    #operationalReferenceMenu,
+    #controllerConfigMenu,
+    .ci-eclipse-shared-aar
+)
+:is(.ci-popup-header,.ci-popup-footer) {
+    border-color: var(--ci-orbital-border) !important;
+}
+
+body.ci-eclipse-active .ci-eclipse-shared-aar .ci-aar-success {
+    color: var(--ci-orbital-green) !important;
+}
+
+/* Controller hints: presentation only. */
+body.ci-eclipse-active
+:is(.ci-controller-hint,.ci-controller-hints) {
+    border-color: var(--ci-orbital-border) !important;
+    color: var(--ci-orbital-cold) !important;
+}
+
+body.ci-eclipse-active
+:is(.ci-controller-hint,.ci-controller-hints)
+:is(kbd,b) {
+    border-color: var(--ci-orbital-purple) !important;
+    color: var(--ci-orbital-green) !important;
+}
+
+/* Full-width Campaign OA button: CSS-only interference. */
+
+.campaign-oa-tabs > [data-campaign-oa="ECLIPSE"] {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-color: rgba(199,149,255,.72) !important;
+    background-image:
+        linear-gradient(
+            110deg,
+            rgba(81,35,125,.28),
+            rgba(10,22,25,.92) 55%,
+            rgba(32,96,70,.22)
+        ) !important;
+}
+
+.campaign-oa-tabs > [data-campaign-oa="ECLIPSE"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    pointer-events: none;
+    background: linear-gradient(
+        105deg,
+        transparent 25%,
+        rgba(199,149,255,.15) 46%,
+        rgba(131,239,176,.20) 50%,
+        transparent 65%
+    );
+    transform: translateX(-110%);
+    animation: ciEclipseCyberSweep 7s linear infinite;
+}
+
+.campaign-oa-tabs > [data-campaign-oa="ECLIPSE"] b {
+    animation: ciEclipseCyberSignal 8s linear infinite;
+}
+
+.campaign-oa-tabs > [data-campaign-oa="ECLIPSE"].selected {
+    border-color: #83efb0 !important;
+}
+
+@keyframes ciEclipseCyberSweep {
+    0%,72% {
+        transform: translateX(-110%);
+        opacity: 0;
+    }
+    75% {
+        opacity: .65;
+    }
+    91% {
+        transform: translateX(110%);
+        opacity: .65;
+    }
+    92%,100% {
+        transform: translateX(110%);
+        opacity: 0;
+    }
+}
+
+@keyframes ciEclipseCyberSignal {
+    0%,88%,94%,100% {
+        transform: translateX(0);
+        text-shadow: none;
+    }
+    89%,92% {
+        transform: translateX(1px);
+        text-shadow: -1px 0 #83efb0;
+    }
+    90%,93% {
+        transform: translateX(-1px);
+        text-shadow: 1px 0 #c795ff;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .campaign-oa-tabs > [data-campaign-oa="ECLIPSE"]::after,
+    .campaign-oa-tabs > [data-campaign-oa="ECLIPSE"] b {
+        animation: none !important;
+    }
+}
+
+/* END CI158 // ECLIPSE SHARED CYBER PRESENTATION */
+
+
+/* BEGIN CI158 // FINAL CYBER IDENTITY */
+
+/*
+ * Presentation only.
+ * Visible orbital briefing/selection or active orbital operation.
+ * No persistent body theme state or combat changes.
+ */
+
+body:is(
+    .ci-eclipse-active,
+    :has(#briefing0701:not(.hidden)),
+    :has(#arcadeBriefing:not(.hidden) [data-arcade-oa="ECLIPSE"].selected),
+    :has(#arcadeBriefing:not(.hidden).ci-eclipse-shared-briefing),
+    :has(#campaignMenu:not(.hidden) [data-campaign-oa="ECLIPSE"].selected),
+    :has(#globalMenu:not(.hidden).ci-eclipse-global-selection)
+) {
+    --ci-cyber-purple: #b58ae8;
+    --ci-cyber-green: #86efac;
+    --ci-cyber-cold: #e2e8f0;
+    --ci-cyber-muted: #91a5ae;
+    --ci-cyber-border: rgba(181,138,232,.55);
+    --ci-cyber-fill: rgba(134,239,172,.09);
+    --gold: var(--ci-cyber-green);
+}
+
+body.ci-eclipse-active
+:is(
+    #pauseMenu,#settingsMenu,#utilityMenu,
+    #operationalReferenceMenu,#controllerConfigMenu,
+    #abortConfirmation,#ciControllerConfirmation,
+    #ciControllerCaptureDialog,#campaignResult,#arcadeResult
+),
+#briefing0701,
+#arcadeBriefing:has([data-arcade-oa="ECLIPSE"].selected),
+#arcadeBriefing.ci-eclipse-shared-briefing,
+#campaignMenu:has([data-campaign-oa="ECLIPSE"].selected),
+#globalMenu.ci-eclipse-global-selection {
+    --gold: #86efac;
+    --ci-orbital-purple: #b58ae8;
+    --ci-orbital-green: #86efac;
+    --ci-orbital-cold: #e2e8f0;
+    --ci-orbital-border: rgba(181,138,232,.55);
+}
+
+#briefing0701 :is(.menupanel,.ci-popup-panel),
+#arcadeBriefing:has([data-arcade-oa="ECLIPSE"].selected)
+:is(.menupanel,.ci-popup-panel) {
+    border-color: rgba(181,138,232,.55) !important;
+}
+
+#briefing0701 .menu-kicker,
+#arcadeBriefing:has([data-arcade-oa="ECLIPSE"].selected)
+.menu-kicker {
+    color: #b58ae8 !important;
+}
+
+#briefing0701 .menu-title {
+    color: #e2e8f0 !important;
+}
+
+#briefing0701 #briefBegin0701 {
+    color: #86efac !important;
+    border-color: #86efac !important;
+    background: rgba(134,239,172,.09) !important;
+}
+
+body.ci-eclipse-active
+:is(
+    #pauseMenu,#settingsMenu,#utilityMenu,
+    #operationalReferenceMenu,#controllerConfigMenu,
+    #abortConfirmation,#ciControllerConfirmation,
+    #ciControllerCaptureDialog,#campaignResult,#arcadeResult
+)
+button:not(:disabled):is(.selected,.controller-focus,:focus-visible),
+#briefing0701 button:not(:disabled):is(.selected,.controller-focus,:focus-visible),
+#arcadeBriefing:has([data-arcade-oa="ECLIPSE"].selected)
+button:not(:disabled):is(.selected,.controller-focus,:focus-visible) {
+    color: #86efac !important;
+    border-color: #86efac !important;
+    outline-color: #86efac !important;
+    box-shadow: inset 0 0 0 1px rgba(134,239,172,.18) !important;
+    background-color: rgba(134,239,172,.09) !important;
+}
+
+/* Satellite artwork: reduce visual size, retain anchor geometry. */
+
+.globe-unk-contact .ci-eclipse-satellite-art {
+    transform: scale(.7);
+    transform-origin: center;
+}
+
+.globe-unk-contact > span {
+    font-size: 7px !important;
+    letter-spacing: .1em;
+}
+
+.globe-retro-station > i {
+    transform: scale(.7);
+    transform-origin: center;
+    border-color: #d8ac52 !important;
+    background-color: rgba(156,199,182,.18) !important;
+    filter: drop-shadow(0 0 3px rgba(216,172,82,.45));
+}
+
+.globe-retro-station > i::before,
+.globe-retro-station > i::after {
+    border-color: #d8ac52 !important;
+    background-color: rgba(216,172,82,.2) !important;
+}
+
+.globe-retro-station > span {
+    font-size: 6px !important;
+    color: #d8ac52 !important;
+    text-shadow: 0 0 4px rgba(216,172,82,.55);
+}
+
+/* Persistent CSS-only cyber interference. */
+
+.campaign-oa-tabs > [data-campaign-oa="ECLIPSE"] {
+    background-image:
+        repeating-linear-gradient(
+            0deg,transparent 0 3px,rgba(181,138,232,.07) 3px 4px
+        ),
+        linear-gradient(
+            110deg,#21132f,#102b24 55%,#24143d
+        ) !important;
+    animation: ciCyberIdentityPulse 2.8s ease-in-out infinite;
+}
+
+.campaign-oa-tabs > [data-campaign-oa="ECLIPSE"]::after {
+    background: linear-gradient(
+        105deg,
+        transparent 25%,
+        rgba(181,138,232,.25) 45%,
+        rgba(134,239,172,.35) 50%,
+        transparent 70%
+    );
+    animation: ciCyberIdentitySweep 2.2s linear infinite;
+}
+
+.campaign-oa-tabs > [data-campaign-oa="ECLIPSE"] b {
+    animation: ciCyberIdentitySignal 1.8s linear infinite;
+}
+
+@keyframes ciCyberIdentityPulse {
+    0%,100% { box-shadow: inset 0 0 12px rgba(181,138,232,.18); }
+    50% { box-shadow: inset 0 0 22px rgba(134,239,172,.20); }
+}
+
+@keyframes ciCyberIdentitySweep {
+    from { transform: translateX(-110%); opacity: .75; }
+    to { transform: translateX(110%); opacity: .75; }
+}
+
+@keyframes ciCyberIdentitySignal {
+    0%,65%,85%,100% {
+        transform: translateX(0);
+        text-shadow: 0 0 5px rgba(181,138,232,.35);
+    }
+    70%,80% {
+        transform: translateX(2px);
+        text-shadow: -2px 0 #86efac;
+    }
+    75% {
+        transform: translateX(-2px);
+        text-shadow: 2px 0 #b58ae8;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .campaign-oa-tabs > [data-campaign-oa="ECLIPSE"],
+    .campaign-oa-tabs > [data-campaign-oa="ECLIPSE"]::after,
+    .campaign-oa-tabs > [data-campaign-oa="ECLIPSE"] b {
+        animation: none !important;
+    }
+}
+
+/* END CI158 // FINAL CYBER IDENTITY */
+
+
+/* BEGIN CI158 // CYBER CONTROLLER FOCUS */
+
+body.ci-eclipse-active
+:is(
+    #pauseMenu,
+    #settingsMenu,
+    #utilityMenu,
+    #operationalReferenceMenu,
+    #controllerConfigMenu,
+    #abortConfirmation,
+    #ciControllerConfirmation,
+    #ciControllerCaptureDialog,
+    #campaignResult,
+    #arcadeResult
+)
+.ci-controller-focused,
+#briefing0701 .ci-controller-focused,
+#globalMenu.ci-eclipse-global-selection .ci-controller-focused,
+#campaignMenu:has([data-campaign-oa="ECLIPSE"].selected)
+.ci-controller-focused,
+#arcadeBriefing:has([data-arcade-oa="ECLIPSE"].selected)
+.ci-controller-focused {
+    outline-color: #86efac !important;
+    border-color: #86efac !important;
+    box-shadow:
+        inset 0 0 0 1px rgba(134,239,172,.18),
+        0 0 8px rgba(181,138,232,.18) !important;
+}
+
+body.ci-eclipse-active
+:is(
+    #pauseMenu,
+    #settingsMenu,
+    #utilityMenu,
+    #operationalReferenceMenu,
+    #controllerConfigMenu,
+    #campaignResult,
+    #arcadeResult
+)
+button.ci-controller-focused:not(:disabled),
+#briefing0701 button.ci-controller-focused:not(:disabled),
+#globalMenu.ci-eclipse-global-selection
+button.ci-controller-focused:not(:disabled) {
+    background-color: rgba(134,239,172,.12) !important;
+}
+
+body.ci-eclipse-active
+#settingsMenu .ci-settings-tabs button.ci-controller-focused {
+    outline-color: #86efac !important;
+    border-color: #86efac !important;
+    background-color: rgba(134,239,172,.12) !important;
+}
+
+body.ci-eclipse-active
+#ciControllerCaptureDialog .ci-controller-focused,
+body.ci-eclipse-active
+#ciControllerVisualMap.ci-controller-focused,
+body.ci-eclipse-active
+.ci-visual-control.ci-controller-focused {
+    outline-color: #86efac !important;
+    border-color: #86efac !important;
+    box-shadow: 0 0 8px rgba(134,239,172,.22) !important;
+}
+
+/* END CI158 // CYBER CONTROLLER FOCUS */
+
+
+/* BEGIN CI158 // FINAL CYBER ACCENTS */
+
+.globe-retro-station > i {
+    width: 34px !important;
+    height: 24px !important;
+    flex-shrink: 0;
+    border: 0 !important;
+    background:
+        url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA0NCI+PGcgdHJhbnNmb3JtPSJyb3RhdGUoMjQgMzIgMjIpIiBzdHJva2U9IiNkOGFjNTIiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCAyMkg2MCIgZmlsbD0ibm9uZSIvPjxyZWN0IHg9IjMiIHk9IjE0IiB3aWR0aD0iMTgiIGhlaWdodD0iMTYiIHJ4PSIxIiBmaWxsPSIjMjkyODIwIi8+PHJlY3QgeD0iNDMiIHk9IjE0IiB3aWR0aD0iMTgiIGhlaWdodD0iMTYiIHJ4PSIxIiBmaWxsPSIjMjkyODIwIi8+PHBhdGggZD0iTTkgMTRWMzBNMTUgMTRWMzBNNDkgMTRWMzBNNTUgMTRWMzBNMyAyMkgyMU00MyAyMkg2MSIgc3Ryb2tlLXdpZHRoPSIuNyIgZmlsbD0ibm9uZSIvPjxyZWN0IHg9IjI1IiB5PSIxMSIgd2lkdGg9IjE0IiBoZWlnaHQ9IjIyIiByeD0iMiIgZmlsbD0iIzE5MjQyOCIvPjxyZWN0IHg9IjI4IiB5PSIxNyIgd2lkdGg9IjgiIGhlaWdodD0iMTAiIGZpbGw9IiM5Y2M3YjYiIHN0cm9rZT0iIzljYzdiNiIvPjxwYXRoIGQ9Ik0zMiAxMVY1TTI4IDVIMzYiIGZpbGw9Im5vbmUiLz48L2c+PC9zdmc+")
+        center / contain no-repeat !important;
+    transform: scale(.7) !important;
+    filter: drop-shadow(0 0 2px rgba(216,172,82,.45));
+}
+
+.globe-retro-station > i::before,
+.globe-retro-station > i::after {
+    content: none !important;
+}
+
+.globe-retro-station > span {
+    font-size: 6px !important;
+}
+
+body.ci-eclipse-active #campaignMenu .campaign-section-title,
+#campaignMenu:has([data-campaign-oa="ECLIPSE"].selected) .campaign-section-title,
+body.ci-eclipse-active #campaignMenu .campaign-section-title.vantage-title,
+#campaignMenu:has([data-campaign-oa="ECLIPSE"].selected) .campaign-section-title.vantage-title,
+body.ci-eclipse-active #campaignMenu .campaign-section-title.verdant-title,
+#campaignMenu:has([data-campaign-oa="ECLIPSE"].selected) .campaign-section-title.verdant-title,
+body.ci-eclipse-active #campaignMenu .campaign-section-title.mirage-title,
+#campaignMenu:has([data-campaign-oa="ECLIPSE"].selected) .campaign-section-title.mirage-title,
+body.ci-eclipse-active #campaignMenu .campaign-section-title.tempest-title,
+#campaignMenu:has([data-campaign-oa="ECLIPSE"].selected) .campaign-section-title.tempest-title {
+    color: #86efac !important;
+    border-bottom-color: rgba(134,239,172,.25) !important;
+}
+
+body.ci-eclipse-active #campaignMenu .campaign-oa-tabs button.selected,
+#campaignMenu:has([data-campaign-oa="ECLIPSE"].selected) .campaign-oa-tabs button.selected {
+    border-color: rgba(134,239,172,.82) !important;
+    box-shadow: inset 0 -2px 0 rgba(134,239,172,.72) !important;
+}
+
+body.ci-eclipse-active #campaignMenu .campaign-oa-tabs button.selected span,
+#campaignMenu:has([data-campaign-oa="ECLIPSE"].selected) .campaign-oa-tabs button.selected span {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active #campaignMenu .mission-row.available,
+#campaignMenu:has([data-campaign-oa="ECLIPSE"].selected) .mission-row.available {
+    border-left-color: rgba(134,239,172,.72) !important;
+}
+
+body.ci-eclipse-active #campaignMenu .mission-row.available span,
+#campaignMenu:has([data-campaign-oa="ECLIPSE"].selected) .mission-row.available span {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active #campaignMenu .dev-route-banner,
+#campaignMenu:has([data-campaign-oa="ECLIPSE"].selected) .dev-route-banner {
+    border-color: rgba(134,239,172,.36) !important;
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active #arcadeBriefing .arcade-intel-assists,
+#arcadeBriefing:has([data-arcade-oa="ECLIPSE"].selected) .arcade-intel-assists {
+    border-left: 2px solid rgba(134,239,172,.48) !important;
+}
+
+body.ci-eclipse-active #arcadeBriefing .arcade-intel-title,
+#arcadeBriefing:has([data-arcade-oa="ECLIPSE"].selected) .arcade-intel-title {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active #arcadeBriefing .arcade-intel-title b,
+#arcadeBriefing:has([data-arcade-oa="ECLIPSE"].selected) .arcade-intel-title b {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active #arcadeBriefing .arcade-intel-buttons button.selected,
+#arcadeBriefing:has([data-arcade-oa="ECLIPSE"].selected) .arcade-intel-buttons button.selected {
+    border-color: #86efac !important;
+    box-shadow: inset 0 -2px 0 rgba(134,239,172,.78) !important;
+}
+
+body.ci-eclipse-active #settingsMenu .settings-group-title {
+    color: #86efac !important;
+    border-bottom-color: rgba(134,239,172,.25) !important;
+}
+
+body.ci-eclipse-active #pauseMenu .menu-kicker,
+body.ci-eclipse-active #utilityMenu .menu-kicker,
+body.ci-eclipse-active #arcadeResult .menu-kicker,
+body.ci-eclipse-active #campaignResult .menu-kicker {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active #pauseMenu .menupanel,
+body.ci-eclipse-active #utilityMenu .menupanel,
+body.ci-eclipse-active #arcadeResult .menupanel,
+body.ci-eclipse-active #campaignResult .menupanel {
+    border-top-color: rgba(134,239,172,.55) !important;
+}
+
+body.ci-eclipse-active #settingsMenu .dev-progression-simulator {
+    border: 1px solid rgba(134,239,172,.32) !important;
+    background: rgba(134,239,172,.035) !important;
+}
+
+body.ci-eclipse-active #settingsMenu #devProgressionSelect {
+    border: 1px solid rgba(134,239,172,.40) !important;
+}
+
+body.ci-eclipse-active #settingsMenu #devProgressionSelect:focus-visible {
+    outline: 2px solid #86efac !important;
+}
+
+body.ci-eclipse-active #settingsMenu .dev-campaign-reset {
+    border-top: 1px solid rgba(134,239,172,.24) !important;
+}
+
+body.ci-eclipse-active #settingsMenu #devCampaignResetSelect {
+    border: 1px solid rgba(134,239,172,.4) !important;
+}
+
+body.ci-eclipse-active #settingsMenu #devCampaignResetButton {
+    border: 1px solid rgba(134,239,172,.45) !important;
+    background: rgba(134,239,172,.1) !important;
+}
+
+body.ci-eclipse-active #settingsMenu #devCampaignResetButton:focus-visible,
+body.ci-eclipse-active #settingsMenu #devCampaignResetSelect:focus-visible {
+    outline: 2px solid #86efac !important;
+}
+
+body.ci-eclipse-active #campaignMenu #campaignPaneArctic .campaign-section-title,
+#campaignMenu:has([data-campaign-oa="ECLIPSE"].selected) #campaignPaneArctic .campaign-section-title {
+    color: #86efac !important;
+    border-bottom-color: rgba(134,239,172,.25) !important;
+}
+
+body.ci-eclipse-active #campaignMenu .campaign-oa-tabs button.selected>span,
+#campaignMenu:has([data-campaign-oa="ECLIPSE"].selected) .campaign-oa-tabs button.selected>span {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active #campaignMenu .campaign-oa-tabs button.oa-revealed.selected>b,
+#campaignMenu:has([data-campaign-oa="ECLIPSE"].selected) .campaign-oa-tabs button.oa-revealed.selected>b,
+body.ci-eclipse-active #campaignMenu .campaign-oa-tabs button.oa-revealed.selected>span,
+#campaignMenu:has([data-campaign-oa="ECLIPSE"].selected) .campaign-oa-tabs button.oa-revealed.selected>span {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active #settingsMenu .ci-settings-tabs button[aria-selected="true"] {
+    border-color: #86efac !important;
+}
+
+body.ci-eclipse-active #settingsMenu .ci-controller-focused,
+body.ci-eclipse-active #settingsMenu button:focus-visible,
+body.ci-eclipse-active #settingsMenu input:focus-visible,
+body.ci-eclipse-active #settingsMenu select:focus-visible {
+    outline: 2px solid #86efac !important;
+}
+
+body.ci-eclipse-active #settingsMenu .ci-settings-tabs button.ci-controller-focused {
+    outline: 2px solid #86efac !important;
+}
+
+body.ci-eclipse-active #settingsMenu .ci-settings-tabs button[aria-selected="true"] {
+    border-color: #86efac !important;
+}
+
+body.ci-eclipse-active #operationalReferenceMenu #operationalReferenceMission,
+body.ci-eclipse-active #operationalReferenceMenu .ci-reference-section h3 {
+    color: #86efac !important;
+}
+/* END CI158 // FINAL CYBER ACCENTS */
+
+
+/* BEGIN CI158 // NATIVE VISUAL CORRECTIONS */
+
+/* Campaign briefing: defeat inherited important gold rules. */
+
+#briefing0701.ci-eclipse-shared-briefing .objectives {
+    border-left-color: rgba(134,239,172,.55) !important;
+}
+
+#briefing0701.ci-eclipse-shared-briefing .objectives > div {
+    color: #86efac !important;
+}
+
+/* Settings and controller configuration. */
+
+body.ci-eclipse-active
+:is(#settingsMenu,#controllerConfigMenu)
+input[type="range"] {
+    accent-color: #86efac !important;
+}
+
+body.ci-eclipse-active
+:is(#settingsMenu,#controllerConfigMenu)
+.audio-setting > div > span {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active
+:is(#settingsMenu,#controllerConfigMenu)
+.settings-group-title {
+    color: #86efac !important;
+    border-bottom-color: rgba(134,239,172,.25) !important;
+}
+
+body.ci-eclipse-active
+:is(#settingsMenu,#controllerConfigMenu)
+button.ci-controller-focused:not(:disabled) {
+    background-image: none !important;
+    background-color: rgba(134,239,172,.09) !important;
+}
+
+/* Developer presentation only; preserve all developer behavior. */
+
+body.ci-eclipse-active #settingsMenu
+.dev-access-copy > b {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active #settingsMenu
+:is(#devModeState,#devProgressionState) {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active #settingsMenu
+.dev-progression-simulator {
+    border-color: rgba(134,239,172,.32) !important;
+    background-color: rgba(134,239,172,.035) !important;
+}
+
+body.ci-eclipse-active #settingsMenu
+.dev-campaign-reset {
+    border-top-color: rgba(134,239,172,.24) !important;
+}
+
+body.ci-eclipse-active #settingsMenu
+:is(#devProgressionSelect,#devCampaignResetSelect) {
+    border-color: rgba(134,239,172,.40) !important;
+}
+
+body.ci-eclipse-active #settingsMenu
+#devCampaignResetButton:not(:disabled) {
+    border-color: rgba(134,239,172,.45) !important;
+    background: rgba(134,239,172,.10) !important;
+    color: #86efac !important;
+}
+
+/* ECLIPSE: preserve the original center while scaling artwork. */
+
+.globe-unk-contact .ci-eclipse-satellite-art {
+    transform: translate(-50%,-50%) scale(.7) !important;
+    transform-origin: center !important;
+}
+
+/* RETRO: retain new artwork, remove inherited magenta aura. */
+
+.globe-retro-station > i,
+.globe-retro-station.selected > i {
+    box-shadow: none !important;
+    background-color: transparent !important;
+    filter: drop-shadow(0 0 2px rgba(216,172,82,.35)) !important;
+}
+
+/* END CI158 // NATIVE VISUAL CORRECTIONS */
+
+/* BEGIN CI158 // NATIVE CONTROLLER GLYPHS */
+
+/* END CI158 // NATIVE CONTROLLER GLYPHS */
+
+
+/* BEGIN CI158 // FINAL MENU GLYPHS */
+
+body:is(
+    .ci-eclipse-active,
+    :has(#briefing0701:not(.hidden)),
+    :has(#arcadeBriefing:not(.hidden).ci-eclipse-shared-briefing),
+    :has(#arcadeBriefing:not(.hidden) [data-arcade-oa="ECLIPSE"].selected),
+    :has(#campaignMenu:not(.hidden) [data-campaign-oa="ECLIPSE"].selected),
+    :has(#globalMenu:not(.hidden).ci-eclipse-global-selection)
+)
+.ci-menu-hint-item b {
+    color: #86efac !important;
+    border-color: rgba(134,239,172,.55) !important;
+    background-color: rgba(134,239,172,.07) !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+}
+
+/* END CI158 // FINAL MENU GLYPHS */
+
+
+/* BEGIN CI158 // FINAL CONFIRMATION ALIGNMENT */
+
+body.ci-eclipse-active
+#ciControllerConfirmation #ciControllerConfirmCancel,
+body.ci-eclipse-active
+#ciControllerConfirmation #ciControllerConfirmCancel:is(
+    .ci-controller-focused,
+    .controller-focus,
+    .selected,
+    :focus,
+    :focus-visible,
+    :hover
+) {
+    color: #b58ae8 !important;
+    border-color: #b58ae8 !important;
+    outline-color: #b58ae8 !important;
+    background: rgba(181,138,232,.10) !important;
+    box-shadow: inset 0 0 0 1px rgba(181,138,232,.15) !important;
+    text-shadow: none !important;
+}
+
+body.ci-eclipse-active
+#ciControllerConfirmation #ciControllerConfirmAccept:is(
+    .ci-controller-focused,
+    .controller-focus,
+    .selected,
+    :focus-visible
+) {
+    color: #86efac !important;
+    border-color: #86efac !important;
+    outline-color: #86efac !important;
+    background: rgba(134,239,172,.09) !important;
+    box-shadow: inset 0 0 0 1px rgba(134,239,172,.15) !important;
+}
+
+/* END CI158 // FINAL CONFIRMATION ALIGNMENT */
+
+
+/* BEGIN CI158 // FINAL CONFIRMATION BORDER */
+
+body.ci-eclipse-active
+#ciControllerConfirmation
+:is(.menupanel,.ci-popup-panel) {
+    border-color: rgba(181,138,232,.65) !important;
+    border-image: none !important;
+    box-shadow: 0 12px 36px rgba(0,0,0,.48) !important;
+    outline-color: transparent !important;
+}
+
+body.ci-eclipse-active
+#ciControllerConfirmation
+:is(.menupanel,.ci-popup-panel)::before,
+body.ci-eclipse-active
+#ciControllerConfirmation
+:is(.menupanel,.ci-popup-panel)::after {
+    background: none !important;
+    border-color: transparent !important;
+    border-image: none !important;
+    box-shadow: none !important;
+}
+
+/* END CI158 // FINAL CONFIRMATION BORDER */
+
+
+/* BEGIN CI158 SHARED DEPLOYMENT COUNTDOWN */
+body.ci-eclipse-active .ci-eclipse-scene
+#banner.ci-eclipse-deployment-banner {
+    position: absolute;
+    inset: 50% 0 auto;
+    transform: translateY(-50%);
+    z-index: 105;
+    pointer-events: none;
+}
+
+body.ci-eclipse-active .ci-eclipse-scene
+#banner.ci-eclipse-deployment-banner #bannerText {
+    color: #86efac;
+    border-color: #c795ff;
+    background: rgba(10,16,32,.96);
+    box-shadow: 0 0 16px rgba(199,149,255,.20);
+}
+
+body.ci-eclipse-active
+.ci-eclipse-manually-paused
+#banner.ci-eclipse-deployment-banner {
+    visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.ci-eclipse-active
+    #banner.ci-eclipse-deployment-banner {
+        transition: none;
+    }
+}
+/* END CI158 SHARED DEPLOYMENT COUNTDOWN */
+
+/* BEGIN CI158 FINAL AAR CYBER PALETTE */
+
+body.ci-eclipse-active :is(#campaignResult,#arcadeResult) {
+    --gold: #86efac !important;
+    --ci-orbital-purple: #c795ff;
+    --ci-orbital-green: #86efac;
+    --ci-orbital-border: rgba(199,149,255,.48);
+}
+
+body.ci-eclipse-active :is(#campaignResult,#arcadeResult) #arcadeBriefing .arcade-intel-assists {
+    border-left: 2px solid rgba(199,149,255,.48) !important;
+}
+
+body.ci-eclipse-active :is(#campaignResult,#arcadeResult) #pauseMenu .menu-kicker {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active :is(#campaignResult,#arcadeResult) #utilityMenu .menu-kicker {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active :is(#campaignResult,#arcadeResult) #tutorialBriefing .menu-kicker {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active #arcadeResult .menu-kicker {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active #campaignResult .menu-kicker {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active :is(#campaignResult,#arcadeResult) #commandProfileMenu .menu-kicker {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active :is(#campaignResult,#arcadeResult) #pauseMenu .menupanel {
+    border-top-color: rgba(199,149,255,.55) !important;
+}
+
+body.ci-eclipse-active :is(#campaignResult,#arcadeResult) #utilityMenu .menupanel {
+    border-top-color: rgba(199,149,255,.55) !important;
+}
+
+body.ci-eclipse-active :is(#campaignResult,#arcadeResult) #tutorialBriefing .menupanel {
+    border-top-color: rgba(199,149,255,.55) !important;
+}
+
+body.ci-eclipse-active #arcadeResult .menupanel {
+    border-top-color: rgba(199,149,255,.55) !important;
+}
+
+body.ci-eclipse-active #campaignResult .menupanel {
+    border-top-color: rgba(199,149,255,.55) !important;
+}
+
+body.ci-eclipse-active :is(#campaignResult,#arcadeResult) #commandProfileMenu .menupanel {
+    border-top-color: rgba(199,149,255,.55) !important;
+}
+
+body.ci-eclipse-active :is(#campaignResult,#arcadeResult) #hangarMenu .menu-kicker {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active :is(#campaignResult,#arcadeResult) #briefing02 {
+    border-left: 2px solid rgba(199,149,255,.48) !important;
+}
+
+body.ci-eclipse-active :is(#campaignResult,#arcadeResult) [id^="briefing03"] {
+    border-left: 2px solid rgba(199,149,255,.48) !important;
+}
+
+body.ci-eclipse-active :is(#campaignResult,#arcadeResult) [id^="briefing04"] {
+    border-left: 2px solid rgba(199,149,255,.48) !important;
+}
+
+body.ci-eclipse-active :is(#campaignResult,#arcadeResult) #briefingTempest {
+    border-left: 2px solid rgba(199,149,255,.48) !important;
+}
+
+body.ci-eclipse-active :is(#campaignResult,#arcadeResult) #briefing02 {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active :is(#campaignResult,#arcadeResult) [id^="briefing03"] {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active :is(#campaignResult,#arcadeResult) [id^="briefing04"] {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active :is(#campaignResult,#arcadeResult) #briefingTempest {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active :is(#campaignResult,#arcadeResult) .ci-aar-report .ci-aar-gold {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active :is(#campaignResult,#arcadeResult) .ci-aar-report .ci-aar-mission {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active :is(#campaignResult,#arcadeResult) .ci-aar-report .ci-aar-section-title {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active
+:is(#campaignResult,#arcadeResult)
+:is(.menupanel,.ci-popup-panel) {
+    border-color: rgba(199,149,255,.55) !important;
+    box-shadow: 0 0 24px rgba(199,149,255,.12) !important;
+}
+
+body.ci-eclipse-active
+:is(#campaignResult,#arcadeResult)
+:is(.menu-kicker,#resultKicker) {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active
+:is(#campaignResult,#arcadeResult)
+:is(#resultBody,#arcadeResultBody) {
+    border-color: rgba(199,149,255,.45) !important;
+    scrollbar-color: #c795ff rgba(10,16,32,.85);
+}
+
+body.ci-eclipse-active
+:is(#campaignResult,#arcadeResult)
+:is(#resultBody,#arcadeResultBody)
+:is(h2,h3,h4,th) {
+    color: #86efac !important;
+}
+
+body.ci-eclipse-active
+:is(#campaignResult,#arcadeResult)
+:is(#resultBody,#arcadeResultBody)
+:is(hr,td,th) {
+    border-color: rgba(199,149,255,.32) !important;
+}
+
+body.ci-eclipse-active
+:is(#campaignResult,#arcadeResult)
+hr {
+    background-color: rgba(199,149,255,.40) !important;
+}
+
+body.ci-eclipse-active
+:is(#campaignResult,#arcadeResult)
+button:not(:disabled) {
+    border-color: rgba(199,149,255,.65) !important;
+    color: #e2e8f0 !important;
+}
+
+body.ci-eclipse-active
+:is(#campaignResult,#arcadeResult)
+button:not(:disabled):is(
+    .selected,.ci-controller-focused,.controller-focus,:focus-visible
+) {
+    color: #86efac !important;
+    border-color: #86efac !important;
+    outline-color: #86efac !important;
+    box-shadow: inset 0 0 0 1px rgba(134,239,172,.18) !important;
+    background-color: rgba(134,239,172,.09) !important;
+}
+
+/* END CI158 FINAL AAR CYBER PALETTE */
+/* BEGIN DEV25 // DIMENSIONAL ORBITAL ARTWORK */
+
+.globe-sat {
+    width: clamp(24px,5.5vmin,46px);
+    height: auto;
+    aspect-ratio: 3 / 2;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    text-shadow: none;
+    pointer-events: none;
+}
+
+.globe-sat::before,
+.globe-sat::after {
+    content: none;
+    display: none;
+}
+
+.globe-sat .ci-ambient-satellite-art {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.globe-retro-station > span,
+.globe-unk-contact > span {
+    visibility: hidden;
+}
+
+/* END DEV25 // DIMENSIONAL ORBITAL ARTWORK */
+
+
+/* DEV30 // ECLIPSE AAR DEFEAT TITLE */
+#campaignResult.ci-eclipse-shared-aar #resultTitle.menu-title,
+#arcadeResult.ci-eclipse-shared-aar #arcadeResultTitle.menu-title,
+.ci-eclipse-scene .ci-eclipse-aar.ci-eclipse-command-popup .ci-eclipse-aar-panel .ci-eclipse-command-sub {
+    color: #ff5b55 !important;
+    -webkit-text-fill-color: #ff5b55 !important;
+}

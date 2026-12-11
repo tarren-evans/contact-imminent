@@ -1,9 +1,9 @@
-// v0.11.6.157 // GAMEPLAY INTEGRITY & OPERATIONAL REFINEMENT
+// v0.11.6.158 // ECLIPSE
 // Incorporates MIRAGE 04-05 analytic assessment and six-campaign
 // progression/UI corrections accumulated since v0.11.6.142.
 // Release validation pending.
 (()=>{function ciPhysicalPhoneMapFit(){const m=document.getElementById('map'),w=document.getElementById('mapWrap');if(!m||!w)return;m.setAttribute('viewBox','0 0 900 650');const phone=window.innerWidth>680&&window.innerHeight<=500&&window.matchMedia('(pointer: coarse)').matches;if(!phone){m.style.removeProperty('width');m.style.removeProperty('height');m.style.removeProperty('left');m.style.removeProperty('right');m.style.removeProperty('top');m.style.removeProperty('bottom');return;}const cs=getComputedStyle(w),sl=parseFloat(cs.getPropertyValue('--phone-safe-left'))||8,sr=parseFloat(cs.getPropertyValue('--phone-safe-right'))||8,st=parseFloat(cs.getPropertyValue('--phone-safe-top'))||8,sb=parseFloat(cs.getPropertyValue('--phone-safe-bottom'))||8,aw=Math.max(1,w.clientWidth-sl-sr),ah=Math.max(1,w.clientHeight-st-sb),scale=Math.min(aw/900,ah/650),mw=Math.floor(900*scale),mh=Math.floor(650*scale);m.style.width=mw+'px';m.style.height=mh+'px';m.style.left=(sl+Math.max(0,(aw-mw)/2))+'px';m.style.right='auto';m.style.top=(st+Math.max(0,(ah-mh)/2))+'px';m.style.bottom='auto';}window.ciPhysicalPhoneMapFit=ciPhysicalPhoneMapFit;ciPhysicalPhoneMapFit();window.addEventListener('resize',ciPhysicalPhoneMapFit,{passive:true});window.visualViewport?.addEventListener('resize',ciPhysicalPhoneMapFit,{passive:true});const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg',D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),H=(x,y)=>(Math.atan2(x,-y)*180/Math.PI+360)%360;
-const CI_VERSION='0.11.6.157';
+const CI_VERSION='0.11.6.158';
 const CI_INTERSTITIAL_COOLDOWN_MS=180000;
 let ciInterstitialLastShown=0;
 let ciInterstitialPreloadPending=false;
@@ -121,14 +121,15 @@ const DEV_ACCESS_UNLOCK_KEY='ci-dev-access-unlocked',DEV_MODE_KEY='ci-dev-mode',
 let devAccessUnlocked=localStorage.getItem(DEV_ACCESS_UNLOCK_KEY)==='1';
 let devMode=devAccessUnlocked&&localStorage.getItem(DEV_MODE_KEY)==='1';
 function devAccessActive(){return devAccessUnlocked&&devMode}
-const DEV_PROGRESSION_STAGES=['NONE','KESTREL','VANTAGE','VERDANT','MIRAGE','TEMPEST','POLARIS'];
+const DEV_PROGRESSION_STAGES=['NONE','KESTREL','VANTAGE','VERDANT','MIRAGE','TEMPEST','POLARIS','ECLIPSE'];
 const DEV_PROGRESSION_KEYS={
  KESTREL:'ci-c01-complete',
  VANTAGE:'ci-c02-complete',
  VERDANT:'ci-c03-05-complete',
  MIRAGE:'ci-c04-05-complete',
  TEMPEST:'ci-c05-05-complete',
- POLARIS:'ci-c06-05-complete'
+ POLARIS:'ci-c06-05-complete',
+ ECLIPSE:'ci-c07-01-complete'
 };
 let devProgressionStage='NONE';
 
@@ -203,6 +204,7 @@ const CI_COMMENDATIONS=Object.freeze([
  {id:'service-mirage',kind:'ribbon',name:'MIRAGE',description:'Complete the MIRAGE campaign.'},
  {id:'service-tempest',kind:'ribbon',name:'TEMPEST',description:'Complete the TEMPEST campaign.'},
  {id:'service-polaris',kind:'ribbon',name:'POLARIS',description:'Complete the POLARIS campaign.'},
+ {id:'service-eclipse',kind:'ribbon',name:'ECLIPSE',description:'Complete ECLIPSE campaign mission 07-01.'},
 
  {id:'first-contact',kind:'medal',name:'FIRST CONTACT',description:'Successfully complete a campaign mission.'},
  {id:'precision-operator',kind:'medal',name:'PRECISION OPERATOR',description:'Complete a campaign mission with no incorrect dispositions.'},
@@ -212,10 +214,14 @@ const CI_COMMENDATIONS=Object.freeze([
  {id:'endurance',kind:'medal',name:'ENDURANCE',description:'Survive 15 active minutes and correctly resolve at least 10 contacts in a single Arcade operation.'},
  {id:'relentless',kind:'medal',name:'RELENTLESS',description:'Survive 30 active minutes and correctly resolve at least 20 contacts in a single Arcade operation.'},
  {id:'veteran-operator',kind:'medal',name:'VETERAN OPERATOR',description:'Successfully complete 50 campaign missions.'},
+ {id:'orbital-sentinel',kind:'medal',name:'ORBITAL SENTINEL',description:'Destroy 25 hostile or irregular contacts in one ECLIPSE operation.'},
+ {id:'cyber-superiority',kind:'medal',name:'CYBER SUPERIORITY',description:'Destroy 10 hostile or irregular contacts in one ECLIPSE operation without friendly or neutral losses.'},
+ {id:'against-all-odds',kind:'medal',name:'AGAINST ALL ODDS',description:'Survive five active minutes in ECLIPSE Arcade.'},
 
- {id:'distinguished-service',kind:'distinguished',name:'DISTINGUISHED OPERATIONAL SERVICE',description:'Complete all six operational area campaigns.'},
- {id:'spectrum-dominance',kind:'distinguished',name:'SPECTRUM DOMINANCE',description:'Earn all six operational proficiency qualifications through exceptional final mission performance.'},
+ {id:'distinguished-service',kind:'distinguished',name:'DISTINGUISHED OPERATIONAL SERVICE',description:'Complete all six terrestrial operational area campaigns.'},
+ {id:'spectrum-dominance',kind:'distinguished',name:'SPECTRUM DOMINANCE',description:'Earn all six terrestrial operational proficiency qualifications through exceptional final mission performance.'},
  {id:'wraith-operator',kind:'distinguished',name:'WRAITH OPERATOR',description:'Successfully complete a campaign mission using TarTak Wraith.'},
+ {id:'beyond-the-horizon',kind:'distinguished',name:'BEYOND THE HORIZON',description:'Complete all seven operational area campaigns.'},
  {id:'order-of-the-vanguard',kind:'distinguished',name:'ORDER OF THE VANGUARD',description:'Earn every other operational commendation.'}
 ].map(item=>Object.freeze(item)));
 
@@ -225,7 +231,8 @@ const CI_COMMENDATION_SERVICE_KEYS=Object.freeze({
  'service-verdant':'ci-c03-05-complete',
  'service-mirage':'ci-c04-05-complete',
  'service-tempest':'ci-c05-05-complete',
- 'service-polaris':'ci-c06-05-complete'
+ 'service-polaris':'ci-c06-05-complete',
+ 'service-eclipse':'ci-c07-01-complete'
 });
 
 const CI_COMMENDATION_OAS=Object.freeze([
@@ -385,11 +392,17 @@ function ciCommendationEvaluate(input){
   award('veteran-operator');
  }
 
- if(Object.keys(CI_COMMENDATION_SERVICE_KEYS).every(
-  id=>state.earned.includes(id)
- )){
-  award('distinguished-service');
- }
+ if(Object.keys(CI_COMMENDATION_SERVICE_KEYS)
+  .filter(id=>id!=='service-eclipse')
+  .every(id=>state.earned.includes(id))){
+   award('distinguished-service');
+  }
+
+  if(Object.keys(CI_COMMENDATION_SERVICE_KEYS).every(
+   id=>state.earned.includes(id)
+  )){
+   award('beyond-the-horizon');
+  }
 
  if(CI_COMMENDATION_OAS.every(
   oa=>state.proficiency.includes(oa)
@@ -3155,7 +3168,7 @@ const CI_ISR_ASSETS=[
         name:'TarTak Wraith',
         description:'The culmination of operational mastery. Unrestricted collection superiority.',
         benefit:'+25% SPEED / +25% RADIUS / +40% LOITER / CYBER IMMUNITY',
-        requirement:'COMPLETE ALL SIX CAMPAIGNS'
+        requirement:'COMPLETE ALL SIX TERRESTRIAL CAMPAIGNS'
     }
 ];
 
@@ -3370,7 +3383,7 @@ function ciPrimeBootAudio(){
 function installMenuButtonAudio(){document.querySelectorAll('button').forEach(btn=>{if(btn.dataset.audioUi)return;btn.dataset.audioUi='1';btn.addEventListener('mouseenter',()=>{if(btn.disabled||!audioReady)return;const n=performance.now();if(n-lastHoverTone<45)return;lastHoverTone=n;sound('hover')});btn.addEventListener('pointerdown',()=>{audioUnlock();if(!btn.disabled){setTimeout(()=>sound('click'),0)}},{capture:true})})}
 installMenuButtonAudio();
 document.addEventListener('pointerdown',audioUnlock,{capture:true});document.addEventListener('touchstart',audioUnlock,{capture:true,passive:true});document.addEventListener('keydown',audioUnlock,{capture:true});function point(e){let p=$('#map').createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform($('#map').getScreenCTM().inverse())}function valid(p){return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)}function stopCollect(){if(ct)clearTimeout(ct);if(ci)clearInterval(ci);ct=ci=null;if(col)col.collecting=false;col=null;pct=0}function acquire(){if(verdantTrafficSel){verdantTrafficSel=null;updateSpotReport(null,false)}if(mirageSiteSel||mirageTrafficSel){mirageSiteSel=null;mirageTrafficSel=null;updateSpotReport(null,false)}C.isr++;tutorialAdvance('acquire');rec('ISR_CLICK',`mode=${A.mode} pos=${A.x.toFixed(1)},${A.y.toFixed(1)}`);stopCollect();sel=null;A.controlSelected=true;stallLogged=false;log('ISR CONTROL // ACQUIRED');sound('acquire');ui(true)}
-/* Controller flight integration - v0.11.6.157 */
+/* Controller flight integration - v0.11.6.158 */
 
 let ciControllerFlightArmed = false;
 
@@ -5418,7 +5431,7 @@ if(stall&&!stallLogged){
  rec('STALL',`mode=${A.mode} pos=${A.x.toFixed(2)},${A.y.toFixed(2)} dest=${A.dest.x.toFixed(2)},${A.dest.y.toFixed(2)} age=${age} gap=${C.maxGap.toFixed(1)}`);
 }
 if(!$('#devPanel')?.open)return;
-$('#diagStatus').textContent=stall?'ISR STALL DETECTED':'NOMINAL';$('#diagStatus').classList.toggle('stall',stall);$('#diag1').textContent=`FPS ${C.fps} | RAF ${C.raf} | GAP ${Math.round(C.maxGap)}ms | ERR ${C.errors}`;$('#diag2').textContent=`ISR POINTER ${C.isr} | MAP POINTER ${C.map} | TRACK POINTER ${C.track} | ORDERS ${C.orders}`;$('#diag3').textContent=`MODE ${A.mode} | POS ${A.x.toFixed(1)},${A.y.toFixed(1)} | DEST ${valid(A.dest)?A.dest.x.toFixed(1)+','+A.dest.y.toFixed(1):'--'} | MOVE AGE ${age}ms`;let vv=window.visualViewport,vw=Math.round(window.innerWidth),vh=Math.round(window.innerHeight),vww=vv?Math.round(vv.width):vw,vvh=vv?Math.round(vv.height):vh,vs=vv?vv.scale:1;$('#viewportDiag').textContent=`VIEWPORT // ${vw}x${vh} -> ${vww}x${vvh} | SCALE ${vs.toFixed(2)}`;}function diagText(){return [`CONTACT IMMINENT v0.11.6.157 OA KESTREL / OA VANTAGE CAMPAIGN RUNTIME DIAGNOSTICS`,new Date().toISOString(),`running=${running} phase=${phase} score=${Math.round(score)} integrity=${integrity} compromise=${compromise().toFixed(2)}`,`fps=${C.fps} raf=${C.raf} maxGapMs=${C.maxGap.toFixed(1)} errors=${C.errors}`,`isrClicks=${C.isr} mapClicks=${C.map} trackClicks=${C.track} orders=${C.orders}`,`mode=${A.mode} pos=${A.x.toFixed(2)},${A.y.toFixed(2)} dest=${valid(A.dest)?A.dest.x.toFixed(2)+','+A.dest.y.toFixed(2):'--'} moveAgeMs=${Math.round(performance.now()-A.lastMove)}`,'','ROLLING DEBUG LOG',...dbg].join('\n')}async function copyDiag(){let t=diagText();try{await navigator.clipboard.writeText(t);log('DIAGNOSTICS // COPIED')}catch(e){rec('COPY_FAIL',String(e));let ta=document.createElement('textarea');ta.value=t;document.body.append(ta);ta.select();document.execCommand('copy');ta.remove();log('DIAGNOSTICS // COPIED')}}function saveDiag(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([diagText()],{type:'text/plain'}));a.download='contact-imminent-v0.11.6.157-debug.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),(cpFusionActive()?600:1000));log('DIAGNOSTICS // SAVED')}function cpFailKestrelTimeout(){
+$('#diagStatus').textContent=stall?'ISR STALL DETECTED':'NOMINAL';$('#diagStatus').classList.toggle('stall',stall);$('#diag1').textContent=`FPS ${C.fps} | RAF ${C.raf} | GAP ${Math.round(C.maxGap)}ms | ERR ${C.errors}`;$('#diag2').textContent=`ISR POINTER ${C.isr} | MAP POINTER ${C.map} | TRACK POINTER ${C.track} | ORDERS ${C.orders}`;$('#diag3').textContent=`MODE ${A.mode} | POS ${A.x.toFixed(1)},${A.y.toFixed(1)} | DEST ${valid(A.dest)?A.dest.x.toFixed(1)+','+A.dest.y.toFixed(1):'--'} | MOVE AGE ${age}ms`;let vv=window.visualViewport,vw=Math.round(window.innerWidth),vh=Math.round(window.innerHeight),vww=vv?Math.round(vv.width):vw,vvh=vv?Math.round(vv.height):vh,vs=vv?vv.scale:1;$('#viewportDiag').textContent=`VIEWPORT // ${vw}x${vh} -> ${vww}x${vvh} | SCALE ${vs.toFixed(2)}`;}function diagText(){return [`CONTACT IMMINENT v0.11.6.158 OA KESTREL / OA VANTAGE CAMPAIGN RUNTIME DIAGNOSTICS`,new Date().toISOString(),`running=${running} phase=${phase} score=${Math.round(score)} integrity=${integrity} compromise=${compromise().toFixed(2)}`,`fps=${C.fps} raf=${C.raf} maxGapMs=${C.maxGap.toFixed(1)} errors=${C.errors}`,`isrClicks=${C.isr} mapClicks=${C.map} trackClicks=${C.track} orders=${C.orders}`,`mode=${A.mode} pos=${A.x.toFixed(2)},${A.y.toFixed(2)} dest=${valid(A.dest)?A.dest.x.toFixed(2)+','+A.dest.y.toFixed(2):'--'} moveAgeMs=${Math.round(performance.now()-A.lastMove)}`,'','ROLLING DEBUG LOG',...dbg].join('\n')}async function copyDiag(){let t=diagText();try{await navigator.clipboard.writeText(t);log('DIAGNOSTICS // COPIED')}catch(e){rec('COPY_FAIL',String(e));let ta=document.createElement('textarea');ta.value=t;document.body.append(ta);ta.select();document.execCommand('copy');ta.remove();log('DIAGNOSTICS // COPIED')}}function saveDiag(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([diagText()],{type:'text/plain'}));a.download='contact-imminent-v0.11.6.158-debug.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),(cpFusionActive()?600:1000));log('DIAGNOSTICS // SAVED')}function cpFailKestrelTimeout(){
  if(campaignFinished)return;
  const id=campaignMission;
  if(!/^01-0[1-3]$/.test(id||''))return;
@@ -5632,6 +5645,34 @@ function ciControllerMenuContext() {
     }
     /* END .155 Retro AAR Controller Context */
 
+    if(ciEclipseActive()){
+        if(ciEclipseAARActive()){
+            const root=ciEclipseAARSession.root;
+            return menu.visible(root)?root:null;
+        }
+
+        if(!ciEclipseCommandHoldActive() ||
+           !document.body.classList.contains(
+               'ci-eclipse-shared-command-hold'
+           ))return null;
+
+        for(const id of [
+            'ciControllerCaptureDialog',
+            'ciControllerConfirmation',
+            'abortConfirmation',
+            'controllerConfigMenu',
+            'settingsMenu',
+            'utilityMenu',
+            'operationalReferenceMenu',
+            'pauseMenu'
+        ]){
+            const el=document.getElementById(id);
+            if(menu.visible(el))return el;
+        }
+
+        return null;
+    }
+
     if (!window.CP_MENU &&
         !window.CP_PAUSED) return null;
 
@@ -5711,6 +5752,7 @@ function ciControllerMenuBack(root) {
         commandProfileMenu: 'commandProfileBack',
         campaignResult: 'resultReturnCommand',
         arcadeResult: 'arcadeMenuBtn',
+        briefing0701: 'briefBack0701',
         briefing0101: 'briefBack',
         briefing02: 'briefing02Back',
         briefingTempest: 'tempestBriefBack',
@@ -5907,6 +5949,1472 @@ const ciControllerGlobeCursor = {
     target: null
 };
 
+/* BEGIN CI158 ECLIPSE // PROTOTYPE INTEGRATION */
+
+let ciEclipseScene = null;
+let ciEclipseHost = null;
+let ciEclipseGlobalMenu = null;
+let ciEclipsePreviousFocus = null;
+let ciEclipseControllerRelease = false;
+let ciEclipseExitArmed = false;
+let ciEclipsePauseRevision = -1;
+let ciEclipseClosing = false;
+let ciEclipseTransitionTimer = null;
+let ciEclipseMissionContext = null;
+let ciEclipseSelector = null;
+let ciEclipseSelectorArmed = false;
+let ciEclipseSelectorIndex = 0;
+
+const CI_ECLIPSE_POLARIS_KEY='ci-c06-05-complete';
+const CI_ECLIPSE_COMPLETE_KEY='ci-c07-01-complete';
+
+/* BEGIN DEV21 // ECLIPSE OUTCOME PERSISTENCE */
+
+const CI_ECLIPSE_ARCADE_BEST_KEY='ci-eclipse-arcade-best-seconds';
+
+function ciEclipseArcadeBest(){
+    const raw=localStorage.getItem(
+        CI_ECLIPSE_ARCADE_BEST_KEY
+    );
+
+    if(raw===null || !/^\d+$/.test(raw))return 0;
+
+    const value=Number(raw);
+
+    return Number.isSafeInteger(value) && value>=0
+        ?value:0;
+}
+
+/* BEGIN CI158 ORBITAL COMMENDATIONS */
+
+const ciEclipseCommendationProcessed=new WeakSet();
+
+function ciEclipseCommendationCriteria(result){
+    if(!result || result.outcome!=='DEFEAT')return [];
+
+    const context=result.missionContext;
+
+    if(!context ||
+       context.operation!=='ECLIPSE' ||
+       context.persistenceAllowed!==true)return [];
+
+    const campaign=context.mode==='CAMPAIGN' &&
+        context.missionId==='07-01';
+
+    const arcade=context.mode==='ARCADE' &&
+        context.missionId==='ARCADE-07';
+
+    if(!campaign&&!arcade)return [];
+
+    const values=[
+        result.hostileDestroyed,
+        result.irregularDestroyed,
+        result.friendlyDestroyed,
+        result.neutralDestroyed,
+        result.destroyed,
+        result.seconds
+    ];
+
+    if(!values.every(value=>
+        Number.isSafeInteger(value)&&value>=0
+    ))return [];
+
+    const enemy=result.hostileDestroyed+
+        result.irregularDestroyed;
+
+    const collateral=result.friendlyDestroyed+
+        result.neutralDestroyed;
+
+    if(!Number.isSafeInteger(enemy+collateral) ||
+       enemy+collateral!==result.destroyed)return [];
+
+    const awards=[];
+
+    if(enemy>=25)awards.push('orbital-sentinel');
+
+    if(enemy>=10&&collateral===0){
+        awards.push('cyber-superiority');
+    }
+
+    if(arcade&&result.seconds>=300){
+        awards.push('against-all-odds');
+    }
+
+    return awards;
+}
+
+function ciEclipseCommendationFinalize(result,status){
+    if(!result ||
+       typeof result!=='object' ||
+       !Object.isFrozen(result) ||
+       ciEclipseCommendationProcessed.has(result))return [];
+
+    if(!ciEclipseActive() ||
+       ciEclipseClosing ||
+       ciEclipseScene?.outcome?.()!==result ||
+       !ciCommendationEligible() ||
+       devAccessActive() ||
+       devProgressionSimulationActive() ||
+       devProgressionBypassActive())return [];
+
+    const context=ciEclipseMissionContext;
+    const reported=result.missionContext;
+
+    if(!context||!reported||
+       context.persistenceAllowed!==true ||
+       reported.persistenceAllowed!==true ||
+       context.operation!=='ECLIPSE' ||
+       reported.operation!==context.operation ||
+       reported.mode!==context.mode ||
+       reported.missionId!==context.missionId)return [];
+
+    if(![
+        'CAMPAIGN_COMPLETE',
+        'CAMPAIGN_ALREADY_COMPLETE',
+        'ARCADE_NEW_RECORD',
+        'ARCADE_RECORD_RETAINED'
+    ].includes(status))return [];
+
+    const state=ciCommendationReadForUpdate();
+
+    if(!state)return [];
+
+    const direct=[];
+
+    for(const id of ciEclipseCommendationCriteria(result)){
+        if(ciCommendationAward(state,id)){
+            direct.push(id);
+        }
+    }
+
+    const evaluated=ciCommendationEvaluate(state);
+    const awards=[...direct,...evaluated.newlyEarned];
+
+    if(awards.length &&
+       !ciCommendationWrite(evaluated.state))return [];
+
+    ciEclipseCommendationProcessed.add(result);
+
+    if(awards.length){
+        ciPublishCommendations(awards);
+    }
+
+    return awards;
+}
+
+function ciEclipseFinalizeOutcome(result){
+    const status=ciEclipsePersistOutcome(result);
+
+    try{
+        ciEclipseCommendationFinalize(result,status);
+    }catch(error){
+        console.error('ECLIPSE commendation integration',error);
+    }
+
+    return status;
+}
+
+/* END CI158 ORBITAL COMMENDATIONS */
+function ciEclipsePersistOutcome(result){
+    const context=ciEclipseMissionContext;
+    const reported=result?.missionContext;
+
+    if(!ciEclipseActive() || ciEclipseClosing ||
+       !context || !reported ||
+       result.outcome!=='DEFEAT'){
+        return 'IGNORED';
+    }
+
+    // Only the current mounted scene owns a valid outcome.
+    if(ciEclipseScene?.outcome?.()!==result){
+        return 'IGNORED';
+    }
+
+    if(context.persistenceAllowed!==true ||
+       reported.persistenceAllowed!==true ||
+       devAccessActive() ||
+       devProgressionBypassActive() ||
+       devProgressionSimulationActive()){
+        return 'NON_PERSISTENT';
+    }
+
+    if(reported.operation!=='ECLIPSE' ||
+       reported.mode!==context.mode ||
+       reported.missionId!==context.missionId){
+        return 'IGNORED';
+    }
+
+    if(!Number.isSafeInteger(result.seconds) ||
+       result.seconds<0){
+        return 'IGNORED';
+    }
+
+    try{
+        if(localStorage.getItem(
+            CI_ECLIPSE_POLARIS_KEY
+        )!=='1'){
+            return 'LOCKED';
+        }
+
+        if(context.mode==='CAMPAIGN' &&
+           context.missionId==='07-01' &&
+           reported.persistence==='CAMPAIGN'){
+
+            if(localStorage.getItem(
+                CI_ECLIPSE_COMPLETE_KEY
+            )==='1'){
+                return 'CAMPAIGN_ALREADY_COMPLETE';
+            }
+
+            campaignProgressionWrite(
+                CI_ECLIPSE_COMPLETE_KEY,'1'
+            );
+
+            return localStorage.getItem(
+                CI_ECLIPSE_COMPLETE_KEY
+            )==='1'
+                ?'CAMPAIGN_COMPLETE'
+                :'WRITE_FAILED';
+        }
+
+        if(context.mode==='ARCADE' &&
+           context.missionId==='ARCADE-07' &&
+           reported.persistence==='ARCADE'){
+
+            if(localStorage.getItem(
+                CI_ECLIPSE_COMPLETE_KEY
+            )!=='1'){
+                return 'LOCKED';
+            }
+
+            if(result.seconds<=ciEclipseArcadeBest()){
+                return 'ARCADE_RECORD_RETAINED';
+            }
+
+            localStorage.setItem(
+                CI_ECLIPSE_ARCADE_BEST_KEY,
+                String(result.seconds)
+            );
+
+            return ciEclipseArcadeBest()===result.seconds
+                ?'ARCADE_NEW_RECORD'
+                :'WRITE_FAILED';
+        }
+    }catch(error){
+        console.error('ECLIPSE persistence:',error);
+        return 'WRITE_FAILED';
+    }
+
+    return 'IGNORED';
+}
+
+/* END DEV21 // ECLIPSE OUTCOME PERSISTENCE */
+
+function ciEclipseMissionAvailability(){
+    const development=devAccessActive();
+    const bypass=devProgressionBypassActive();
+    const simulation=devProgressionSimulationActive();
+
+    const polarisComplete=progressionComplete(
+        CI_ECLIPSE_POLARIS_KEY
+    );
+
+    const eclipseComplete=polarisComplete &&
+        progressionComplete(CI_ECLIPSE_COMPLETE_KEY);
+
+    return Object.freeze({
+        development,
+        campaign:polarisComplete || bypass,
+        arcade:eclipseComplete || bypass,
+        polarisComplete,
+        eclipseComplete,
+        persistenceAllowed:!development &&
+            !bypass && !simulation
+    });
+}
+
+function ciEclipseMissionContextFor(mode){
+    const available=ciEclipseMissionAvailability();
+
+    if(mode==='DEVELOPMENT' && available.development){
+        return Object.freeze({
+            mode:'DEVELOPMENT',
+            missionId:'DEV-07',
+            persistenceAllowed:false
+        });
+    }
+
+    if(mode==='CAMPAIGN' && available.campaign){
+        return Object.freeze({
+            mode:'CAMPAIGN',
+            missionId:'07-01',
+            persistenceAllowed:available.persistenceAllowed
+        });
+    }
+
+    if(mode==='ARCADE' && available.arcade){
+        return Object.freeze({
+            mode:'ARCADE',
+            missionId:'ARCADE-07',
+            persistenceAllowed:available.persistenceAllowed
+        });
+    }
+
+    return null;
+}
+
+function ciEclipseActive(){
+    return !!ciEclipseHost;
+}
+
+function ciEclipseAvailable(){
+    const available=ciEclipseMissionAvailability();
+
+    return (available.development || available.campaign) &&
+        !!window.CIEclipse &&
+        typeof window.CIEclipse.mount === 'function';
+}
+
+function ciEclipseContactRefresh(el,front){
+    if(!el)return;
+
+    const enabled = ciEclipseAvailable() && front;
+
+    el.style.pointerEvents = enabled ? 'auto' : 'none';
+    el.style.cursor = enabled ? 'pointer' : '';
+
+    if(enabled){
+        el.setAttribute('role','button');
+        el.setAttribute('aria-label','ECLIPSE mission selection');
+        el.removeAttribute('aria-hidden');
+        el.tabIndex = 0;
+    }else{
+        el.removeAttribute('role');
+        el.removeAttribute('aria-label');
+        el.setAttribute('aria-hidden','true');
+        el.tabIndex = -1;
+    }
+}
+
+function ciEclipseRestore(){
+    ciEclipseAARCleanup();
+    if(document.body.classList.contains(
+        'ci-eclipse-shared-command-hold'
+    )){
+        ciEclipseCommandHoldCleanup();
+    }
+    if(ciEclipseClosing)return;
+    ciEclipseClosing = true;
+
+    if(ciEclipseTransitionTimer!==null){
+        clearTimeout(ciEclipseTransitionTimer);
+        ciEclipseTransitionTimer=null;
+    }
+
+    const scene = ciEclipseScene;
+    const host = ciEclipseHost;
+    const globalMenu = ciEclipseGlobalMenu;
+    const previousFocus = ciEclipsePreviousFocus;
+
+    ciEclipseScene = null;
+
+    try{
+        scene?.dispose();
+    }catch(error){
+        console.error('ECLIPSE disposal:',error);
+    }finally{
+        host?.remove();
+
+        ciEclipseHost = null;
+        ciEclipseMissionContext = null;
+        ciEclipseSelector = null;
+        ciEclipseSelectorArmed = false;
+        ciEclipseSelectorIndex = 0;
+        ciEclipseGlobalMenu = null;
+        ciEclipsePreviousFocus = null;
+        ciEclipseExitArmed = false;
+
+        if(globalMenu){
+            globalMenu.classList.remove('hidden');
+            if(globalMenu.id==='campaignMenu'){
+                ciEclipseRefreshCampaignIdentity();
+            }
+        }
+
+        document.body.classList.remove('ci-eclipse-active');
+
+        ciEclipseControllerRelease = true;
+
+        ciControllerGlobeHide();
+        ciControllerPlanningCursorHide();
+        window.CIControllerMenu?.leave();
+        ciControllerMenuOwner = null;
+        ciControllerGeoLast = 0;
+
+        globalGlobe.lastT = performance.now();
+        ciStrategicReconcile();
+
+        if(previousFocus?.isConnected){
+            previousFocus.focus({preventScroll:true});
+        }
+
+        ciEclipseClosing = false;
+    }
+}
+
+
+/* BEGIN CI158 SHARED ORBITAL AAR */
+
+let ciEclipseAARSession=null;
+
+function ciEclipseAARTime(seconds){
+    const n=Math.max(0,Math.floor(Number(seconds)||0));
+    return String(Math.floor(n/60)).padStart(2,'0')+
+        ':'+String(n%60).padStart(2,'0');
+}
+
+function ciEclipseAARData(result,presentation){
+    const mode=result.missionContext.mode;
+    const metric=(label,value,state='neutral')=>({
+        label,value:String(value),state
+    });
+    const detail=(label,value)=>({
+        label,value:String(value)
+    });
+
+    const data={
+        state:mode==='CAMPAIGN'&&presentation.confirmed
+            ?'success':'neutral',
+        status:presentation.status,
+        mission:presentation.kicker,
+        metrics:[
+            metric('SURVIVAL TIME',ciEclipseAARTime(result.seconds)),
+            metric('CORRECT ENGAGEMENTS',result.correct,'success'),
+            metric('INCORRECT ENGAGEMENTS',result.incorrect,
+                result.incorrect?'failure':'neutral'),
+            metric('TARGETS DESTROYED',result.destroyed)
+        ],
+        details:[
+            detail('HOSTILE DESTROYED',result.hostileDestroyed),
+            detail('IRREGULAR DESTROYED',result.irregularDestroyed),
+            detail('FRIENDLY DESTROYED',result.friendlyDestroyed),
+            detail('NEUTRAL DESTROYED',result.neutralDestroyed),
+            detail('DAMAGE INFLICTED',result.damageInflicted),
+            detail('SHIELD DAMAGE',result.shieldDamage),
+            detail('HULL DAMAGE',result.hullDamage),
+            detail('HITS RECEIVED',result.hitsReceived),
+            detail('EWO ACTIVATIONS',result.ewoActivations),
+            detail('MISSILES DISRUPTED',result.missilesDisrupted),
+            detail('SUPPRESSION EVENTS',result.suppressionEvents),
+            detail('DEGRADATION EVENTS',result.degradationEvents)
+        ],
+        assessment:presentation.narrative
+    };
+
+    if(mode==='ARCADE'&&presentation.confirmed){
+        data.metrics.push(
+            metric('PERSONAL BEST',
+                ciEclipseAARTime(ciEclipseArcadeBest()),'gold')
+        );
+    }
+
+    return data;
+}
+
+
+function ciEclipseAARActive(){
+    const session=ciEclipseAARSession;
+
+    return Boolean(
+        session &&
+        ciEclipseActive() &&
+        !ciEclipseClosing &&
+        !session.root.classList.contains('hidden') &&
+        ciEclipseScene?.outcome?.()===session.result
+    );
+}
+
+function ciEclipseAARControllerReady(root,input){
+    if(!ciEclipseAARActive())return true;
+
+    const session=ciEclipseAARSession;
+
+    if(root!==session.root)return false;
+
+    if(document.hidden ||
+       !document.hasFocus() ||
+       !input?.connected ||
+       !input?.profile){
+        session.controllerArmed=false;
+        return false;
+    }
+
+    if(session.controllerArmed)return true;
+
+    const neutral=
+        !Object.values(input.buttons||{}).some(Boolean) &&
+        !Object.values(input.pressed||{}).some(Boolean) &&
+        Math.hypot(input.left?.x||0,input.left?.y||0)<.2 &&
+        Math.hypot(input.right?.x||0,input.right?.y||0)<.2;
+
+    if(neutral){
+        session.controllerArmed=true;
+    }
+
+    // Consume the neutral frame. Dispatch begins next frame.
+    return false;
+}
+
+function ciEclipseAARCleanup(){
+    const session=ciEclipseAARSession;
+    ciEclipseAARSession=null;
+
+    if(!session)return false;
+
+    session.root.classList.add('hidden');
+    session.root.classList.remove('ci-eclipse-shared-aar');
+
+    for(const item of session.saved){
+        item.node.className=item.className;
+
+        if(item.content){
+            item.node.replaceChildren(...item.children);
+        }
+
+        item.node.hidden=item.hidden;
+
+        if('disabled' in item.node){
+            item.node.disabled=item.disabled;
+        }
+    }
+
+    session.root.classList.add('hidden');
+
+    window.CIControllerMenu?.leave();
+    ciControllerMenuOwner=null;
+
+    return true;
+}
+
+function ciEclipseAARShow(result,presentation,activate){
+    if(!ciEclipseActive()||ciEclipseClosing||
+       !result||!presentation||
+       typeof activate!=='function'||
+       ciEclipseScene?.outcome?.()!==result){
+        return false;
+    }
+
+    if(ciEclipseAARSession){
+        return ciEclipseAARSession.result===result;
+    }
+
+    const mode=result.missionContext.mode;
+    const arcade=mode==='ARCADE';
+
+    const root=document.getElementById(
+        arcade?'arcadeResult':'campaignResult'
+    );
+
+    const title=document.getElementById(
+        arcade?'arcadeResultTitle':'resultTitle'
+    );
+
+    const body=document.getElementById(
+        arcade?'arcadeResultBody':'resultBody'
+    );
+
+    const kicker=root?.querySelector('.menu-kicker');
+
+    const actions=arcade
+        ?{
+            arcadeRedeploy:['REDEPLOY','REDEPLOY'],
+            arcadeMenuBtn:['EXIT','MAIN MENU']
+        }
+        :{
+            resultRetry:['REDEPLOY','REDEPLOY'],
+            resultContinue:['EXIT','CONTINUE'],
+            resultReturnCommand:['EXIT','RETURN TO COMMAND']
+        };
+
+    if(!root||!title||!body||!kicker)return false;
+
+    const buttons=Object.keys(actions).map(
+        id=>document.getElementById(id)
+    );
+
+    if(buttons.some(button=>!button))return false;
+
+    const saved=[root,title,body,kicker,...buttons].map(node=>({
+        node,
+        className:node.className,
+        hidden:node.hidden,
+        disabled:node.disabled,
+        content:node!==root,
+        children:node!==root?Array.from(node.childNodes):[]
+    }));
+
+    ciEclipseAARSession={
+        root,result,activate,actions,saved,mode,
+        actionTaken:false,
+        controllerArmed:false
+    };
+
+    try{
+        if(!ciAARRender(body,ciEclipseAARData(result,presentation))){
+            throw Error('Shared AAR renderer rejected data');
+        }
+
+        kicker.textContent=presentation.kicker;
+        title.textContent=presentation.title;
+
+        for(const button of buttons){
+            button.textContent=actions[button.id][1];
+            button.disabled=false;
+            button.hidden=false;
+            button.classList.remove('hidden');
+        }
+
+        if(!arcade){
+            document.getElementById('resultContinue')
+                .classList.toggle('hidden',
+                    mode!=='CAMPAIGN'||!presentation.confirmed);
+        }
+
+        root.classList.add('ci-eclipse-shared-aar');
+        root.classList.remove('hidden');
+
+        ciEclipseExitArmed=false;
+
+        window.CIControllerMenu?.leave();
+        ciControllerMenuOwner=null;
+
+        buttons[0]?.focus({preventScroll:true});
+
+        return true;
+    }catch(error){
+        console.error('ECLIPSE shared AAR:',error);
+        ciEclipseAARCleanup();
+        return false;
+    }
+}
+
+function ciEclipseAARAction(action){
+    const session=ciEclipseAARSession;
+
+    if(!session||session.actionTaken||
+       !ciEclipseActive()||ciEclipseClosing||
+       document.hidden||
+       session.root.classList.contains('hidden')||
+       ciEclipseScene?.outcome?.()!==session.result||
+       !['REDEPLOY','EXIT'].includes(action)){
+        return false;
+    }
+
+    session.actionTaken=true;
+
+    const accepted=session.activate(action);
+
+    if(!accepted&&ciEclipseAARSession===session){
+        session.actionTaken=false;
+    }
+
+    return accepted===true;
+}
+
+// Document capture precedes target-level terrestrial handlers,
+// including the existing POLARIS retry capture listener.
+
+document.addEventListener('click',event=>{
+    const session=ciEclipseAARSession;
+    if(!session)return;
+
+    const button=event.target?.closest?.('button');
+    if(!button||!session.root.contains(button))return;
+
+    const action=session.actions[button.id];
+    if(!action)return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    if(!button.disabled&&!button.hidden&&
+       !button.classList.contains('hidden')){
+        ciEclipseAARAction(action[0]);
+    }
+},true);
+
+/* END CI158 SHARED ORBITAL AAR */
+
+function ciEclipseRedeploy(){
+    if(!ciEclipseActive() || ciEclipseClosing ||
+       (!ciEclipseScene?.outcome?.() &&
+        !ciEclipseScene?.paused?.())){
+        return false;
+    }
+
+    const host=ciEclipseHost;
+    const previous=ciEclipseScene;
+    ciEclipseAARCleanup();
+
+    ciEclipseExitArmed=false;
+    ciEclipseScene=null;
+
+    try{
+        previous.dispose();
+
+        ciEclipseScene=window.CIEclipse.mount(host,{
+            missionContext:ciEclipseMissionContext,
+            onOutcome:ciEclipseFinalizeOutcome,
+            onShowOutcome:ciEclipseAARShow,
+            onExit:ciEclipseRestore,
+            onRedeploy:ciEclipseRedeploy
+        });
+
+        host.querySelector('button')?.blur();
+
+        return true;
+    }catch(error){
+        console.error('ECLIPSE redeployment:',error);
+        ciEclipseRestore();
+        return false;
+    }
+}
+
+/* BEGIN DEV21 // SHARED ORBITAL ENTRY */
+
+/* BEGIN CI158 SHARED ECLIPSE BRIEFING */
+function ciEclipseOpenCampaignBriefing(){
+    if(ciEclipseActive() || document.hidden ||
+       campaignMenuOA!=='ECLIPSE' ||
+       !ciEclipseMissionAvailability().campaign)return false;
+
+    const menu=document.getElementById('campaignMenu');
+    const brief=document.getElementById('briefing0701');
+
+    if(!menu || !brief || menu.classList.contains('hidden')){
+        return false;
+    }
+
+    menu.classList.add('hidden');
+    brief.classList.remove('hidden');
+    window.CIControllerMenu?.leave();
+    ciControllerMenuOwner=null;
+    document.getElementById('briefBegin0701')?.focus();
+    return true;
+}
+
+function ciEclipseBackToCampaign(){
+    const brief=document.getElementById('briefing0701');
+    const menu=document.getElementById('campaignMenu');
+
+    if(ciEclipseActive() || !brief || !menu ||
+       brief.classList.contains('hidden'))return false;
+
+    brief.classList.add('hidden');
+    menu.classList.remove('hidden');
+
+    window.CIControllerMenu?.leave();
+    ciControllerMenuOwner=null;
+
+    ciEclipseRefreshCampaignIdentity();
+
+    selectCampaignOA(
+        ciEclipseMissionAvailability().campaign
+            ?'ECLIPSE':'KESTREL'
+    );
+
+    document.getElementById('mission0701')?.focus();
+    return true;
+}
+
+document.addEventListener('click',event=>{
+    const button=event.target.closest?.(
+        '#mission0701,#briefBegin0701,#briefBack0701'
+    );
+
+    if(!button || button.disabled)return;
+
+    if(button.id==='mission0701'){
+        ciEclipseOpenCampaignBriefing();
+    }else if(button.id==='briefBegin0701'){
+        ciEclipseLaunchDirect(
+            'CAMPAIGN','briefing0701',button
+        );
+    }else if(button.id==='briefBack0701'){
+        ciEclipseBackToCampaign();
+    }
+});
+/* END CI158 SHARED ECLIPSE BRIEFING */
+function ciEclipseLaunchDirect(mode,originMenu,trigger){
+    if(ciEclipseActive() || ciEclipseClosing ||
+       document.hidden || !ciEclipseAvailable())return false;
+
+    if(mode!=='CAMPAIGN' && mode!=='ARCADE')return false;
+
+    const expectedMenu=mode==='CAMPAIGN'
+        ? 'briefing0701' : 'arcadeBriefing';
+
+    if(originMenu!==expectedMenu)return false;
+
+    const menu=document.getElementById(originMenu);
+    if(!menu || menu.classList.contains('hidden'))return false;
+
+    if(mode==='CAMPAIGN' && campaignMenuOA!=='ECLIPSE')return false;
+    if(mode==='ARCADE' && arcadeOA!=='ECLIPSE')return false;
+
+    const context=ciEclipseMissionContextFor(mode);
+    if(!context)return false;
+
+    const rect=trigger?.getBoundingClientRect?.();
+    const originX=rect ? rect.left+rect.width/2 : innerWidth/2;
+    const originY=rect ? rect.top+rect.height/2 : innerHeight/2;
+
+    audioUnlock();
+
+    const host=document.createElement('div');
+    host.id='ciEclipseHost';
+
+    Object.assign(host.style,{
+        position:'fixed',
+        inset:'0',
+        zIndex:'10001',
+        pointerEvents:'auto'
+    });
+
+    ciEclipseHost=host;
+    ciEclipseMissionContext=context;
+    ciEclipseGlobalMenu=menu;
+    ciEclipsePreviousFocus=trigger || document.activeElement;
+    ciEclipseExitArmed=false;
+
+    try{
+        document.body.appendChild(host);
+        document.body.classList.add('ci-eclipse-active');
+        menu.classList.add('hidden');
+
+        ciControllerGlobeHide();
+        ciControllerPlanningCursorHide();
+        ciMenuHintClear();
+        window.CIControllerMenu?.leave();
+        ciControllerMenuOwner=null;
+
+        ciStrategicSuspend();
+
+        return ciEclipseBeginTransition(host,originX,originY);
+    }catch(error){
+        console.error('ECLIPSE direct entry:',error);
+        ciEclipseRestore();
+        return false;
+    }
+}
+/* END DEV21 // SHARED ORBITAL ENTRY */
+/* BEGIN CI158 // SHARED GLOBAL ECLIPSE SELECTION */
+function ciEclipseLaunch(){
+    if(ciEclipseActive() || ciEclipseClosing ||
+       document.hidden || !ciEclipseAvailable())return false;
+
+    const menu=document.getElementById('globalMenu');
+    if(!menu || menu.classList.contains('hidden'))return false;
+
+    selectGlobalOA('ECLIPSE',true);
+    return true;
+}
+/* END CI158 // SHARED GLOBAL ECLIPSE SELECTION */
+function ciEclipseLegacyLaunch(){
+    if(ciEclipseActive() || !ciEclipseAvailable())return false;
+
+    const globalMenu = document.getElementById('globalMenu');
+
+    if(!globalMenu || globalMenu.classList.contains('hidden')){
+        return false;
+    }
+
+    const contact = document.querySelector('.globe-unk-contact');
+
+    if(!contact || contact.classList.contains('backside')){
+        return false;
+    }
+
+    const contactStyle = getComputedStyle(contact);
+
+    if(Number(contactStyle.opacity) <= .05 ||
+        contactStyle.pointerEvents === 'none'){
+        return false;
+    }
+
+    audioUnlock();
+
+    const marker = contact.querySelector('i') || contact;
+    const markerRect = marker.getBoundingClientRect();
+
+    const originX = markerRect.left + markerRect.width/2;
+    const originY = markerRect.top + markerRect.height/2;
+
+    const host = document.createElement('div');
+    host.id = 'ciEclipseHost';
+
+    Object.assign(host.style,{
+        position:'fixed',
+        inset:'0',
+        zIndex:'10001',
+        pointerEvents:'auto'
+    });
+
+    ciEclipseHost = host;
+    ciEclipseMissionContext=null;
+    ciEclipseGlobalMenu = globalMenu;
+    ciEclipsePreviousFocus = document.activeElement;
+    ciEclipseExitArmed = false;
+
+    try{
+        document.body.appendChild(host);
+        document.body.classList.add('ci-eclipse-active');
+
+        globalMenu.classList.add('hidden');
+
+        ciControllerGlobeHide();
+        ciControllerPlanningCursorHide();
+        ciMenuHintClear();
+
+        window.CIControllerMenu?.leave();
+        ciControllerMenuOwner = null;
+
+        ciStrategicSuspend();
+
+        return ciEclipseShowSelector(host,originX,originY);
+
+    }catch(error){
+        console.error('ECLIPSE selector:',error);
+        ciEclipseRestore();
+        return false;
+    }
+}
+
+function ciEclipseSelectorButtons(){
+    if(!ciEclipseSelector)return [];
+
+    return Array.from(
+        ciEclipseSelector.querySelectorAll(
+            'button[data-eclipse-mode]:not(:disabled)'
+        )
+    );
+}
+
+function ciEclipseSelectorFocus(index){
+    const buttons=ciEclipseSelectorButtons();
+    if(!buttons.length)return false;
+
+    ciEclipseSelectorIndex=
+        (index+buttons.length)%buttons.length;
+
+    buttons.forEach((button,i)=>{
+        button.classList.toggle(
+            'ci-eclipse-selected',
+            i===ciEclipseSelectorIndex
+        );
+    });
+
+    buttons[ciEclipseSelectorIndex].focus({
+        preventScroll:true
+    });
+
+    return true;
+}
+
+function ciEclipseShowSelector(host,originX,originY){
+    if(ciEclipseHost!==host ||
+       ciEclipseClosing ||
+       ciEclipseSelector ||
+       ciEclipseMissionContext){
+        return false;
+    }
+
+    const available=ciEclipseMissionAvailability();
+    const selector=document.createElement('div');
+
+    selector.className='ci-eclipse-mission-selector ci-eclipse-command-popup';
+    selector.setAttribute('role','dialog');
+    selector.setAttribute('aria-modal','true');
+    selector.setAttribute(
+        'aria-label','ECLIPSE mission selection'
+    );
+
+    selector.innerHTML=`
+        <div class="ci-eclipse-mission-panel menupanel ci-popup-panel ci-popup-structured ci-operational-popup">
+            <header class="ci-eclipse-command-header">
+                <div class="menu-kicker">CONTACT IMMINENT // OA 07</div>
+                <div class="menu-title small">ECLIPSE</div>
+                <div class="ci-eclipse-command-sub">ORBITAL OPERATIONS // MISSION SELECTION</div>
+            </header>
+            <div class="ci-eclipse-command-body" data-ci-menu-scroll>
+
+            <button type="button"
+                data-eclipse-mode="CAMPAIGN"
+                ${available.campaign?'':'disabled'}>
+                <strong>CAMPAIGN // 07-01</strong>
+                <span>${available.eclipseComplete
+                    ?'COMPLETE // REPLAY'
+                    :available.campaign
+                    ?'AVAILABLE'
+                    :'LOCKED // COMPLETE POLARIS'}</span>
+                <small>WRAITH ORBITAL INTERCEPTION</small>
+            </button>
+
+            <button type="button"
+                data-eclipse-mode="ARCADE"
+                ${available.arcade?'':'disabled'}>
+                <strong>ARCADE // SURVIVAL</strong>
+                <span>${available.arcade
+                    ?'AVAILABLE'
+                    :'LOCKED // COMPLETE ECLIPSE'}</span>
+                <small>ENDLESS ORBITAL OPERATIONS</small>
+            </button>
+
+            ${available.development?`
+                <button type="button"
+                    data-eclipse-mode="DEVELOPMENT">
+                    <strong>DEVELOPMENT</strong>
+                    <span>PROGRESSION DISABLED</span>
+                    <small>ORBITAL SYSTEMS TEST</small>
+                </button>
+            `:''}
+
+            <button type="button"
+                data-eclipse-mode="BACK">
+                <strong>RETURN TO OPERATIONS</strong>
+            </button>
+
+            </div><footer class="ci-eclipse-command-footer">D-PAD NAVIGATE // A SELECT // B BACK</footer>
+        </div>
+    `;
+
+    ciEclipseSelector=selector;
+    ciEclipseSelectorArmed=false;
+    ciEclipseSelectorIndex=0;
+
+    host.appendChild(selector);
+
+    selector.querySelectorAll(
+        'button[data-eclipse-mode]'
+    ).forEach(button=>{
+        button.addEventListener('focus',()=>{
+            const buttons=ciEclipseSelectorButtons();
+            const index=buttons.indexOf(button);
+
+            if(index<0)return;
+
+            ciEclipseSelectorIndex=index;
+
+            buttons.forEach((item,i)=>{
+                item.classList.toggle(
+                    'ci-eclipse-selected',i===index
+                );
+            });
+        });
+
+        button.addEventListener('click',()=>{
+            if(button.disabled ||
+               ciEclipseSelector!==selector ||
+               ciEclipseHost!==host ||
+               ciEclipseClosing ||
+               document.hidden){
+                return;
+            }
+
+            const mode=button.dataset.eclipseMode;
+
+            if(mode==='BACK'){
+                ciEclipseRestore();
+                return;
+            }
+
+            const context=ciEclipseMissionContextFor(mode);
+
+            if(!context)return;
+
+            ciEclipseMissionContext=context;
+            ciEclipseSelector=null;
+            ciEclipseSelectorArmed=false;
+            ciEclipseExitArmed=false;
+
+            selector.remove();
+
+            ciEclipseBeginTransition(
+                host,originX,originY
+            );
+        });
+    });
+
+    ciEclipseSelectorFocus(0);
+    return true;
+}
+
+function ciEclipseSelectorController(pressed,neutral){
+    if(!ciEclipseSelector)return false;
+
+    if(document.hidden){
+        ciEclipseSelectorArmed=false;
+        return true;
+    }
+
+    if(neutral)ciEclipseSelectorArmed=true;
+
+    if(!ciEclipseSelectorArmed)return true;
+
+    if(pressed.B){
+        ciEclipseRestore();
+    }else if(pressed.UP){
+        ciEclipseSelectorFocus(ciEclipseSelectorIndex-1);
+    }else if(pressed.DOWN){
+        ciEclipseSelectorFocus(ciEclipseSelectorIndex+1);
+    }else if(pressed.A){
+        ciEclipseSelectorButtons()[
+            ciEclipseSelectorIndex
+        ]?.click();
+    }
+
+    return true;
+}
+
+function ciEclipseBeginTransition(host,originX,originY){
+    if(ciEclipseHost!==host ||
+       ciEclipseClosing ||
+       ciEclipseSelector ||
+       !ciEclipseMissionContext ||
+       ciEclipseScene ||
+       ciEclipseTransitionTimer!==null){
+        return false;
+    }
+
+    try{
+        const transition = document.createElement('div');
+        transition.className='ci-eclipse-interception';
+        transition.setAttribute('role','status');
+        transition.setAttribute('aria-live','polite');
+
+        transition.style.setProperty(
+            '--ci-intercept-x',`${originX}px`
+        );
+        transition.style.setProperty(
+            '--ci-intercept-y',`${originY}px`
+        );
+
+        transition.innerHTML=
+            '<div class="ci-eclipse-intercept-reticle" aria-hidden="true"></div>'+
+            '<div class="ci-eclipse-intercept-card">'+
+            '<small>OA 07 // ECLIPSE</small>'+
+            '<h2>ORBITAL INTERCEPTION</h2>'+
+            '<p>WRAITH SORTIE INITIALIZING</p>'+
+            '<div class="ci-eclipse-intercept-rule" aria-hidden="true"></div>'+
+            '</div>';
+
+        host.appendChild(transition);
+
+        const reduced=window.matchMedia(
+            '(prefers-reduced-motion: reduce)'
+        ).matches;
+
+        ciEclipseTransitionTimer=setTimeout(()=>{
+            ciEclipseTransitionTimer=null;
+
+            if(ciEclipseHost!==host || ciEclipseClosing){
+                return;
+            }
+
+            if(document.hidden){
+                ciEclipseRestore();
+                return;
+            }
+
+            try{
+                transition.remove();
+                ciEclipseExitArmed=false;
+                ciEclipsePauseRevision=-1;
+
+                ciEclipseScene=window.CIEclipse.mount(host,{
+                    missionContext:ciEclipseMissionContext,
+            onOutcome:ciEclipseFinalizeOutcome,
+            onShowOutcome:ciEclipseAARShow,
+                    onExit:ciEclipseRestore,
+                    onRedeploy:ciEclipseRedeploy
+                });
+
+                host.querySelector('button')?.blur();
+            }catch(error){
+                console.error('ECLIPSE transition:',error);
+                ciEclipseRestore();
+            }
+        },reduced?120:1600);
+
+        return true;
+
+    }catch(error){
+        console.error('ECLIPSE activation:',error);
+        ciEclipseRestore();
+        return false;
+    }
+}
+
+function ciEclipseControllerOwn(controller){
+    if(ciEclipseAARActive()){
+        ciEclipseExitArmed=false;
+
+        if(document.hidden || !document.hasFocus()){
+            ciEclipseAARSession.controllerArmed=false;
+        }
+
+        // Shared menu scheduler owns the AAR.
+        // Do not poll or dispatch orbital combat input.
+        return false;
+    }
+
+    if(!ciEclipseActive() && !ciEclipseControllerRelease){
+        return false;
+    }
+
+    if(ciEclipseCommandHoldActive() &&
+       document.body.classList.contains(
+           'ci-eclipse-shared-command-hold'
+       )){
+        ciEclipseExitArmed=false;
+
+        // The existing menu scheduler owns input during
+        // shared Command Hold. Do not poll twice.
+        return false;
+    }
+
+    if(ciEclipseCommandHoldActive()){
+        ciEclipseExitArmed=false;
+        ciEclipseCommandHoldShow();
+        return true;
+    }
+
+    if(!controller){
+        ciEclipseExitArmed=false;
+        ciEclipseScene?.setPhysicalInputOwner?.(false);
+        return true;
+    }
+
+    const input = controller.poll();
+
+    ciEclipseScene?.setPhysicalInputOwner?.(
+        Boolean(input.connected)
+    );
+
+    if(!input.connected || !input.profile){
+        ciEclipseExitArmed=false;
+        ciEclipseSelectorArmed=false;
+
+        // Ownership transitions clear both input sources.
+        // Do not erase touch input on every disconnected poll.
+        if(input.connected){
+            ciEclipseScene?.clearEwoInput?.();
+            ciEclipseScene?.clearFlightInput?.();
+            ciEclipseScene?.clearHeadingInput?.();
+            ciEclipseScene?.clearTriggerInput?.();
+        }
+
+        if(!ciEclipseActive()){
+            ciEclipseControllerRelease = false;
+        }
+        return true;
+    }
+
+    const buttons = input.buttons || {};
+    const pressed = input.pressed || {};
+
+    const neutral =
+        !Object.values(buttons).some(Boolean) &&
+        Math.hypot(input.left?.x || 0,input.left?.y || 0) < .2 &&
+        Math.hypot(input.right?.x || 0,input.right?.y || 0) < .2;
+
+    if(ciEclipseActive()){
+        if(ciEclipseSelector){
+            ciEclipseSelectorController(pressed,neutral);
+            return true;
+        }
+
+        if(!ciEclipseScene){
+            ciEclipseExitArmed=false;
+            return true;
+        }
+
+        if(!document.hidden){
+            const revision=ciEclipseScene?.pauseRevision?.() ?? -1;
+
+            if(revision!==ciEclipsePauseRevision){
+                ciEclipsePauseRevision=revision;
+                ciEclipseExitArmed=false;
+            }
+
+            if(neutral)ciEclipseExitArmed = true;
+
+            if(ciEclipseScene?.outcome?.()){
+                if(ciEclipseExitArmed && pressed.A){
+                    ciEclipseScene.activateOutcomeAction('REDEPLOY');
+                }else if(ciEclipseExitArmed && pressed.B){
+                    ciEclipseScene.activateOutcomeAction('EXIT');
+                }
+                return true;
+            }
+
+            if(ciEclipseScene?.paused?.()){
+                ciEclipseExitArmed=false;
+                ciEclipseCommandHoldShow();
+                return true;
+            }
+
+            if(ciEclipseExitArmed &&
+               (pressed.START || pressed.B)){
+                ciEclipseExitArmed=false;
+                cpSetPause(true);
+                return true;
+            }
+
+            if(!ciEclipseExitArmed){
+                return true;
+            }
+
+            ciEclipseScene?.setFlightInput?.(
+                input.left?.x || 0,
+                input.left?.y || 0
+            );
+
+            ciEclipseScene?.setHeadingInput?.(
+                input.right?.x || 0,
+                input.right?.y || 0
+            );
+
+            if(ciEclipseExitArmed && pressed.L1){
+                ciEclipseScene?.cycleTargetSelection?.();
+            }
+
+            // ECLIPSE assessment is now automatic.
+
+            if(ciEclipseExitArmed){
+                // DEV21: RB electronic warfare defensive pulse.
+                ciEclipseScene?.setEwoInput?.(
+                    Boolean(buttons.R1)
+                );
+
+                ciEclipseScene?.setTriggerInput?.(
+                    Boolean(buttons.L2),
+                    Boolean(buttons.R2)
+                );
+            }else{
+                ciEclipseScene?.clearTriggerInput?.();
+            }
+        }else{
+            ciEclipseExitArmed=false;
+            ciEclipseScene?.clearEwoInput?.();
+            ciEclipseScene?.clearFlightInput?.();
+            ciEclipseScene?.clearHeadingInput?.();
+            ciEclipseScene?.clearTriggerInput?.();
+        }
+
+        return true;
+    }
+
+    if(neutral){
+        ciEclipseControllerRelease = false;
+    }
+
+    return true;
+}
+
+window.addEventListener('keydown',event=>{
+    if(!ciEclipseActive())return;
+
+    if(event.key === 'Escape'){
+        event.preventDefault();
+        event.stopImmediatePropagation();
+
+        if(event.repeat)return;
+
+        if(!ciEclipseScene){
+            ciEclipseRestore();
+            return;
+        }
+
+        ciEclipseExitArmed=false;
+
+        if(ciEclipseAARActive()){
+            const root=ciControllerMenuContext();
+
+            if(root){
+                ciControllerMenuBack(root);
+            }
+        }else if(ciEclipseScene?.outcome?.()){
+            ciEclipseRestore();
+        }else if(ciEclipseCommandHoldActive()){
+            const root=ciControllerMenuContext();
+
+            if(root){
+                ciControllerMenuBack(root);
+            }else{
+                ciEclipseCommandHoldShow();
+            }
+        }else{
+            cpSetPause(true);
+        }
+
+        return;
+    }
+
+    if(ciEclipseSelector &&
+       (event.key==='ArrowUp' ||
+        event.key==='ArrowDown' ||
+        event.key==='Tab')){
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
+
+        if(!event.repeat){
+            const delta=event.key==='ArrowUp' ||
+                (event.key==='Tab' && event.shiftKey)
+                ?-1:1;
+
+            ciEclipseSelectorFocus(
+                ciEclipseSelectorIndex+delta
+            );
+        }
+
+        return;
+    }
+
+    if(event.key === 'Tab' ||
+        event.key === 'Enter' ||
+        event.key === ' '){
+
+        const sharedRoot=ciEclipseCommandHoldActive()
+            ?ciControllerMenuContext():null;
+
+        if(ciEclipseHost.contains(event.target) ||
+           sharedRoot?.contains(event.target)){
+            return;
+        }
+    }
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+},{capture:true});
+
+window.addEventListener('keyup',event=>{
+    if(!ciEclipseActive())return;
+    event.stopImmediatePropagation();
+},{capture:true});
+
+window.CIEclipseIntegration = Object.freeze({
+    active:ciEclipseActive,
+    missionContext:()=>ciEclipseMissionContext,
+    missionAvailability:ciEclipseMissionAvailability,
+    selectingMission:()=>!!ciEclipseSelector,
+    status:()=>ciEclipseScene?.status() || null
+});
+
+/* END CI158 ECLIPSE // PROTOTYPE INTEGRATION */
+
 function ciControllerGlobeHide() {
     const c = ciControllerGlobeCursor;
     c.active = false;
@@ -5925,7 +7433,7 @@ function ciControllerGlobeMarkers() {
     if (!overlay) return [];
 
     return Array.from(overlay.querySelectorAll(
-        '.globe-oa-marker[data-oa],.globe-retro-station'
+        '.globe-oa-marker[data-oa],.globe-retro-station,.globe-unk-contact'
     )).filter(el => {
         if (el.disabled ||
             el.hidden ||
@@ -5942,7 +7450,11 @@ function ciControllerGlobeMarkers() {
 }
 
 function ciControllerGlobeMarkerPoint(el) {
-    const anchor = el.querySelector('.oa-anchor,i') || el;
+    const anchor = (
+        el.classList.contains('globe-unk-contact')
+            ? el.querySelector('.ci-eclipse-satellite-art')
+            : null
+    ) || el.querySelector('.oa-anchor,i') || el;
     const rect = anchor.getBoundingClientRect();
 
     return {
@@ -6052,6 +7564,12 @@ function ciControllerGlobeConfirm() {
         ciControllerGlobeMarkers().includes(target)) {
 
         audioUnlock();
+
+        if (target.classList.contains('globe-unk-contact')) {
+            ciControllerGlobeHide();
+            ciEclipseLaunch();
+            return true;
+        }
 
         if (target.classList.contains(
             'globe-retro-station'
@@ -6754,6 +8272,10 @@ function ciControllerMenuSchedule() {
             const menu = window.CIControllerMenu;
             const controller = window.CIController;
 
+            if(ciEclipseControllerOwn(controller)){
+                return;
+            }
+
             if (!root || !menu || !controller) {
                 ciControllerFunctionMapExit();
                 ciMenuHintClear();
@@ -6842,6 +8364,10 @@ function ciControllerMenuSchedule() {
             const input = controller.poll();
 
             if (!input.connected || !input.profile) {
+                if(ciEclipseAARActive()){
+                    ciEclipseAARSession.controllerArmed=false;
+                }
+
                 ciControllerFunctionMapExit();
                 ciMenuHintClear();
                 ciControllerGlobeHide();
@@ -6851,6 +8377,12 @@ function ciControllerMenuSchedule() {
             }
 
             menu.enter(root);
+
+            if(!ciEclipseAARControllerReady(root,input)){
+                ciMenuHintRefresh(root,input,now);
+                return;
+            }
+
             ciControllerMenuDispatch(root,input,now);
             ciMenuHintRefresh(ciControllerMenuContext(),input,now);
 
@@ -8585,7 +10117,7 @@ else if(campaignMission==='01-03'||campaignMission==='01-04'||campaignMission===
 else if(/^05-0[1-5]$/.test(campaignMission||'')){cpTempestMissionStart()}
 else if(campaignMission==='TUTORIAL'){/* Guided contacts are created by the tutorial steps. */}
 else if(!/^04-0[1-5]$/.test(campaignMission||'')&&!/^03-0[1-5]$/.test(campaignMission||'')){spawn(false);spawn(false);spawn(true)}
-log(campaignMission==='RETRO'?'MISSION START // CONTACT IMMINENT // RETRO':'MISSION START // CONTACT IMMINENT 0.11.6.157 // OA RUNTIME');if(/^04-0[1-5]$/.test(campaignMission||'')){const mm=mirageMissionConfig();cpNotice(campaignMission+' // '+mm.title,campaignMission==='04-03'?'ESTABLISH BASELINE // IDENTIFY DEVIATION':'ESTABLISH THE OPERATING PICTURE','intel')}else if(/^03-0[1-5]$/.test(campaignMission||'')){const vm=VERDANT_MISSIONS[campaignMission];cpNotice(campaignMission+' // '+vm.title,vm.notice,'intel')}},900)}}ciDeploymentSchedule(countdownStep,850);ui(true)}$('#copyDiag').addEventListener('click',copyDiag);$('#saveDiag').addEventListener('click',saveDiag);$('#again').addEventListener('click',deploy);document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});window.visualViewport?.addEventListener('resize',()=>rec('VIEWPORT',`${Math.round(innerWidth)}x${Math.round(innerHeight)} scale=${visualViewport.scale}`));initBlue();running=false;$('#clock').textContent=(campaignMission==='ARCADE'||campaignMission==='RETRO')?'00:00':campaignMission==='TUTORIAL'?'TRAIN':'03:00';$('#phase').textContent='MISSION STANDBY';ui(true);
+log(campaignMission==='RETRO'?'MISSION START // CONTACT IMMINENT // RETRO':'MISSION START // CONTACT IMMINENT 0.11.6.158 // OA RUNTIME');if(/^04-0[1-5]$/.test(campaignMission||'')){const mm=mirageMissionConfig();cpNotice(campaignMission+' // '+mm.title,campaignMission==='04-03'?'ESTABLISH BASELINE // IDENTIFY DEVIATION':'ESTABLISH THE OPERATING PICTURE','intel')}else if(/^03-0[1-5]$/.test(campaignMission||'')){const vm=VERDANT_MISSIONS[campaignMission];cpNotice(campaignMission+' // '+vm.title,vm.notice,'intel')}},900)}}ciDeploymentSchedule(countdownStep,850);ui(true)}$('#copyDiag').addEventListener('click',copyDiag);$('#saveDiag').addEventListener('click',saveDiag);$('#again').addEventListener('click',deploy);document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});window.visualViewport?.addEventListener('resize',()=>rec('VIEWPORT',`${Math.round(innerWidth)}x${Math.round(innerHeight)} scale=${visualViewport.scale}`));initBlue();running=false;$('#clock').textContent=(campaignMission==='ARCADE'||campaignMission==='RETRO')?'00:00':campaignMission==='TUTORIAL'?'TRAIN':'03:00';$('#phase').textContent='MISSION STANDBY';ui(true);
 $('#startMission').addEventListener('click',()=>{$('#startScreen').style.display='none';deploy()});
 window.CP_PAUSED=false;window.CP_MENU=true;window.CP_PAUSE_AT=0;
 function strategicPriorityNAIIdentifier(){const mission=String(campaignMission||''),match=mission.match(/^(\d{2}-\d{2})$/);if(match)return 'NAI-'+match[1];const series=({KESTREL:'01',VANTAGE:'02',VERDANT:'03',MIRAGE:'04',TEMPEST:'05',ARCTIC:'06'})[activeOA]||'00';return 'NAI-'+series+'-69'}
@@ -9388,7 +10920,7 @@ function cpTempestRoutePreview(){
  }
 }
 function cpTempestRaster(){const im=document.getElementById('tempestRaster');if(!im)return;if(activeOA!=='TEMPEST'){im.setAttribute('visibility','hidden');im.removeAttribute('href');return}im.removeAttribute('href');im.setAttribute('visibility','hidden')}
-function cpSetOAVisual(oa){cpInvalidateVerdantAspect();const w=$('#mapWrap'),brand=document.querySelector('.brand-block small'),map=$('#map');if(!w)return;const retroDisplay=oa==='RETRO';activeOA=['VANTAGE','VERDANT','MIRAGE','TEMPEST','ARCTIC'].includes(oa)?oa:'KESTREL';['vantage','verdant','mirage','tempest','arctic'].forEach(k=>w.classList.toggle('oa-'+k,activeOA===k.toUpperCase()));if(map)map.setAttribute('preserveAspectRatio',activeOA==='VERDANT'?'none':'xMidYMid meet');if(brand)brand.textContent=retroDisplay?'v0.11.6.157 // OA RETRO // BLANK CANVAS // RETRO CONTACT IMMINENT':'v0.11.6.157 // OA '+(activeOA==='ARCTIC'?'POLARIS':activeOA)+' // GEOMETRIC GRID';initBlue();if(activeOA!=='MIRAGE'){if($('#mirageSites'))$('#mirageSites').textContent='';if($('#mirageTraffic'))$('#mirageTraffic').textContent='';if($('#miragePopulation'))$('#miragePopulation').textContent='';}cpVerdantRaster();cpTempestRaster();cpTempestRoutePreview();cpRenderStrategicPriorityNAI();cpRenderVerdantRoutes();requestAnimationFrame(()=>{window.ciPhysicalPhoneMapFit?.();cpVerdantHexAspect();requestAnimationFrame(()=>{window.ciPhysicalPhoneMapFit?.();cpVerdantHexAspect()})});}
+function cpSetOAVisual(oa){cpInvalidateVerdantAspect();const w=$('#mapWrap'),brand=document.querySelector('.brand-block small'),map=$('#map');if(!w)return;const retroDisplay=oa==='RETRO';activeOA=['VANTAGE','VERDANT','MIRAGE','TEMPEST','ARCTIC'].includes(oa)?oa:'KESTREL';['vantage','verdant','mirage','tempest','arctic'].forEach(k=>w.classList.toggle('oa-'+k,activeOA===k.toUpperCase()));if(map)map.setAttribute('preserveAspectRatio',activeOA==='VERDANT'?'none':'xMidYMid meet');if(brand)brand.textContent=retroDisplay?'v0.11.6.158 // OA RETRO // BLANK CANVAS // RETRO CONTACT IMMINENT':'v0.11.6.158 // OA '+(activeOA==='ARCTIC'?'POLARIS':activeOA)+' // GEOMETRIC GRID';initBlue();if(activeOA!=='MIRAGE'){if($('#mirageSites'))$('#mirageSites').textContent='';if($('#mirageTraffic'))$('#mirageTraffic').textContent='';if($('#miragePopulation'))$('#miragePopulation').textContent='';}cpVerdantRaster();cpTempestRaster();cpTempestRoutePreview();cpRenderStrategicPriorityNAI();cpRenderVerdantRoutes();requestAnimationFrame(()=>{window.ciPhysicalPhoneMapFit?.();cpVerdantHexAspect();requestAnimationFrame(()=>{window.ciPhysicalPhoneMapFit?.();cpVerdantHexAspect()})});}
 
 
 function cpRefreshVerdant(){for(let n=1;n<=5;n++){const id='03-0'+n,b=$('#mission03'+String(n).padStart(2,'0')),st=$('#mission03'+String(n).padStart(2,'0')+'Status'),available=campaignMissionUnlocked(id),done=progressionComplete('ci-c03-0'+n+'-complete');if(b){b.disabled=!available;b.classList.toggle('available',available)}if(st)st.textContent=progressionStatusLabel('ci-c03-0'+n+'-complete',available,done)}}
@@ -9555,7 +11087,7 @@ function cpPolarisBrief(id){if(!cpPolarisUnlocked(id))return;polarisBriefingMiss
 function cpPolarisBegin(id){if(!cpPolarisUnlocked(id))return;missionTransition(id+' // '+POLARIS_BRIEFS[id].title,'OA POLARIS // LOADING OPERATION',()=>cpPolarisBeginNow(id))}
 function cpPolarisBeginNow(id){if(!cpPolarisUnlocked(id))return;ciSelectMusicContext('campaign');musicSetMode('mission');campaignMenuOA='ARCTIC';campaignMission=id;campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignCollectionInterrupted=0;campaignFinished=false;campaignCompromise=0;cpPolarisReset();cpSetOAVisual('ARCTIC');cpHideCampaignOverlays();$('#briefingPolaris')?.classList.add('hidden');window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();last=performance.now()}
 $('#resultRetry')?.addEventListener('click',e=>{if(!cpPolarisId())return;e.preventDefault();e.stopImmediatePropagation();cpPolarisBegin(campaignMission)},true);
-function cpHideCampaignOverlays(){['operationalReferenceMenu','campaignMenu','briefing0101','briefing0102','briefing0103','briefing0104','briefing0105','briefing0301','briefing0302','briefing0303','briefing0304','briefing0305','briefing0401','briefing0402','briefing0403','briefing0404','briefing0405','briefingTempest','briefingPolaris','campaignResult'].forEach(id=>$('#'+id)?.classList.add('hidden'))}
+function cpHideCampaignOverlays(){['operationalReferenceMenu','campaignMenu','briefing0101','briefing0102','briefing0103','briefing0104','briefing0105','briefing0301','briefing0302','briefing0303','briefing0304','briefing0305','briefing0401','briefing0402','briefing0403','briefing0404','briefing0405','briefingTempest','briefingPolaris','briefing0701','campaignResult'].forEach(id=>$('#'+id)?.classList.add('hidden'))}
 let campaignMenuOA='KESTREL';function refreshCampaignOAClassification(now=performance.now()){
  const areas={
   KESTREL:{num:'01',name:'KESTREL',theme:'FOUNDATION',pane:'campaignPaneKestrel'},
@@ -9584,7 +11116,7 @@ let campaignMenuOA='KESTREL';function refreshCampaignOAClassification(now=perfor
   });
  });
 }
-function selectCampaignOA(oa){campaignMenuOA=['VANTAGE','VERDANT','MIRAGE','TEMPEST','ARCTIC'].includes(oa)?oa:'KESTREL';document.querySelectorAll('[data-campaign-oa]').forEach(b=>b.classList.toggle('selected',b.dataset.campaignOa===campaignMenuOA));$('#campaignPaneKestrel')?.classList.toggle('hidden',campaignMenuOA!=='KESTREL');$('#campaignPaneVantage')?.classList.toggle('hidden',campaignMenuOA!=='VANTAGE');$('#campaignPaneVerdant')?.classList.toggle('hidden',campaignMenuOA!=='VERDANT');$('#campaignPaneMirage')?.classList.toggle('hidden',campaignMenuOA!=='MIRAGE');$('#campaignPaneTempest')?.classList.toggle('hidden',campaignMenuOA!=='TEMPEST');$('#campaignPaneArctic')?.classList.toggle('hidden',campaignMenuOA!=='ARCTIC');const activeCampaignPane=document.querySelector('#campaignMenu .campaign-pane:not(.hidden)');if(activeCampaignPane)activeCampaignPane.scrollTop=0;cpTempestRefresh();cpPolarisRefresh();refreshCampaignOAClassification()}
+function selectCampaignOA(oa){if(oa==='ECLIPSE'&&!ciEclipseMissionAvailability().campaign)return;campaignMenuOA=['VANTAGE','VERDANT','MIRAGE','TEMPEST','ARCTIC','ECLIPSE'].includes(oa)?oa:'KESTREL';document.querySelectorAll('[data-campaign-oa]').forEach(b=>b.classList.toggle('selected',b.dataset.campaignOa===campaignMenuOA));$('#campaignPaneKestrel')?.classList.toggle('hidden',campaignMenuOA!=='KESTREL');$('#campaignPaneVantage')?.classList.toggle('hidden',campaignMenuOA!=='VANTAGE');$('#campaignPaneVerdant')?.classList.toggle('hidden',campaignMenuOA!=='VERDANT');$('#campaignPaneMirage')?.classList.toggle('hidden',campaignMenuOA!=='MIRAGE');$('#campaignPaneTempest')?.classList.toggle('hidden',campaignMenuOA!=='TEMPEST');$('#campaignPaneArctic')?.classList.toggle('hidden',campaignMenuOA!=='ARCTIC');$('#campaignPaneEclipse')?.classList.toggle('hidden',campaignMenuOA!=='ECLIPSE');const activeCampaignPane=document.querySelector('#campaignMenu .campaign-pane:not(.hidden)');if(activeCampaignPane)activeCampaignPane.scrollTop=0;cpTempestRefresh();cpPolarisRefresh();refreshCampaignOAClassification();ciEclipseRefreshCampaignIdentity()}
 function cpCheck0501(){
  if(campaignMission!=='05-01'||campaignFinished)return;
  if(resolved>=10&&tempestEvidence>=8&&integrity>=80)cpFinish0501(true);
@@ -9616,7 +11148,58 @@ function cpBegin0501Now(){
  deploy();
  last=performance.now();
 }
-function cpCampaignMenu(){ciRadioRetainTerminalTraffic();ciSelectMusicContext('strategic');ciCommendationAbandonOperation();ciRuntimeInvalidate();ciFirstVisitMark('campaign');progressionMarkRead('campaign');refreshProgressionBadges();['briefing0301','briefing0302','briefing0303','briefing0304','briefing0305','briefing0401','briefing0402','briefing0403','briefing0404','briefing0405','briefingPolaris'].forEach(id=>$('#'+id)?.classList.add('hidden'));cpSetOAVisual(campaignMenuOA);selectCampaignOA(campaignMenuOA);cpRefreshCampaign02();cpRefreshVerdant();cpRefreshMirage();cpTempestRefresh();cpPolarisRefresh();clearTutorialState();musicSetMode('menu');cpRefreshCampaign();window.CP_MENU=true;window.CP_PAUSED=false;running=false;stopCollect();$('#mainMenu').classList.add('hidden');$('#pauseMenu').classList.add('hidden');$('#briefing0101').classList.add('hidden');$('#briefing0102').classList.add('hidden');$('#briefing0103').classList.add('hidden');$('#briefing0104').classList.add('hidden');$('#briefing0105').classList.add('hidden');$('#campaignResult').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')}
+/* BEGIN CI158 SHARED CAMPAIGN IDENTITY */
+function ciEclipseRefreshCampaignIdentity(){
+    const available=ciEclipseMissionAvailability();
+    const tab=document.querySelector(
+        '[data-campaign-oa="ECLIPSE"]'
+    );
+    const mission=document.getElementById('mission0701');
+    const status=document.getElementById('mission0701Status');
+
+    if(tab){
+        const title=tab.querySelector('b');
+        const subtitle=tab.querySelector('span');
+
+        if(title){
+            title.textContent=available.campaign
+                ?'07 // ECLIPSE'
+                :'07 // '+String.fromCharCode(9608).repeat(7);
+        }
+
+        if(subtitle){
+            subtitle.textContent=available.campaign
+                ?'ORBITAL INTERCEPTION'
+                :'SIGNAL REDACTED // ACCESS DENIED';
+        }
+
+        // Entry remains disabled until shared routing is wired.
+        tab.disabled=!ciEclipseMissionAvailability().campaign;
+        tab.setAttribute('aria-disabled',String(tab.disabled));
+    }
+
+    if(mission){
+        mission.disabled=!available.campaign;
+        mission.classList.toggle(
+            'available',available.campaign
+        );
+        mission.classList.toggle(
+            'complete',available.eclipseComplete
+        );
+    }
+
+    if(status){
+        status.textContent=available.eclipseComplete
+            ?'COMPLETE // REPLAY'
+            :available.campaign
+            ?'AVAILABLE'
+            :'LOCKED';
+    }
+
+    return available.campaign;
+}
+/* END CI158 SHARED CAMPAIGN IDENTITY */
+function cpCampaignMenu(){ciEclipseRefreshCampaignIdentity();ciRadioRetainTerminalTraffic();ciSelectMusicContext('strategic');ciCommendationAbandonOperation();ciRuntimeInvalidate();ciFirstVisitMark('campaign');progressionMarkRead('campaign');refreshProgressionBadges();['briefing0301','briefing0302','briefing0303','briefing0304','briefing0305','briefing0401','briefing0402','briefing0403','briefing0404','briefing0405','briefingPolaris'].forEach(id=>$('#'+id)?.classList.add('hidden'));cpSetOAVisual(campaignMenuOA);selectCampaignOA(campaignMenuOA);cpRefreshCampaign02();cpRefreshVerdant();cpRefreshMirage();cpTempestRefresh();cpPolarisRefresh();clearTutorialState();musicSetMode('menu');cpRefreshCampaign();window.CP_MENU=true;window.CP_PAUSED=false;running=false;stopCollect();$('#mainMenu').classList.add('hidden');$('#pauseMenu').classList.add('hidden');$('#briefing0101').classList.add('hidden');$('#briefing0102').classList.add('hidden');$('#briefing0103').classList.add('hidden');$('#briefing0104').classList.add('hidden');$('#briefing0105').classList.add('hidden');$('#campaignResult').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')}
 function cpBrief0101(){$('#campaignMenu').classList.add('hidden');$('#briefing0101').classList.remove('hidden')}
 function cpUnlocked0102(){
   if(devProgressionBypassActive())return true;
@@ -10372,13 +11955,82 @@ function arcadeOAAllowed(){
         TEMPEST:'ci-c05-05-complete',
         ARCTIC:'ci-c06-05-complete'
     };
-    return Object.keys(requirements).filter(oa=>
+    const allowed=Object.keys(requirements).filter(oa=>
         devProgressionBypassActive()||progressionComplete(requirements[oa])
     );
+    if(ciEclipseMissionAvailability().arcade)allowed.push('ECLIPSE');
+    return allowed;
 }
-function setArcadeOA(oa){const allowed=arcadeOAAllowed();arcadeOA=allowed.includes(oa)?oa:(allowed[0]||'KESTREL');if(!devProgressionSimulationActive())localStorage.setItem(ARCADE_OA_KEY,arcadeOA);document.querySelectorAll('[data-arcade-oa]').forEach(b=>{const unlocked=allowed.includes(b.dataset.arcadeOa);b.hidden=!unlocked;b.disabled=!unlocked;b.classList.toggle('selected',b.dataset.arcadeOa===arcadeOA)});let l=$('#arcadeOALabel');if(l)l.textContent=(arcadeOA==='ARCTIC'?'POLARIS':arcadeOA);const k=$('#arcadeOAKicker');if(k)k.textContent='ARCADE // OA '+(arcadeOA==='ARCTIC'?'POLARIS':arcadeOA)}
-function arcadeBegin(){if(!arcadeOAAllowed().includes(arcadeOA))return;missionTransition('ARCADE // OA '+(arcadeOA==='ARCTIC'?'POLARIS':arcadeOA),'ENDLESS OPERATION // LOADING',arcadeBeginNow)}
-function arcadeBeginNow(){if(!arcadeOAAllowed().includes(arcadeOA))return;ciSelectMusicContext('arcade');musicSetMode('mission');cpSetOAVisual(arcadeOA);campaignMission='ARCADE';campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignCollectionInterrupted=0;campaignCompromise=0;campaignFinished=false;arcadeStreak=0;arcadeBestStreak=0;arcadeCorrect=0;arcadeWrong=0;arcadeThreatLevel=1;cpIntelDropReset();arcadeHide();cpHideCampaignOverlays();window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();arcadeStart=performance.now();last=performance.now()}
+
+/* BEGIN CI158 SHARED ARCADE ENTRY */
+function ciEclipseEnsureArcadeEntry(){
+    const brief=document.getElementById('arcadeBriefing');
+    if(!brief)return null;
+
+    let button=brief.querySelector('[data-arcade-oa="ECLIPSE"]');
+    if(button)return button;
+
+    const existing=Array.from(
+        brief.querySelectorAll('[data-arcade-oa]')
+    );
+
+    const template=existing.find(
+        b=>b.dataset.arcadeOa==='ARCTIC'
+    ) || existing[existing.length-1];
+
+    if(!template || !template.parentElement)return null;
+
+    button=template.cloneNode(false);
+    button.removeAttribute('id');
+    button.removeAttribute('onclick');
+    button.removeAttribute('aria-label');
+    button.removeAttribute('aria-selected');
+    button.removeAttribute('title');
+    button.dataset.arcadeOa='ECLIPSE';
+    button.textContent='ECLIPSE';
+    button.classList.remove('selected');
+    button.classList.add('ci-eclipse-arcade-tab');
+    button.hidden=true;
+    button.disabled=true;
+
+    button.addEventListener('click',event=>{
+        event.stopPropagation();
+
+        if(!button.disabled &&
+           ciEclipseMissionAvailability().arcade){
+            setArcadeOA('ECLIPSE');
+        }
+    });
+
+    template.parentElement.appendChild(button);
+    return button;
+}
+/* END CI158 SHARED ARCADE ENTRY */
+/* BEGIN CI158 SHARED ARCADE CONDITIONS */
+function ciEclipseRefreshArcadeBriefing(oa){
+    const orbital=oa==='ECLIPSE';
+    const brief=document.getElementById('arcadeBriefing');
+    const copy=document.getElementById('arcadeOperationCopy');
+    const conditions=document.getElementById('arcadeOperationConditions');
+    const assists=document.getElementById('arcadeTerrestrialIntelAssists');
+
+    if(brief)brief.classList.toggle('ci-eclipse-arcade-briefing',orbital);
+
+    if(copy)copy.textContent=orbital
+        ?'Maintain orbital superiority for as long as possible. Opposition escalates as WRAITH continues orbital operations.'
+        :'Maintain the operational picture for as long as possible. Contact density, threat mix, and hostile collection pressure increase over time.';
+
+    if(conditions)conditions.innerHTML=orbital
+        ?'<div>ARCADE CONDITIONS</div><p>Intercept hostile and irregular orbital contacts</p><p>Protect friendly and neutral contacts</p><p>Employ guns, missiles and electronic warfare</p><p>Manage shield recovery and hull integrity</p><p>Survive until WRAITH is lost</p>'
+        :'<div>ARCADE CONDITIONS</div><p>Resolve contacts and build decision streaks</p><p>Interrupt hostile collection against BLUFOR</p><p>Use Intel Drops to MITIGATE or EXPLOIT</p><p>Earn ISR Credits for Passive ISR nodes or a 75-credit EWO theater sweep</p><p>Survive until OE reaches 60% or Integrity reaches 0%</p>';
+
+    if(assists)assists.hidden=orbital;
+}
+/* END CI158 SHARED ARCADE CONDITIONS */
+
+function setArcadeOA(oa){ciEclipseEnsureArcadeEntry();const allowed=arcadeOAAllowed();arcadeOA=allowed.includes(oa)?oa:(allowed[0]||'KESTREL');if(!devProgressionSimulationActive())localStorage.setItem(ARCADE_OA_KEY,arcadeOA);document.querySelectorAll('[data-arcade-oa]').forEach(b=>{const unlocked=allowed.includes(b.dataset.arcadeOa);b.hidden=!unlocked;b.disabled=!unlocked;b.classList.toggle('selected',b.dataset.arcadeOa===arcadeOA)});let l=$('#arcadeOALabel');if(l)l.textContent=(arcadeOA==='ARCTIC'?'POLARIS':arcadeOA);const k=$('#arcadeOAKicker');if(k)k.textContent='ARCADE // OA '+(arcadeOA==='ARCTIC'?'POLARIS':arcadeOA);ciEclipseRefreshArcadeBriefing(arcadeOA)}
+function arcadeBegin(){if(arcadeOA==='ECLIPSE'){return ciEclipseLaunchDirect('ARCADE','arcadeBriefing',document.activeElement);}if(!arcadeOAAllowed().includes(arcadeOA))return;missionTransition('ARCADE // OA '+(arcadeOA==='ARCTIC'?'POLARIS':arcadeOA),'ENDLESS OPERATION // LOADING',arcadeBeginNow)}
+function arcadeBeginNow(){if(arcadeOA==='ECLIPSE')return false;if(!arcadeOAAllowed().includes(arcadeOA))return;ciSelectMusicContext('arcade');musicSetMode('mission');cpSetOAVisual(arcadeOA);campaignMission='ARCADE';campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignCollectionInterrupted=0;campaignCompromise=0;campaignFinished=false;arcadeStreak=0;arcadeBestStreak=0;arcadeCorrect=0;arcadeWrong=0;arcadeThreatLevel=1;cpIntelDropReset();arcadeHide();cpHideCampaignOverlays();window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();arcadeStart=performance.now();last=performance.now()}
 function arcadeFinish(reason){if(campaignMission!=='ARCADE'||campaignFinished)return;campaignFinished=true;ciThreatNoticeClear();ciRadioMissionArcadeEnd();ciCommendationFinishArcade();playAsset(missionFailAudio,.95,'sfx');banner('ARCADE FAILURE // '+reason,2600);running=false;stopCollect();window.CP_MENU=true;const w=$('#hostileCollectionWarning');if(w)w.classList.add('hidden');const elapsed=Math.max(0,Math.floor((performance.now()-(arcadeStart||start))/1000)),acc=(arcadeCorrect+arcadeWrong)?Math.round(arcadeCorrect*100/(arcadeCorrect+arcadeWrong))+'%':'N/A';$('#arcadeResultTitle').textContent=reason;$('#arcadeResultBody').innerHTML='OA '+(activeOA==='ARCTIC'?'POLARIS':activeOA)+' // ARCADE AAR<br><br>SCORE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+Math.max(0,Math.round(score))+'<br>SURVIVAL TIME&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(elapsed%60).padStart(2,'0')+'<br>THREAT LEVEL&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+arcadeThreatLevel+'<br>CONTACTS RESOLVED&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+resolved+'<br>THREATS INTERCEPTED&nbsp;&nbsp;&nbsp;&nbsp;'+ints+'<br>COLLECTION INTERRUPTED&nbsp;&nbsp;'+campaignCollectionInterrupted+'<br>DECISION ACCURACY&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+acc+'<br>LONGEST STREAK&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+arcadeBestStreak+'<br>SITES DEGRADED&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+cpDegradedCount()+' / 5<br>FINAL OE COMPROMISE&nbsp;&nbsp;&nbsp;&nbsp;'+Math.round(campaignCompromise)+'%';
 
 /* .155 Standard Arcade AAR Adapter */
@@ -10662,14 +12314,38 @@ function ciOperationalReferenceDiagram(id) {
 }
 
 function ciOperationalReferenceRender() {
-    const data = ciOperationalReferenceContent(campaignMission);
+    const orbital=ciEclipseCommandHoldActive();
+
+    const data=orbital?{
+        kicker:'OA ECLIPSE // OPERATIONAL REFERENCE',
+        title:ciEclipseMissionContext?.mode==='ARCADE'
+            ?'ORBITAL ARCADE':'ORBITAL INTERCEPTION',
+        guidance:'Maintain mobility, identify contacts and survive escalating orbital opposition.',
+        objectives:[
+            'Preserve WRAITH integrity.',
+            'Intercept hostile and irregular contacts.',
+            'Avoid engagement of friendly and neutral contacts.',
+            'Survive escalating opposition for as long as possible.'
+        ],
+        tips:[
+            'LEFT STICK // Movement and flight heading.',
+            'RIGHT STICK // Independent weapon aiming.',
+            'RT // Twin guns. LT // Missile engagement.',
+            'LB // Cycle target selection.',
+            'RB // Electronic warfare defensive pulse.',
+            'Allow shields to recover between engagements.',
+            'START or B // Command Hold.'
+        ]
+    }:ciOperationalReferenceContent(campaignMission);
 
     if (!data) return false;
 
     $('#operationalReferenceKicker').textContent = data.kicker;
     $('#operationalReferenceMission').textContent = data.title;
     const guidanceHost = $('#operationalReferenceGuidance');
-    guidanceHost.innerHTML = ciOperationalReferenceDiagram(campaignMission);
+    guidanceHost.innerHTML = orbital
+        ?''
+        :ciOperationalReferenceDiagram(campaignMission);
 
     const guidanceText = document.createElement('p');
     guidanceText.textContent = data.guidance;
@@ -10693,7 +12369,9 @@ function ciOperationalReferenceRender() {
 }
 
 function ciOperationalReferenceOpen() {
-    if (!window.CP_PAUSED || window.CP_MENU || !running) {
+    if(ciEclipseActive()){
+        if(!ciEclipseCommandHoldActive())return;
+    }else if(!window.CP_PAUSED || window.CP_MENU || !running){
         return;
     }
 
@@ -10711,6 +12389,13 @@ function ciOperationalReferenceOpen() {
 function ciOperationalReferenceClose() {
     $('#operationalReferenceMenu')?.classList.add('hidden');
 
+    if(ciEclipseActive()){
+        if(ciEclipseCommandHoldActive()){
+            $('#pauseMenu').classList.remove('hidden');
+        }
+        return;
+    }
+
     if (window.CP_PAUSED && !window.CP_MENU && running) {
         $('#pauseMenu').classList.remove('hidden');
     }
@@ -10718,7 +12403,152 @@ function ciOperationalReferenceClose() {
 
 /* END .155 Operational Reference */
 
+
+/* BEGIN CI158 SHARED COMMAND HOLD */
+
+function ciEclipseCommandHoldActive(){
+    return ciEclipseActive() &&
+        !!ciEclipseScene &&
+        !ciEclipseClosing &&
+        !ciEclipseScene.outcome?.() &&
+        ciEclipseScene.paused?.()===true;
+}
+
+function ciEclipseCommandHoldCleanup(){
+    if(ciControllerConfirmationPending){
+        ciControllerResolveConfirmation(false);
+    }
+
+    for(const id of [
+        'pauseMenu',
+        'utilityMenu',
+        'settingsMenu',
+        'controllerConfigMenu',
+        'operationalReferenceMenu'
+    ]){
+        document.getElementById(id)?.classList.add('hidden');
+    }
+
+    ciSetAbortConfirmation(false);
+
+    document.body.classList.remove(
+        'ci-eclipse-shared-command-hold'
+    );
+
+    window.CIControllerMenu?.leave();
+    ciControllerMenuOwner=null;
+    ciEclipseExitArmed=false;
+}
+
+function ciEclipseCommandHoldShow(){
+    if(!ciEclipseCommandHoldActive())return false;
+
+    const menu=document.getElementById('pauseMenu');
+    if(!menu)return false;
+
+    const label=document.getElementById('pauseOALabel');
+
+    if(label){
+        label.textContent='OA ECLIPSE // COMMAND HOLD';
+    }
+
+    document.body.classList.add(
+        'ci-eclipse-shared-command-hold'
+    );
+
+    ciSetAbortConfirmation(false);
+
+    menu.classList.remove('hidden');
+
+    window.CIControllerMenu?.leave();
+    window.CIController?.reset();
+    ciControllerMenuOwner=null;
+    ciEclipseExitArmed=false;
+
+    ciControllerMenuSchedule();
+
+    return true;
+}
+
+function ciEclipseCommandHoldResume(){
+    if(!ciEclipseCommandHoldActive() ||
+       document.hidden)return false;
+
+    const scene=ciEclipseScene;
+
+    scene.togglePause();
+
+    if(scene.paused?.()===true)return false;
+
+    ciEclipseCommandHoldCleanup();
+
+    return true;
+}
+
+async function ciEclipseCommandHoldRestart(){
+    if(!ciEclipseCommandHoldActive())return false;
+
+    const scene=ciEclipseScene;
+
+    const confirmed=await ciControllerConfirm(
+        'Restart this mission? Current mission progress will be reset.'
+    );
+
+    if(!confirmed ||
+       document.hidden ||
+       !ciEclipseCommandHoldActive() ||
+       ciEclipseScene!==scene)return false;
+
+    ciEclipseCommandHoldCleanup();
+
+    return ciEclipseRedeploy();
+}
+
+function ciEclipseCommandHoldAbort(){
+    if(!ciEclipseCommandHoldActive())return false;
+
+    ciEclipseCommandHoldCleanup();
+    ciEclipseRestore();
+
+    return true;
+}
+
+/* END CI158 SHARED COMMAND HOLD */
+
+document.addEventListener(
+    'ci-eclipse-command-hold-request',
+    event=>{
+        if(!ciEclipseActive() ||
+           !ciEclipseScene ||
+           ciEclipseClosing ||
+           document.hidden ||
+           !ciEclipseHost?.contains(event.target)){
+            return;
+        }
+
+        if(ciEclipseScene.outcome?.())return;
+
+        cpSetPause(true);
+    }
+);
+
 function cpSetPause(v){
+  if(ciEclipseActive()){
+    if(v){
+        if(!ciEclipseScene ||
+           ciEclipseClosing ||
+           ciEclipseScene.outcome?.() ||
+           document.hidden)return false;
+
+        if(!ciEclipseScene.paused?.()){
+            ciEclipseScene.togglePause();
+        }
+
+        return ciEclipseCommandHoldShow();
+    }
+
+    return ciEclipseCommandHoldResume();
+  }
   ciMissionAssistReset();
   $('#operationalReferenceMenu')?.classList.add('hidden');
   ciSetAbortConfirmation(false);
@@ -11038,7 +12868,7 @@ function progressionShowNextAnnouncement(){
             'NEW ISR ASSET AUTHORIZED';
 
         detail.textContent=wraith?
-            reward+' // ALL SIX CAMPAIGNS COMPLETE // HANGAR':
+            reward+' // ALL SIX TERRESTRIAL CAMPAIGNS COMPLETE // HANGAR':
             'HANGAR // '+reward;
 
     }else if(section==='profile'){
@@ -11088,12 +12918,13 @@ const COMMAND_PROFILE_CAMPAIGNS=[
  {series:'03',oa:'VERDANT',complete:'ci-c03-05-complete'},
  {series:'04',oa:'MIRAGE',complete:'ci-c04-05-complete'},
  {series:'05',oa:'TEMPEST',complete:'ci-c05-05-complete'},
- {series:'06',oa:'ARCTIC',complete:'ci-c06-05-complete'}
+ {series:'06',oa:'ARCTIC',complete:'ci-c06-05-complete'},
+ {series:'07',oa:'ECLIPSE',complete:'ci-c07-01-complete'}
 ];
 function refreshCommandProfile(){
   const done=COMMAND_PROFILE_CAMPAIGNS.filter(c=>localStorage.getItem(c.complete)==='1').length;
   const campaignCards=$('#profileCampaignCards'),tier=$('#profileTier'),bar=$('#profileProgress'),txt=$('#profileProgressText'),isr=$('#profileISR');
-  if(campaignCards){campaignCards.replaceChildren();COMMAND_PROFILE_CAMPAIGNS.forEach(c=>{const tab=document.querySelector('[data-campaign-oa="'+c.oa+'"]'),oaName=tab?.querySelector('b')?.textContent.replace(/^\d+\s*\/\/\s*/,'')||c.oa,descriptor=tab?.querySelector('span')?.textContent||'',complete=progressionComplete(c.complete),simulated=devProgressionSimulationActive()&&localStorage.getItem(c.complete)!=='1'&&simulatedProgressionComplete(c.complete),status=complete?(simulated?'SIMULATED':'COMPLETE'):devProgressionBypassActive()?'DEV ACCESS':campaignMissionUnlocked(c.series+'-01')?'AVAILABLE':'LOCKED',card=document.createElement('div'),label=document.createElement('span'),state=document.createElement('b'),detail=document.createElement('small');card.className='profile-card';card.dataset.state=status.toLowerCase().replaceAll(' ','-');label.textContent='CAMPAIGN '+c.series;state.textContent=status;detail.textContent='OA '+oaName+' // '+descriptor;card.append(label,state,detail);campaignCards.appendChild(card)})}
+  if(campaignCards){campaignCards.replaceChildren();COMMAND_PROFILE_CAMPAIGNS.forEach(c=>{const tab=document.querySelector('[data-campaign-oa="'+c.oa+'"]'),oaName=tab?.querySelector('b')?.textContent.replace(/^\d+\s*\/\/\s*/,'')||c.oa,descriptor=tab?.querySelector('span')?.textContent||'',complete=progressionComplete(c.complete),simulated=devProgressionSimulationActive()&&localStorage.getItem(c.complete)!=='1'&&simulatedProgressionComplete(c.complete),status=complete?(simulated?'SIMULATED':'COMPLETE'):devProgressionBypassActive()?'DEV ACCESS':(c.series==='07'?ciEclipseMissionAvailability().campaign:campaignMissionUnlocked(c.series+'-01'))?'AVAILABLE':'LOCKED',card=document.createElement('div'),label=document.createElement('span'),state=document.createElement('b'),detail=document.createElement('small');card.className='profile-card';card.dataset.state=status.toLowerCase().replaceAll(' ','-');label.textContent='CAMPAIGN '+c.series;state.textContent=status;detail.textContent='OA '+oaName+' // '+descriptor;card.append(label,state,detail);campaignCards.appendChild(card)})}
   if(tier)tier.textContent=done>=2?'NETWORK QUALIFIED':done===1?'OPERATIONAL':'FOUNDATION';if(bar)bar.style.width=(done/COMMAND_PROFILE_CAMPAIGNS.length*100)+'%';if(txt)txt.textContent='OPERATIONAL EXPERIENCE // '+done+' / '+COMMAND_PROFILE_CAMPAIGNS.length+' CAMPAIGNS COMPLETE';
   if(isr){const names={'#dce5e8':'TACTICAL WHITE','#4da3ff':'ISR BLUE','#d8a83e':'COMMAND GOLD','#55d66b':'FIELD GREEN'};isr.textContent=visualSettings.isrSymbol+' // '+(names[visualSettings.isrColor]||'CUSTOM');}
     normalizeISRCapability();
@@ -11384,6 +13215,21 @@ function ciCommendationElement(tag,className,text){
 /* CI individual commendation artwork */
 
 const CI_COMMENDATION_ART=Object.freeze({
+ 'service-eclipse':{
+  colors:['#542783','#86efac','#24143d']
+ },
+ 'orbital-sentinel':{
+  metal:'#c084fc',ribbon:'#34204e',symbol:'orbital-sentinel'
+ },
+ 'cyber-superiority':{
+  metal:'#86efac',ribbon:'#542783',symbol:'cyber-superiority'
+ },
+ 'against-all-odds':{
+  metal:'#c4b5fd',ribbon:'#243c35',symbol:'against-all-odds'
+ },
+ 'beyond-the-horizon':{
+  metal:'#e4c77d',ribbon:'#542783',symbol:'beyond-the-horizon'
+ },
  'service-kestrel':{
   colors:['#626d42','#c6b68c','#8b794a']
  },
@@ -11574,6 +13420,35 @@ function ciCommendationDrawSymbol(svg,symbol,metal){
 
    break;
   }
+
+  case 'orbital-sentinel':
+   line('M40 47 L51 52 V63 Q51 71 40 77 Q29 71 29 63 V52 Z',2.5);
+   line('M20 67 Q16 60 32 52 Q49 44 60 54 Q65 61 49 70 Q31 80 20 67 Z',1.5);
+   circle(57,52,2,'#86efac');
+   break;
+
+  case 'cyber-superiority':
+   line('M40 46 L54 52 V64 Q54 72 40 78 Q26 72 26 64 V52 Z',2.5);
+   line('M40 52 V72 M40 58 H32 V54 M40 63 H48 V57 M40 68 H33',2);
+   circle(32,54,2,'#c084fc');
+   circle(48,57,2,'#c084fc');
+   circle(33,68,2,'#c084fc');
+   break;
+
+  case 'against-all-odds':
+   solid('M40 44 L46 59 L57 72 L44 68 L40 77 L36 68 L23 72 L34 59 Z');
+   line('M22 61 Q17 48 32 46 M58 61 Q63 48 48 46',2);
+   line('M30 78 Q40 84 50 78',1.5);
+   circle(40,58,2,'#86efac');
+   break;
+
+  case 'beyond-the-horizon':
+   circle(40,61,15,metal);
+   circle(35,57,13,'#542783');
+   line('M20 70 Q40 52 60 70',2);
+   circle(54,49,2,'#86efac');
+   line('M25 79 H55',2);
+   break;
 
   case 'crown':
    solid('M23 49 L33 57 L40 45 L47 57 L57 49 L53 72 H27 Z');
@@ -12238,10 +14113,13 @@ function closeCommandProfile(){ciSelectMusicContext('title');$('#commandProfileM
 
 // v0.10.0 // GLOBAL FOUNDATION PROTOTYPE
 let globalSelectedOA=null;
-const GLOBAL_OA={KESTREL:'MOUNTAIN-COAST // FOUNDATION',VANTAGE:'URBAN-INDUSTRIAL // NETWORK',VERDANT:'TROPICAL RIVER-COAST // PREVIEW',MIRAGE:'ARID ROUTE-LOGISTICS // SUPPLY NODES',TEMPEST:'MARITIME ARCHIPELAGO // INTERDICTION',ARCTIC:'POLARIS // HIGH-NORTH ISLANDS',RETRO:'LEGACY SIMULATION // CONTACT IMMINENT // NO TERRAIN'};
+const GLOBAL_OA={KESTREL:'MOUNTAIN-COAST // FOUNDATION',VANTAGE:'URBAN-INDUSTRIAL // NETWORK',VERDANT:'TROPICAL RIVER-COAST // PREVIEW',MIRAGE:'ARID ROUTE-LOGISTICS // SUPPLY NODES',TEMPEST:'MARITIME ARCHIPELAGO // INTERDICTION',ARCTIC:'POLARIS // HIGH-NORTH ISLANDS',ECLIPSE:'ORBITAL // INTERCEPTION',RETRO:'LEGACY SIMULATION // CONTACT IMMINENT // NO TERRAIN'};
 /* GLOBAL OA IDENTITY CLASSIFICATION
    Display-only progression; existing activity unlocks remain unchanged. */
 function globalOAIdentityRevealed(oa){
+    if(oa==='ECLIPSE'){
+        return ciEclipseMissionAvailability().campaign;
+    }
     if(oa==='KESTREL'||oa==='RETRO'||devProgressionBypassActive())return true;
     const prerequisites={
         VANTAGE:'ci-c01-complete',
@@ -12287,7 +14165,8 @@ function refreshHomeOAClassification(now=performance.now()){
         VERDANT:'VERDANT',
         MIRAGE:'MIRAGE',
         TEMPEST:'TEMPEST',
-        ARCTIC:'POLARIS'
+        ARCTIC:'POLARIS',
+        ECLIPSE:'ECLIPSE'
     };
     const numbers={
         KESTREL:'01',
@@ -12295,7 +14174,8 @@ function refreshHomeOAClassification(now=performance.now()){
         VERDANT:'03',
         MIRAGE:'04',
         TEMPEST:'05',
-        ARCTIC:'06'
+        ARCTIC:'06',
+        ECLIPSE:'07'
     };
     document.querySelectorAll('[data-home-oa]').forEach(el=>{
         const oa=el.getAttribute('data-home-oa');
@@ -12314,7 +14194,7 @@ function refreshHomeOAClassification(now=performance.now()){
 function refreshGlobalOAStatus(){
     const el=document.getElementById('globalOAStatus');
     if(!el)return;
-    const areas=['KESTREL','VANTAGE','VERDANT','MIRAGE','TEMPEST','ARCTIC'];
+    const areas=['KESTREL','VANTAGE','VERDANT','MIRAGE','TEMPEST','ARCTIC','ECLIPSE'];
     const confirmed=areas.filter(oa=>globalOAIdentityRevealed(oa)).length;
     const classified=areas.length-confirmed;
     el.textContent=String(confirmed).padStart(2,'0')+
@@ -12322,7 +14202,7 @@ function refreshGlobalOAStatus(){
         String(classified).padStart(2,'0')+
         ' CLASSIFIED';
 }
-function openGlobal(){ciControllerGlobalRegionMode();ciRadioRetainTerminalTraffic();ciSelectMusicContext('strategic');ciFirstVisitMark('global');progressionMarkRead('global');refreshProgressionBadges();refreshGlobalOAStatus();window.CP_MENU=true;document.body.classList.remove('retro-mode');$('#objectiveTracker')?.classList.remove('retro-objectives-hidden');globalSelectedOA=null;$('#globalMenu').classList.remove('retro-global-selection');$('#mainMenu').classList.add('hidden');$('#globalMenu').classList.remove('hidden');document.querySelectorAll('[data-global-oa]').forEach(b=>b.classList.remove('selected'));$('#globalOAName').textContent='NO OA SELECTED';$('#globalOADetail').textContent='Select an operational-area marker on the globe to inspect the regional picture.';$('#globalCampaign').style.display='';$('#globalArcade').style.display='';$('#globalPlanNAI').style.display='';$('#globalCampaign').disabled=true;$('#globalArcade').disabled=true;$('#globalPlanNAI').disabled=true;refreshGlobalFeatureButtons();}
+function openGlobal(){ciControllerGlobalRegionMode();ciRadioRetainTerminalTraffic();ciSelectMusicContext('strategic');ciFirstVisitMark('global');progressionMarkRead('global');refreshProgressionBadges();refreshGlobalOAStatus();window.CP_MENU=true;document.body.classList.remove('retro-mode');$('#objectiveTracker')?.classList.remove('retro-objectives-hidden');globalSelectedOA=null;$('#globalMenu').classList.remove('retro-global-selection','ci-eclipse-global-selection');$('#globalPlanNAI').classList.remove('hidden');$('#mainMenu').classList.add('hidden');$('#globalMenu').classList.remove('hidden');document.querySelectorAll('[data-global-oa]').forEach(b=>b.classList.remove('selected'));$('#globalOAName').textContent='NO OA SELECTED';$('#globalOADetail').textContent='Select an operational-area marker on the globe to inspect the regional picture.';$('#globalCampaign').style.display='';$('#globalArcade').style.display='';$('#globalPlanNAI').style.display='';$('#globalCampaign').disabled=true;$('#globalArcade').disabled=true;$('#globalPlanNAI').disabled=true;refreshGlobalFeatureButtons();}
 function closeGlobal(){ciControllerGlobalRegionMode();ciSelectMusicContext('title');$('#globalMenu').classList.add('hidden');$('#mainMenu').classList.remove('hidden');rotateCommandBackground();}
 /* GLOBAL FEATURE PROGRESSION // persistent OA-specific notices */
 const globalFeatureScrambleState={};
@@ -12393,8 +14273,8 @@ function tickGlobalFeatureButtons(){
 }
 
 setInterval(tickGlobalFeatureButtons,120);
-function globalPlanningUnlocked(oa){if(!oa||oa==='RETRO')return false;if(devProgressionBypassActive())return true;const series=({KESTREL:'01',VANTAGE:'02',VERDANT:'03',MIRAGE:'04',TEMPEST:'05',ARCTIC:'06'})[oa];return !!series&&progressionComplete('ci-c'+series+'-01-complete')}
-function selectGlobalOA(oa,playerVisit=false){if(playerVisit&&globalOAIdentityRevealed(oa)){ciFirstVisitMark('oa:'+oa);refreshProgressionBadges();}globalSelectedOA=oa;$('#globalMenu').classList.toggle('retro-global-selection',oa==='RETRO');document.querySelectorAll('[data-global-oa]').forEach(b=>b.classList.toggle('selected',b.dataset.globalOa===oa));const num=GLOBAL_OA_NUM[oa]||'--';$('#globalOAName').textContent=oa==='RETRO'?'R0 // RETRO STATION // CONTACT IMMINENT':'OA '+num+' // '+globalOADisplayName(oa);$('#globalOADetail').textContent=globalOAIdentityRevealed(oa)?'REGIONAL PICTURE AVAILABLE':'REGIONAL INTELLIGENCE // CLASSIFIED';const retro=oa==='RETRO',campaignReady=!retro&&globalOAIdentityRevealed(oa),arcadeReady=oa==='RETRO'||arcadeOAAllowed().includes(oa);$('#globalCampaign').style.display=retro?'none':'';$('#globalPlanNAI').style.display=retro?'none':'';$('#globalPlanNAI').classList.toggle('hidden',retro);$('#globalArcade').style.display='';$('#globalCampaign').disabled=!campaignReady;$('#globalArcade').disabled=!arcadeReady;const planUnlocked=globalPlanningUnlocked(oa);$('#globalPlanNAI').disabled=!planUnlocked;$('#globalPlanNAI').title=planUnlocked?'':'Complete the first campaign mission in this region to unlock collection planning.';$('#globalPlanNAI').setAttribute('aria-label',planUnlocked?'Collection planning':'Collection planning locked. Complete the first campaign mission in this region to unlock it.');refreshGlobalTaskingDetail(oa);refreshGlobalFeatureButtons();}
+function globalPlanningUnlocked(oa){if(!oa||oa==='RETRO'||oa==='ECLIPSE')return false;if(devProgressionBypassActive())return true;const series=({KESTREL:'01',VANTAGE:'02',VERDANT:'03',MIRAGE:'04',TEMPEST:'05',ARCTIC:'06'})[oa];return !!series&&progressionComplete('ci-c'+series+'-01-complete')}
+function selectGlobalOA(oa,playerVisit=false){if(playerVisit&&globalOAIdentityRevealed(oa)){ciFirstVisitMark('oa:'+oa);refreshProgressionBadges();}globalSelectedOA=oa;$('#globalMenu').classList.toggle('retro-global-selection',oa==='RETRO');$('#globalMenu').classList.toggle('ci-eclipse-global-selection',oa==='ECLIPSE');document.querySelectorAll('[data-global-oa]').forEach(b=>b.classList.toggle('selected',b.dataset.globalOa===oa));const num=GLOBAL_OA_NUM[oa]||'--';$('#globalOAName').textContent=oa==='RETRO'?'R0 // RETRO STATION // CONTACT IMMINENT':'OA '+num+' // '+globalOADisplayName(oa);$('#globalOADetail').textContent=globalOAIdentityRevealed(oa)?(oa==='ECLIPSE'?'ORBITAL INTERCEPTION // WRAITH':'REGIONAL PICTURE AVAILABLE'):'REGIONAL INTELLIGENCE // CLASSIFIED';const retro=oa==='RETRO',campaignReady=!retro&&globalOAIdentityRevealed(oa),arcadeReady=oa==='RETRO'||arcadeOAAllowed().includes(oa);$('#globalCampaign').style.display=retro?'none':'';$('#globalPlanNAI').style.display=(retro||oa==='ECLIPSE')?'none':'';$('#globalPlanNAI').classList.toggle('hidden',retro||oa==='ECLIPSE');$('#globalArcade').style.display='';$('#globalCampaign').disabled=!campaignReady;$('#globalArcade').disabled=!arcadeReady;const planUnlocked=globalPlanningUnlocked(oa);$('#globalPlanNAI').disabled=!planUnlocked;$('#globalPlanNAI').title=planUnlocked?'':'Complete the first campaign mission in this region to unlock collection planning.';$('#globalPlanNAI').setAttribute('aria-label',planUnlocked?'Collection planning':'Collection planning locked. Complete the first campaign mission in this region to unlock it.');if(oa!=='ECLIPSE')refreshGlobalTaskingDetail(oa);refreshGlobalFeatureButtons();}
 
 let globalActivityContext=false;
 function cpRetroGrid(){const g=$('#retroGrid');if(!g)return;g.textContent='';const ns='http://www.w3.org/2000/svg';for(let x=45;x<900;x+=45){let l=document.createElementNS(ns,'line');l.setAttribute('x1',x);l.setAttribute('y1','0');l.setAttribute('x2',x);l.setAttribute('y2','650');l.setAttribute('class',x%225===0?'retro-major':'retro-minor');g.appendChild(l)}for(let y=45;y<650;y+=45){let l=document.createElementNS(ns,'line');l.setAttribute('x1','0');l.setAttribute('y1',y);l.setAttribute('x2','900');l.setAttribute('y2',y);l.setAttribute('class',y%225===0?'retro-major':'retro-minor');g.appendChild(l)}}
@@ -12419,8 +14299,8 @@ function globalTrainingActivity(){closeGlobal();tutorialMenu();}
 function setGlobalRate(rate){document.documentElement.style.setProperty('--global-rate',rate);document.querySelectorAll('[data-global-rate]').forEach(b=>b.classList.toggle('selected',Number(b.dataset.globalRate)===rate));$('#globalRateLabel').textContent=rate+'X';const mult=rate;document.querySelectorAll('.orbit').forEach((el,i)=>{const base=[24,34,19][i]||24;el.style.animationDuration=(base/mult)+'s'});}
 // v0.11.6.147 // LEAN LIVE GLOBAL GLOBE
 const GLOBAL_OA_GEO={KESTREL:{lat:42,lon:-118},VANTAGE:{lat:35,lon:20},VERDANT:{lat:-4,lon:-70},MIRAGE:{lat:-21,lon:49},TEMPEST:{lat:-24,lon:143},ARCTIC:{lat:73,lon:28}};
-const GLOBAL_OA_DISPLAY={KESTREL:'KESTREL',VANTAGE:'VANTAGE',VERDANT:'VERDANT',MIRAGE:'MIRAGE',TEMPEST:'TEMPEST',ARCTIC:'POLARIS',RETRO:'RETRO STATION'};
-const GLOBAL_OA_NUM={KESTREL:'01',VANTAGE:'02',VERDANT:'03',MIRAGE:'04',TEMPEST:'05',ARCTIC:'06',RETRO:'R0'};
+const GLOBAL_OA_DISPLAY={KESTREL:'KESTREL',VANTAGE:'VANTAGE',VERDANT:'VERDANT',MIRAGE:'MIRAGE',TEMPEST:'TEMPEST',ARCTIC:'POLARIS',ECLIPSE:'ECLIPSE',RETRO:'RETRO STATION'};
+const GLOBAL_OA_NUM={KESTREL:'01',VANTAGE:'02',VERDANT:'03',MIRAGE:'04',TEMPEST:'05',ARCTIC:'06',ECLIPSE:'07',RETRO:'R0'};
 const GLOBAL_ORBITS=[{inc:52,raan:-28,phase:15,period:24},{inc:67,raan:66,phase:142,period:34},{inc:31,raan:154,phase:254,period:19}];const GLOBAL_RETRO_ORBIT={inc:43,raan:112,phase:205,period:42};
 const GLOBAL_UNK_ORBIT={inc:58,raan:-74,phase:318,period:27};
 /* GLOBAL ANOMALY // rare background UFO flyby */
@@ -12497,7 +14377,7 @@ b.addEventListener('click',e=>{
     }
     if(!globalGlobe.moved)selectGlobalOA(oa,true);
 });
-ov.appendChild(b)});GLOBAL_ORBITS.forEach((o,i)=>{const d=document.createElement('div');d.className='globe-sat globe-sat-'+i;d.textContent='SAT-'+String(i+1).padStart(2,'0');ov.appendChild(d)});const unk=document.createElement('div');unk.className='globe-unk-contact';unk.setAttribute('aria-hidden','true');unk.innerHTML='<i></i><span>UNK</span>';ov.appendChild(unk);const ufo=document.createElement('div');ufo.className='globe-ufo-contact';ufo.setAttribute('aria-hidden','true');ufo.innerHTML='<i></i>';ov.appendChild(ufo);const rs=document.createElement('button');rs.className='globe-retro-station';rs.type='button';rs.setAttribute('aria-label','RETRO legacy simulation station');rs.innerHTML='<i></i><span>R0 // RETRO</span>';rs.addEventListener('click',()=>{if(!globalGlobe.moved)selectGlobalOA('RETRO')});ov.appendChild(rs);c.addEventListener('wheel',e=>{e.preventDefault();const dir=Math.sign(e.deltaY);globalGlobe.zoom=Math.max(.78,Math.min(1.55,globalGlobe.zoom-dir*.055));},{passive:false});c.addEventListener('pointerdown',e=>{globalGlobe.drag=true;globalGlobe.pointer=e.pointerId;globalGlobe.lastX=e.clientX;globalGlobe.lastY=e.clientY;globalGlobe.moved=false;c.setPointerCapture?.(e.pointerId)});c.addEventListener('pointermove',e=>{if(!globalGlobe.drag||e.pointerId!==globalGlobe.pointer)return;let dx=e.clientX-globalGlobe.lastX,dy=e.clientY-globalGlobe.lastY;if(Math.abs(dx)+Math.abs(dy)>2)globalGlobe.moved=true;globalGlobe.yaw+=dx*.34;globalGlobe.pitch=Math.max(-70,Math.min(70,globalGlobe.pitch-dy*.28));globalGlobe.lastX=e.clientX;globalGlobe.lastY=e.clientY});const end=e=>{if(e.pointerId===globalGlobe.pointer){globalGlobe.drag=false;globalGlobe.pointer=null;setTimeout(()=>globalGlobe.moved=false,0)}};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);refreshProgressionBadges()}
+ov.appendChild(b)});GLOBAL_ORBITS.forEach((o,i)=>{const d=document.createElement('div');d.className='globe-sat globe-sat-'+i;d.setAttribute('aria-hidden','true');d.innerHTML='<svg class="ci-ambient-satellite-art" viewBox="0 0 120 80" aria-hidden="true" focusable="false"><g transform="rotate(-24 60 40)" stroke-linejoin="round" stroke-linecap="round"><path d="M10 25H42V55H10Z M78 25H110V55H78Z" fill="#09232e" stroke="#4cdef7" stroke-width="1.5"/><path d="M20 25V55 M31 25V55 M89 25V55 M100 25V55 M10 35H42 M10 45H42 M78 35H110 M78 45H110" fill="none" stroke="#238ba6" stroke-width=".8"/><path d="M42 38H48 M72 38H78 M42 42H48 M72 42H78" fill="none" stroke="#76e8ff" stroke-width="1.5"/><path d="M52 25H68L74 32V49L67 55H53L46 49V32Z" fill="#0a202c" stroke="#55dff8" stroke-width="1.6"/><path d="M54 31H66V43H54Z" fill="#103a4a" stroke="#36b6d3" stroke-width="1"/><path d="M60 33L64 37L60 41L56 37Z" fill="#8ceeff"/><path d="M50 47H70 M54 51H66" fill="none" stroke="#42cbe5" stroke-width="1"/><path d="M60 25V14L65 10 M55 18H65" fill="none" stroke="#6de8ff" stroke-width="1.5"/><path d="M54 55V61 M66 55V61 M52 61H68" fill="none" stroke="#4cdef7" stroke-width="1.4"/><circle cx="50" cy="32" r="1.2" fill="#a5f5ff"/><circle cx="70" cy="32" r="1.2" fill="#a5f5ff"/></g></svg>';ov.appendChild(d)});const unk=document.createElement('div');unk.className='globe-unk-contact';unk.setAttribute('aria-hidden','true');unk.innerHTML='<i class="ci-eclipse-satellite-anchor"><svg class="ci-eclipse-satellite-art" viewBox="0 0 64 44" aria-hidden="true" focusable="false"><g transform="rotate(-24 32 22)"><path d="M4 12H23V32H4Z M41 12H60V32H41Z" fill="#241334" stroke="#c477ff" stroke-width="1.8"/><path d="M10 12V32 M17 12V32 M47 12V32 M54 12V32 M4 22H23 M41 22H60" fill="none" stroke="#9654cb" stroke-width="1"/><path d="M23 22H27 M37 22H41" stroke="#d4a0ff" stroke-width="2"/><path d="M27 14H37L41 22L37 30H27L23 22Z" fill="#172c29" stroke="#52e69b" stroke-width="1.8"/><path d="M32 17L36 22L32 27L28 22Z" fill="#83ffc0"/><path d="M32 14V7L37 3 M29 7H35" fill="none" stroke="#d4a0ff" stroke-width="1.5"/><path d="M28 30V36 M36 30V36 M27 36H37" fill="none" stroke="#52e69b" stroke-width="1.5"/></g><path d="M2 6H13 M51 38H62" stroke="#52e69b" stroke-width="1.3" opacity=".8"/><path d="M1 9H7 M57 35H63" stroke="#c477ff" stroke-width="1.3" opacity=".7"/></svg></i><span>UNK</span>';let unkGesture=null;unk.addEventListener('pointerdown',e=>{unkGesture={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}});unk.addEventListener('pointermove',e=>{if(unkGesture&&unkGesture.id===e.pointerId&&Math.hypot(e.clientX-unkGesture.x,e.clientY-unkGesture.y)>10)unkGesture.moved=true});unk.addEventListener('pointercancel',()=>{if(unkGesture)unkGesture.moved=true});unk.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const moved=unkGesture?.moved;unkGesture=null;if(!moved&&!globalGlobe.moved)ciEclipseLaunch()});unk.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(!e.repeat)ciEclipseLaunch()}});ov.appendChild(unk);const ufo=document.createElement('div');ufo.className='globe-ufo-contact';ufo.setAttribute('aria-hidden','true');ufo.innerHTML='<i></i>';ov.appendChild(ufo);const rs=document.createElement('button');rs.className='globe-retro-station';rs.type='button';rs.setAttribute('aria-label','RETRO legacy simulation station');rs.innerHTML='<i></i><span>R0 // RETRO</span>';rs.addEventListener('click',()=>{if(!globalGlobe.moved)selectGlobalOA('RETRO')});ov.appendChild(rs);c.addEventListener('wheel',e=>{e.preventDefault();const dir=Math.sign(e.deltaY);globalGlobe.zoom=Math.max(.78,Math.min(1.55,globalGlobe.zoom-dir*.055));},{passive:false});c.addEventListener('pointerdown',e=>{globalGlobe.drag=true;globalGlobe.pointer=e.pointerId;globalGlobe.lastX=e.clientX;globalGlobe.lastY=e.clientY;globalGlobe.moved=false;c.setPointerCapture?.(e.pointerId)});c.addEventListener('pointermove',e=>{if(!globalGlobe.drag||e.pointerId!==globalGlobe.pointer)return;let dx=e.clientX-globalGlobe.lastX,dy=e.clientY-globalGlobe.lastY;if(Math.abs(dx)+Math.abs(dy)>2)globalGlobe.moved=true;globalGlobe.yaw+=dx*.34;globalGlobe.pitch=Math.max(-70,Math.min(70,globalGlobe.pitch-dy*.28));globalGlobe.lastX=e.clientX;globalGlobe.lastY=e.clientY});const end=e=>{if(e.pointerId===globalGlobe.pointer){globalGlobe.drag=false;globalGlobe.pointer=null;setTimeout(()=>globalGlobe.moved=false,0)}};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);refreshProgressionBadges()}
 function globeOrbitLatLon(o,t){const u=globeRad((o.phase+t*360/o.period)%360),inc=globeRad(o.inc),raan=globeRad(o.raan);let x=Math.cos(u),y=Math.sin(u)*Math.sin(inc),z=Math.sin(u)*Math.cos(inc),cr=Math.cos(raan),sr=Math.sin(raan),X=x*cr+z*sr,Z=-x*sr+z*cr;return{lat:-Math.asin(Math.max(-1,Math.min(1,y)))*180/Math.PI,lon:Math.atan2(X,Z)*180/Math.PI}}
 const GLOBAL_MOBILE=matchMedia('(pointer:coarse)').matches||/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 const GLOBAL_RENDER_DPR=GLOBAL_MOBILE?Math.min(1.25,window.devicePixelRatio||1):Math.min(2,window.devicePixelRatio||1);
@@ -12538,7 +14418,7 @@ function globalOAScrambledName(oa,now){
 function drawGlobalGlobe(now){drawGlobalSpace(now);const c=$('#globalGlobeCanvas'),wrap=$('#globalEarthWrap'),ov=$('#globalGlobeOverlay');if(!c||!wrap||!ov)return;initGlobalGlobe();const rect=wrap.getBoundingClientRect(),dpr=GLOBAL_RENDER_DPR,logical=Math.max(2,Math.round(Math.min(rect.width,rect.height)*dpr)),pad=1.72,W=Math.round(logical*pad),H=Math.round(logical*pad);if(c.width!==W||c.height!==H){c.width=W;c.height=H}const ctx=c.getContext('2d'),cx=W/2,cy=H/2,r=logical*.40*globalGlobe.zoom;ctx.clearRect(0,0,W,H);drawGlobalSurfaceGL(W,H,r);
  // Lightweight atmosphere + terminator only. No city lights, cloud fields, storms, or aurora in this isolation build.
  ctx.save();ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.clip();const sunX=cx+r*.58,sunY=cy-r*.10,term=ctx.createRadialGradient(sunX,sunY,r*.10,sunX,sunY,r*1.30);term.addColorStop(0,'rgba(118,194,214,.035)');term.addColorStop(.48,'rgba(4,14,20,.025)');term.addColorStop(.64,'rgba(0,4,10,.30)');term.addColorStop(.82,'rgba(0,2,7,.62)');term.addColorStop(1,'rgba(0,1,5,.78)');ctx.fillStyle=term;ctx.fillRect(cx-r,cy-r,r*2,r*2);ctx.restore();let atm=ctx.createRadialGradient(cx,cy,r*.91,cx,cy,r*1.075);atm.addColorStop(0,'rgba(85,181,215,0)');atm.addColorStop(.72,'rgba(93,191,224,.075)');atm.addColorStop(.9,'rgba(116,211,238,.16)');atm.addColorStop(1,'rgba(116,211,238,0)');ctx.beginPath();ctx.arc(cx,cy,r*1.08,0,Math.PI*2);ctx.fillStyle=atm;ctx.fill();ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.strokeStyle='rgba(143,218,235,.42)';ctx.lineWidth=1.5*dpr;ctx.stroke();
- const dt=Math.min(.05,(now-globalGlobe.lastT)/1000);globalGlobe.lastT=now;if(!globalGlobe.drag)globalGlobe.yaw-=dt*2.0;globalGlobe.orbitT+=dt*1.5;const ovRect=ov.getBoundingClientRect(),sx=ovRect.width/W,sy=ovRect.height/H;Object.entries(GLOBAL_OA_GEO).forEach(([oa,ll])=>{let q=globeProject(ll.lat,ll.lon,cx,cy,r),el=ov.querySelector('[data-oa="'+oa+'"]');if(el){const label=el.querySelector('.oa-callout-text');if(label){const expected=GLOBAL_OA_NUM[oa]+' '+globalOAScrambledName(oa,now);if(label.textContent!==expected)label.textContent=expected;const classified=!globalOAIdentityRevealed(oa);el.classList.toggle('oa-classified',classified);el.classList.toggle('oa-scrambling',classified&&expected.includes('[')&&!expected.includes('[REDACTED]'));}el.style.left=(q.x*sx)+'px';el.style.top=(q.y*sy)+'px';el.classList.toggle('callout-left',q.x<cx);el.classList.toggle('callout-right',q.x>=cx);el.classList.toggle('backside',q.z<=0);el.classList.toggle('selected',globalSelectedOA===oa)}});GLOBAL_ORBITS.forEach((o,i)=>{let ll=globeOrbitLatLon(o,globalGlobe.orbitT),q=globeProject(ll.lat,ll.lon,cx,cy,r),el=ov.querySelector('.globe-sat-'+i);if(el){el.style.left=(q.x*sx)+'px';el.style.top=(q.y*sy)+'px';el.classList.toggle('backside',q.z<=0)}});{let ll=globeOrbitLatLon(GLOBAL_UNK_ORBIT,globalGlobe.orbitT),q=globeProject(ll.lat,ll.lon,cx,cy,r),el=ov.querySelector('.globe-unk-contact');if(el){el.style.left=(q.x*sx)+'px';el.style.top=(q.y*sy)+'px';el.classList.toggle('backside',q.z<=0)}}{const el=ov.querySelector('.globe-ufo-contact');if(el){
+ const dt=Math.min(.05,(now-globalGlobe.lastT)/1000);globalGlobe.lastT=now;if(!globalGlobe.drag)globalGlobe.yaw-=dt*2.0;globalGlobe.orbitT+=dt*1.5;const ovRect=ov.getBoundingClientRect(),sx=ovRect.width/W,sy=ovRect.height/H;Object.entries(GLOBAL_OA_GEO).forEach(([oa,ll])=>{let q=globeProject(ll.lat,ll.lon,cx,cy,r),el=ov.querySelector('[data-oa="'+oa+'"]');if(el){const label=el.querySelector('.oa-callout-text');if(label){const expected=GLOBAL_OA_NUM[oa]+' '+globalOAScrambledName(oa,now);if(label.textContent!==expected)label.textContent=expected;const classified=!globalOAIdentityRevealed(oa);el.classList.toggle('oa-classified',classified);el.classList.toggle('oa-scrambling',classified&&expected.includes('[')&&!expected.includes('[REDACTED]'));}el.style.left=(q.x*sx)+'px';el.style.top=(q.y*sy)+'px';el.classList.toggle('callout-left',q.x<cx);el.classList.toggle('callout-right',q.x>=cx);el.classList.toggle('backside',q.z<=0);el.classList.toggle('selected',globalSelectedOA===oa)}});GLOBAL_ORBITS.forEach((o,i)=>{let ll=globeOrbitLatLon(o,globalGlobe.orbitT),q=globeProject(ll.lat,ll.lon,cx,cy,r),el=ov.querySelector('.globe-sat-'+i);if(el){el.style.left=(q.x*sx)+'px';el.style.top=(q.y*sy)+'px';el.classList.toggle('backside',q.z<=0)}});{let ll=globeOrbitLatLon(GLOBAL_UNK_ORBIT,globalGlobe.orbitT),q=globeProject(ll.lat,ll.lon,cx,cy,r),el=ov.querySelector('.globe-unk-contact');if(el){el.style.left=(q.x*sx)+'px';el.style.top=(q.y*sy)+'px';el.classList.toggle('backside',q.z<=0);ciEclipseContactRefresh(el,q.z>0);const orbitalLabel=el.querySelector('span');if(orbitalLabel){const orbitalName=globalOAIdentityRevealed('ECLIPSE')?'ECLIPSE':'UNK';if(orbitalLabel.textContent!==orbitalName)orbitalLabel.textContent=orbitalName}}}{const el=ov.querySelector('.globe-ufo-contact');if(el){
     const active=globalUfoVisibility(dt),s=globalUfoWindow;
     if(active){
         const progress=Math.min(1,(s.elapsed-s.startAt)/s.duration);
@@ -12566,7 +14446,8 @@ function ciStrategicMenuVisible(id){
 }
 
 function ciStrategicEligible(){
-    return !document.hidden &&
+    return !ciEclipseActive() &&
+        !document.hidden &&
         !ciStrategicPageHidden &&
         (
             ciStrategicMenuVisible('mainMenu') ||
@@ -15300,7 +17181,10 @@ $('#pauseBtn').addEventListener('click',()=>cpSetPause(!window.CP_PAUSED));$('#m
 $('#pauseReferenceBtn')?.addEventListener('click',ciOperationalReferenceOpen);
 $('#operationalReferenceBack')?.addEventListener('click',ciOperationalReferenceClose);
 $('#resumeBtn').addEventListener('click',()=>cpSetPause(false));
-$('#restartBtn').addEventListener('click',async()=>{if(!await ciControllerConfirm('Restart this mission? Current mission progress will be reset.'))return;ciCommendationAbandonOperation();window.CP_PAUSED=false;$('#pauseMenu').classList.add('hidden');if(campaignMission==='ARCADE')arcadeBegin();else{deploy();last=performance.now()}});$('#pauseUtilitiesBtn')?.addEventListener('click',()=>{$('#pauseMenu').classList.add('hidden');$('#utilityMenu').classList.remove('hidden')});$('#utilityBack')?.addEventListener('click',()=>{$('#utilityMenu').classList.add('hidden');$('#pauseMenu').classList.remove('hidden')});
+$('#restartBtn').addEventListener('click',async()=>{
+    if(ciEclipseActive()){
+        return ciEclipseCommandHoldRestart();
+    }if(!await ciControllerConfirm('Restart this mission? Current mission progress will be reset.'))return;ciCommendationAbandonOperation();window.CP_PAUSED=false;$('#pauseMenu').classList.add('hidden');if(campaignMission==='ARCADE')arcadeBegin();else{deploy();last=performance.now()}});$('#pauseUtilitiesBtn')?.addEventListener('click',()=>{$('#pauseMenu').classList.add('hidden');$('#utilityMenu').classList.remove('hidden')});$('#utilityBack')?.addEventListener('click',()=>{$('#utilityMenu').classList.add('hidden');$('#pauseMenu').classList.remove('hidden')});
 function ciSetAbortConfirmation(show){
     const menu=$('#pauseMenu');
     const panel=$('#abortConfirmation');
@@ -15309,12 +17193,22 @@ function ciSetAbortConfirmation(show){
     panel.classList.toggle('hidden',!show);
 }
 $('#abortBtn').addEventListener('click',()=>{
+    if(ciEclipseActive()){
+        if(ciEclipseCommandHoldActive()){
+            ciSetAbortConfirmation(true);
+        }
+        return;
+    }
     if(window.CP_PAUSED)ciSetAbortConfirmation(true);
 });
 $('#abortCancelBtn').addEventListener('click',()=>{
     ciSetAbortConfirmation(false);
 });
-$('#abortConfirmBtn').addEventListener('click',()=>{ciRadioMissionAbort();
+$('#abortConfirmBtn').addEventListener('click',()=>{
+    if(ciEclipseActive()){
+        return ciEclipseCommandHoldAbort();
+    }
+    ciRadioMissionAbort();
     if(!window.CP_PAUSED)return;
     ciSetAbortConfirmation(false);
     ciCommendationAbandonOperation();campaignMission==='RETRO'?cpRetroExit():(campaignMission==='ARCADE'?cpShowMenu():(campaignMission?cpCampaignMenu():cpShowMenu()));

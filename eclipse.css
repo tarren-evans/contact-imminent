@@ -1,0 +1,932 @@
+/* CONTACT IMMINENT // ECLIPSE
+ * CI158 BATCH02 // SCOPED CINEMATIC PRESENTATION
+ */
+
+.ci-eclipse-scene {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    overflow: hidden;
+    isolation: isolate;
+    background: #050712;
+    color: #8ed7e8;
+    font-family: monospace;
+    user-select: none;
+    touch-action: none;
+}
+
+.ci-eclipse-scene *,
+.ci-eclipse-scene *::before,
+.ci-eclipse-scene *::after {
+    box-sizing: border-box;
+}
+
+.ci-eclipse-universe,
+.ci-eclipse-nebula,
+.ci-eclipse-stars,
+.ci-eclipse-planet,
+.ci-eclipse-vignette {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.ci-eclipse-universe {
+    z-index: 0;
+    background:
+        linear-gradient(
+            180deg,
+            rgba(5,7,18,.12),
+            rgba(5,7,18,.45)
+        ),
+        url("assets/maps/global-deep-space.png")
+        center center / cover no-repeat;
+}
+
+.ci-eclipse-nebula {
+    z-index: 1;
+    background:
+        radial-gradient(
+            ellipse at 78% 24%,
+            rgba(153,91,255,.12),
+            transparent 55%
+        ),
+        radial-gradient(
+            ellipse at 20% 68%,
+            rgba(0,170,255,.09),
+            transparent 48%
+        );
+}
+
+.ci-eclipse-stars {
+    z-index: 2;
+}
+
+.ci-eclipse-planet {
+    z-index: 3;
+}
+
+.ci-eclipse-vignette {
+    z-index: 4;
+    background:
+        radial-gradient(
+            ellipse at center,
+            transparent 45%,
+            rgba(0,0,0,.52) 100%
+        );
+}
+
+.ci-eclipse-wraith {
+    position: absolute;
+    z-index: 5;
+    left: 50%;
+    top: 59%;
+    width: clamp(72px, 14vmin, 160px);
+    transform: translateX(-50%);
+    transform-origin: 50% 35%;
+    pointer-events: none;
+}
+
+.ci-eclipse-wraith svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    filter: drop-shadow(0 0 8px rgba(0,170,255,.4));
+}
+
+.ci-eclipse-exhaust {
+    transform-origin: 50% 48%;
+    animation: ciEclipseEnginePulse .38s ease-in-out infinite alternate;
+}
+
+@keyframes ciEclipseEnginePulse {
+    from {
+        opacity: .68;
+        transform: scaleY(.88);
+    }
+
+    to {
+        opacity: 1;
+        transform: scaleY(1.08);
+    }
+}
+
+.ci-eclipse-hud {
+    position: absolute;
+    z-index: 6;
+    top: max(14px, env(safe-area-inset-top));
+    left: max(18px, env(safe-area-inset-left));
+    right: max(18px, env(safe-area-inset-right));
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    pointer-events: none;
+    text-shadow: 0 2px 5px #000;
+}
+
+.ci-eclipse-hud > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ci-eclipse-hud small {
+    color: #a4b8c8;
+    font-size: clamp(8px, 1.5vmin, 12px);
+    letter-spacing: .12em;
+}
+
+.ci-eclipse-hud strong {
+    font-size: clamp(12px, 2.6vmin, 22px);
+    letter-spacing: .08em;
+}
+
+.ci-eclipse-hud span {
+    font-size: clamp(8px, 1.5vmin, 12px);
+    color: #a975ff;
+}
+
+.ci-eclipse-hud-right {
+    text-align: right;
+}
+
+.ci-eclipse-hud-right strong {
+    color: #3eff77;
+    font-size: clamp(9px, 1.8vmin, 15px);
+}
+
+.ci-eclipse-footer {
+    position: absolute;
+    z-index: 6;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    left: max(18px, env(safe-area-inset-left));
+    right: max(18px, env(safe-area-inset-right));
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: clamp(8px, 1.5vmin, 12px);
+    letter-spacing: .05em;
+    text-shadow: 0 2px 5px #000;
+    pointer-events: none;
+}
+
+.ci-eclipse-status {
+    color: #3eff77;
+    text-align: center;
+}
+
+.ci-eclipse-exit {
+    position: absolute;
+    z-index: 7;
+    right: max(18px, env(safe-area-inset-right));
+    bottom: max(40px, calc(env(safe-area-inset-bottom) + 30px));
+    border: 1px solid rgba(142,215,232,.5);
+    background: rgba(5,7,18,.8);
+    color: #8ed7e8;
+    font: inherit;
+    font-size: 11px;
+    padding: 9px 12px;
+    cursor: pointer;
+}
+
+.ci-eclipse-exit:focus-visible {
+    outline: 2px solid #3eff77;
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ci-eclipse-exhaust {
+        animation: none;
+    }
+}
+
+/* BEGIN CI158 ECLIPSE // NATIVE HUD ISOLATION */
+
+.ci-eclipse-scene .ci-eclipse-hud {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.ci-eclipse-scene .ci-eclipse-hud > div {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.ci-eclipse-scene .ci-eclipse-hud-right {
+    margin-left: auto;
+    align-items: flex-end;
+    text-align: right;
+}
+
+.ci-eclipse-scene .ci-eclipse-hud small,
+.ci-eclipse-scene .ci-eclipse-hud strong,
+.ci-eclipse-scene .ci-eclipse-hud span {
+    white-space: nowrap;
+}
+
+.ci-eclipse-scene .ci-eclipse-footer {
+    width: auto;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.ci-eclipse-scene canvas.ci-eclipse-stars,
+.ci-eclipse-scene canvas.ci-eclipse-planet {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0 !important;
+    outline: 0 !important;
+    border-radius: 0;
+    box-shadow: none !important;
+    background: transparent;
+}
+
+/* END CI158 ECLIPSE // NATIVE HUD ISOLATION */
+
+
+/* BEGIN CI158 ECLIPSE // FPS DISPLAY */
+
+.ci-eclipse-scene .ci-eclipse-fps {
+    color: #8ed7e8;
+    font-size: clamp(8px, 1.5vmin, 12px);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .08em;
+    text-align: right;
+    white-space: nowrap;
+    opacity: .85;
+}
+
+.ci-eclipse-scene .ci-eclipse-fps[hidden] {
+    display: none !important;
+}
+
+/* END CI158 ECLIPSE // FPS DISPLAY */
+
+
+/* BEGIN CI158 ECLIPSE // CONTINUOUS CYAN FRAME */
+
+.ci-eclipse-scene::after {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    z-index: 20;
+    border: 1px solid rgba(80, 218, 255, .72);
+    box-shadow: inset 0 0 7px rgba(80, 218, 255, .12);
+    pointer-events: none;
+}
+
+/* END CI158 ECLIPSE // CONTINUOUS CYAN FRAME */
+
+
+/* BEGIN CI158 BATCH03 // TARGETING PRESENTATION */
+
+.ci-eclipse-scene .ci-eclipse-targeting-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.ci-eclipse-scene .ci-eclipse-targeting-layer[hidden] {
+    display: none !important;
+}
+
+.ci-eclipse-scene .ci-eclipse-collection-ring {
+    position: absolute;
+    top: 0;
+    left: 0;
+    box-sizing: border-box;
+    border: 1px dashed rgba(80,218,255,.76);
+    border-radius: 50%;
+    background: rgba(80,218,255,.018);
+    box-shadow: inset 0 0 10px rgba(80,218,255,.06);
+    pointer-events: none;
+}
+
+.ci-eclipse-scene .ci-eclipse-target-reticle {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: clamp(30px,7vmin,54px);
+    height: clamp(30px,7vmin,54px);
+    pointer-events: none;
+    color: #b27aff;
+    filter: drop-shadow(0 0 3px rgba(153,91,255,.65));
+}
+
+.ci-eclipse-scene .ci-eclipse-target-reticle svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+}
+
+.ci-eclipse-scene .ci-eclipse-reticle-center {
+    fill: currentColor;
+    stroke: none;
+}
+
+/* END CI158 BATCH03 // TARGETING PRESENTATION */
+
+
+/* BEGIN CI158 BATCH04 // OMNIDIRECTIONAL HEADING */
+.ci-eclipse-scene .ci-eclipse-target-reticle {
+    display: none !important;
+}
+/* END CI158 BATCH04 // OMNIDIRECTIONAL HEADING */
+
+/* BEGIN DEV20 // MISSION OUTCOME */
+
+.ci-eclipse-scene .ci-eclipse-wraith-destroyed {
+    pointer-events: none;
+    animation: ci-eclipse-wraith-loss .65s ease-out forwards;
+}
+
+.ci-eclipse-scene .ci-eclipse-wraith-destroyed::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 35%;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(
+        circle,
+        #fff 0%,
+        #ffd084 14%,
+        #f56830 30%,
+        transparent 70%
+    );
+    animation: ci-eclipse-wraith-burst .65s ease-out forwards;
+}
+
+@keyframes ci-eclipse-wraith-loss {
+    0% { opacity: 1; }
+    20% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+@keyframes ci-eclipse-wraith-burst {
+    0% {
+        opacity: 1;
+        transform: translate(-50%,-50%) scale(.2);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(-50%,-50%) scale(2.4);
+    }
+}
+
+.ci-eclipse-scene .ci-eclipse-aar {
+    position: absolute;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 12px;
+    background: rgba(3,8,17,.82);
+    color: #d9edf6;
+    animation: ci-eclipse-aar-reveal .25s .65s both;
+    pointer-events: auto;
+}
+
+@keyframes ci-eclipse-aar-reveal {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.ci-eclipse-scene .ci-eclipse-aar-panel {
+    box-sizing: border-box;
+    width: min(480px,94%);
+    max-height: 100%;
+    overflow: auto;
+    padding: clamp(10px,3vmin,22px);
+    background: #081522;
+    border: 1px solid #53697b;
+    border-top: 3px solid #ef5555;
+    font-family: inherit;
+}
+
+.ci-eclipse-scene .ci-eclipse-aar-panel small {
+    color: #83a8bf;
+    letter-spacing: .15em;
+}
+
+.ci-eclipse-scene .ci-eclipse-aar-panel h2 {
+    margin: 4px 0;
+    color: #ff6969;
+    font-size: clamp(20px,5vmin,34px);
+    letter-spacing: .12em;
+}
+
+.ci-eclipse-scene .ci-eclipse-aar-panel p {
+    margin: 0 0 10px;
+    color: #a7bbc8;
+    font-size: 10px;
+    letter-spacing: .12em;
+}
+
+.ci-eclipse-scene .ci-eclipse-aar-stats {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 14px;
+    padding: 8px 0;
+    border-top: 1px solid #344858;
+    border-bottom: 1px solid #344858;
+    font-size: clamp(10px,2.7vmin,14px);
+    line-height: 1.25;
+}
+
+.ci-eclipse-scene .ci-eclipse-aar-stats strong {
+    color: #e4f5ff;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.ci-eclipse-scene .ci-eclipse-aar-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.ci-eclipse-scene .ci-eclipse-aar-actions button {
+    min-height: 36px;
+    padding: 8px;
+    color: #d9edf6;
+    background: #102b3c;
+    border: 1px solid #64869c;
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.ci-eclipse-scene .ci-eclipse-aar-actions button:focus-visible {
+    outline: 2px solid #55d8ff;
+    outline-offset: 2px;
+}
+
+.ci-eclipse-scene .ci-eclipse-exit[hidden] {
+    display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ci-eclipse-scene .ci-eclipse-wraith-destroyed {
+        animation: none;
+        opacity: 0;
+    }
+
+    .ci-eclipse-scene .ci-eclipse-wraith-destroyed::after {
+        display: none;
+    }
+
+    .ci-eclipse-scene .ci-eclipse-aar {
+        animation: none;
+    }
+}
+
+/* END DEV20 // MISSION OUTCOME */
+
+/* DEV21 // ELECTRONIC WARFARE DEFENSE */
+
+.ci-eclipse-ewo-hud {
+    display:block;
+    margin-top:3px;
+    color:#63dfff;
+    font-size:10px;
+    font-weight:700;
+    line-height:1.25;
+    letter-spacing:.045em;
+    white-space:nowrap;
+    pointer-events:none;
+}
+
+.ci-eclipse-ewo-hud[data-phase="ACTIVE"] {
+    color:#8bffff;
+}
+
+.ci-eclipse-ewo-hud[data-phase="RECHARGING"] {
+    color:#e5b766;
+}
+
+.ci-eclipse-ewo-pulse {
+    position:absolute;
+    z-index:12;
+    box-sizing:border-box;
+    border:2px solid #6ceaff;
+    border-radius:50%;
+    background:transparent;
+    box-shadow:0 0 8px rgba(80,220,255,.65),
+               inset 0 0 8px rgba(80,220,255,.3);
+    transform:translate(-50%,-50%) scale(.15);
+    opacity:0;
+    pointer-events:none;
+}
+
+.ci-eclipse-ewo-pulse[hidden] {
+    display:none !important;
+}
+
+@media (prefers-reduced-motion:reduce) {
+    .ci-eclipse-ewo-pulse {
+        box-shadow:none;
+    }
+}
+
+/* DEV21 // ENHANCED CYBER DEFENSE */
+
+.ci-eclipse-ewo-pulse {
+    border-color: #c477ff;
+    box-shadow: none;
+    background: none;
+}
+
+.ci-eclipse-ewo-hud {
+    color: #c79aff;
+}
+
+.ci-eclipse-ewo-hud[data-phase="ACTIVE"] {
+    color: #e3b4ff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ci-eclipse-ewo-pulse {
+        box-shadow: none;
+    }
+}
+
+/* DEV21 // LONGEVITY AND CYBER AAR */
+
+.ci-eclipse-survival-hud {
+    display: block;
+    color: #d8e5ef;
+    font-size: 10px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .05em;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.ci-eclipse-aar-cyber {
+    color: #c79aff;
+}
+
+.ci-eclipse-aar-panel {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+@media (max-height: 480px) {
+    .ci-eclipse-aar-panel {
+        padding: 10px 14px;
+    }
+
+    .ci-eclipse-aar-stats {
+        row-gap: 3px;
+        font-size: 11px;
+    }
+
+    .ci-eclipse-aar-panel h2 {
+        margin: 4px 0;
+    }
+
+    .ci-eclipse-aar-panel p {
+        margin: 4px 0 8px;
+    }
+}
+
+/* DEV21 // NATIVE CYBER PERFORMANCE RECOVERY */
+
+.ci-eclipse-ewo-pulse {
+    border: 2px solid #c477ff;
+    background: none;
+    box-shadow: none;
+    filter: none;
+    backdrop-filter: none;
+    will-change: transform, opacity;
+}
+
+.ci-eclipse-survival-hud {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    transform: translateX(-50%);
+    z-index: 30;
+    display: block;
+    visibility: visible;
+    opacity: 1;
+    width: max-content;
+    max-width: none;
+    height: auto;
+    padding: 4px 8px;
+    border: 1px solid rgba(160,190,210,.45);
+    border-radius: 3px;
+    background: rgba(5,12,22,.85);
+    color: #e5f0ff;
+    font-size: 12px;
+    line-height: 1.2;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+/* BEGIN DEV21 // MANUAL PAUSE */
+
+.ci-eclipse-exit {
+    min-width: 64px;
+    min-height: 32px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.ci-eclipse-exit[hidden] {
+    display: none !important;
+}
+
+
+
+
+
+
+
+
+
+
+.ci-eclipse-manually-paused *,
+.ci-eclipse-manually-paused *::before,
+.ci-eclipse-manually-paused *::after {
+    animation-play-state: paused !important;
+}
+
+@media (max-height: 360px) {
+
+
+
+
+}
+
+/* END DEV21 // MANUAL PAUSE */
+
+/* BEGIN CI158 FINAL ORBITAL STATUS ALIGNMENT */
+.ci-eclipse-scene .ci-eclipse-footer {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+    align-items: center;
+    left: max(18px, env(safe-area-inset-left), env(safe-area-inset-right));
+    right: max(18px, env(safe-area-inset-left), env(safe-area-inset-right));
+}
+
+.ci-eclipse-scene .ci-eclipse-footer > :first-child {
+    justify-self: start;
+}
+
+.ci-eclipse-scene .ci-eclipse-footer > .ci-eclipse-status {
+    grid-column: 2;
+    justify-self: center;
+    text-align: center;
+    white-space: nowrap;
+    margin: 0;
+}
+
+.ci-eclipse-scene .ci-eclipse-footer > :last-child {
+    justify-self: end;
+}
+/* END CI158 FINAL ORBITAL STATUS ALIGNMENT */
+
+/* BEGIN DEV22 TOUCH INPUT */
+
+.ci-eclipse-scene .ci-eclipse-touch-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 90;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.ci-eclipse-scene .ci-eclipse-touch-layer[hidden],
+.ci-eclipse-scene.ci-eclipse-manually-paused .ci-eclipse-touch-layer {
+    display: none !important;
+}
+
+.ci-eclipse-scene .ci-eclipse-touch-stick {
+    position: absolute;
+    bottom: max(36px,calc(env(safe-area-inset-bottom) + 24px));
+    width: clamp(88px,27vmin,148px);
+    aspect-ratio: 1;
+    border: 1.5px solid rgba(199,149,255,.58);
+    border-radius: 50%;
+    background: rgba(15,23,42,.22);
+    box-shadow: inset 0 0 12px rgba(199,149,255,.12);
+    pointer-events: auto;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.ci-eclipse-scene .ci-eclipse-touch-stick.is-left {
+    left: max(24px,calc(env(safe-area-inset-left) + 14px));
+}
+
+.ci-eclipse-scene .ci-eclipse-touch-stick.is-right {
+    right: max(24px,calc(env(safe-area-inset-right) + 14px));
+    border-color: rgba(134,239,172,.58);
+    box-shadow: inset 0 0 12px rgba(134,239,172,.12);
+}
+
+.ci-eclipse-scene .ci-eclipse-touch-knob {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 34%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 1px solid rgba(199,149,255,.72);
+    background: rgba(199,149,255,.20);
+    transform: translate(-50%,-50%);
+    pointer-events: none;
+}
+
+.ci-eclipse-scene .is-right .ci-eclipse-touch-knob {
+    border-color: rgba(134,239,172,.72);
+    background: rgba(134,239,172,.20);
+}
+
+
+
+/* END DEV22 TOUCH INPUT */
+
+/* BEGIN DEV22 SHARED COMMAND HUD */
+
+.ci-eclipse-scene .ci-eclipse-command-hud {
+    position: absolute;
+    top: max(12px, env(safe-area-inset-top));
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    transform: translateX(-50%);
+    width: max-content;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    z-index: 91;
+    pointer-events: none;
+}
+
+.ci-eclipse-scene .ci-eclipse-command-hud
+.ci-eclipse-survival-hud {
+    position: relative;
+    inset: auto;
+    transform: none;
+    margin: 0;
+    box-sizing: border-box;
+    min-height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ci-eclipse-scene .ci-eclipse-command-hud
+.ci-eclipse-exit {
+    position: absolute;
+    left: calc(100% + 8px) !important;
+    right: auto !important;
+    top: 50% !important;
+    bottom: auto !important;
+    transform: translateY(-50%) !important;
+    translate: none !important;
+    width: max-content !important;
+    min-width: 58px;
+    min-height: 30px;
+    height: auto;
+    margin: 0 !important;
+    padding: 6px 9px;
+    box-sizing: border-box;
+    border: 1px solid rgba(199,149,255,.65);
+    border-radius: 3px;
+    background: rgba(15,10,28,.9);
+    color: #e4d3ff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: .05em;
+    white-space: nowrap;
+    pointer-events: auto;
+    touch-action: manipulation;
+}
+
+.ci-eclipse-scene .ci-eclipse-command-hud
+.ci-eclipse-exit[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 650px) {
+    .ci-eclipse-scene .ci-eclipse-command-hud
+    .ci-eclipse-survival-hud {
+        font-size: 10px;
+        padding: 4px 6px;
+    }
+
+    .ci-eclipse-scene .ci-eclipse-command-hud
+    .ci-eclipse-exit {
+        left: calc(100% + 5px) !important;
+        min-width: 48px;
+        padding: 5px 6px;
+        font-size: 9px;
+    }
+}
+
+/* END DEV22 SHARED COMMAND HUD */
+
+/* BEGIN DEV27 // LIGHTWEIGHT ORBITAL TRANSIT */
+
+.ci-eclipse-scene .ci-eclipse-light-transit {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: clamp(28px,7vmin,56px);
+    aspect-ratio: 3 / 2;
+    z-index: 4;
+    opacity: 1;
+    pointer-events: none;
+    background: transparent;
+    filter: none;
+    box-shadow: none;
+}
+
+.ci-eclipse-scene .ci-eclipse-light-transit[hidden] {
+    display: none !important;
+}
+
+.ci-eclipse-scene .ci-eclipse-light-transit svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 1;
+}
+
+.ci-eclipse-scene .ci-eclipse-light-retro {
+    width: clamp(36px,9vmin,72px);
+}
+
+.ci-eclipse-scene .ci-light-retro-copy {
+    position: relative !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: none !important;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}
+
+.ci-eclipse-scene .ci-light-retro-copy > span {
+    display: none !important;
+}
+
+/* END DEV27 // LIGHTWEIGHT ORBITAL TRANSIT */

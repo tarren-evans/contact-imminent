@@ -1,5 +1,6 @@
-const VERSION='0.11.6.157';
-const CACHE=`contact-imminent-v${VERSION}`;
+const VERSION='0.11.6.158';
+const CI_ECLIPSE_DEV_REVISION='158-eclipse-dev30-defeat-title';
+const CACHE=`contact-imminent-v${VERSION}-${CI_ECLIPSE_DEV_REVISION}`;
 const CORE=[
   `./maps/oa-vantage.js?v=${VERSION}`,
   `./maps/oa-verdant.js?v=${VERSION}`,
@@ -10,7 +11,8 @@ const CORE=[
   './index.html',
   `./styles.css?v=${VERSION}`,
   `./controller.js?v=${VERSION}`,
-  `./controller-menu.js?v=${VERSION}`, `./game.js?v=${VERSION}`,
+  `./controller-menu.js?v=${VERSION}`, `./game.js?v=${VERSION}`, `./eclipse-renderer.js?v=${VERSION}`, `./eclipse-flight.js?v=${VERSION}`, `./eclipse-targeting.js?v=${VERSION}`, `./eclipse-contacts.js?v=${VERSION}`, `./eclipse-encounters.js?v=${VERSION}`, `./eclipse-engagement.js?v=${VERSION}`, `./eclipse-triggers.js?v=${VERSION}`, `./eclipse-weapons.js?v=${VERSION}`, `./eclipse-acquisition.js?v=${VERSION}`, `./eclipse-combat.css?v=${VERSION}`, `./eclipse-contacts.css?v=${VERSION}`, `./eclipse-weapon-indicator.js?v=${VERSION}`, `./eclipse-propulsion.js?v=${VERSION}`, `./eclipse-rcs.js?v=${VERSION}`,
+    `./eclipse-effects.js?v=${VERSION}`, `./eclipse-enemy-offense.js?v=${VERSION}`, `./eclipse-enemy-projectiles.js?v=${VERSION}`, `./eclipse-integrity.js?v=${VERSION}`, `./eclipse-ewo.js?v=${VERSION}`, `./eclipse-durability.js?v=${VERSION}`, `./eclipse.js?v=${VERSION}`, `./eclipse.css?v=${VERSION}`,
   './manifest.webmanifest',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
@@ -390,6 +392,25 @@ self.addEventListener('fetch',e=>{
   const sameOrigin=u.origin===self.location.origin;
   const isShell=sameOrigin&&(
     u.pathname.endsWith('/styles.css')||
+    u.pathname.endsWith('/eclipse.css')||
+    u.pathname.endsWith('/eclipse-weapon-indicator.js')||
+        u.pathname.endsWith('/eclipse-propulsion.js')||
+        u.pathname.endsWith('/eclipse-rcs.js')||
+        u.pathname.endsWith('/eclipse-effects.js')||
+        u.pathname.endsWith('/eclipse-enemy-offense.js')||
+        u.pathname.endsWith('/eclipse-enemy-projectiles.js')||
+        ((u.pathname.endsWith('/eclipse-integrity.js') || u.pathname.endsWith('/eclipse-ewo.js')) || u.pathname.endsWith('/eclipse-durability.js'))||
+        u.pathname.endsWith('/eclipse.js')||
+    u.pathname.endsWith('/eclipse-flight.js')||
+    u.pathname.endsWith('/eclipse-renderer.js')||
+    u.pathname.endsWith('/eclipse-targeting.js')||
+    u.pathname.endsWith('/eclipse-contacts.js')||
+    u.pathname.endsWith('/eclipse-encounters.js')||
+    u.pathname.endsWith('/eclipse-engagement.js')||
+    u.pathname.endsWith('/eclipse-triggers.js')||
+    u.pathname.endsWith('/eclipse-weapons.js')||u.pathname.endsWith('/eclipse-acquisition.js')||
+    u.pathname.endsWith('/eclipse-combat.css')||
+    u.pathname.endsWith('/eclipse-contacts.css')||
     u.pathname.endsWith('/controller.js')||u.pathname.endsWith('/controller-menu.js')||u.pathname.endsWith('/game.js')||
     u.pathname.endsWith('/manifest.webmanifest')||
     u.pathname.endsWith('/sw.js')

@@ -1,0 +1,145 @@
+/* CI158 BATCH04 // ORBITAL CONTACT PRESENTATION */
+
+/* CI158 BATCH04 // REVEALED AFFILIATIONS */
+
+.ci-eclipse-scene
+.ci-eclipse-orbital-contact[data-affiliation="friendly"] {
+    color: #58aaff;
+}
+
+.ci-eclipse-scene
+.ci-eclipse-orbital-contact[data-affiliation="neutral"] {
+    color: #5bdd9a;
+}
+
+.ci-eclipse-scene
+.ci-eclipse-orbital-contact[data-affiliation="hostile"] {
+    color: #ff626b;
+}
+
+.ci-eclipse-scene
+.ci-eclipse-orbital-contact[data-affiliation="irregular"] {
+    color: #edb854;
+}
+
+.ci-eclipse-scene .ci-eclipse-contact-entity {
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: .5;
+    stroke-linejoin: round;
+}
+
+.ci-eclipse-scene .ci-eclipse-contact-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.ci-eclipse-scene .ci-eclipse-orbital-contact {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: clamp(24px,5.5vmin,42px);
+    height: clamp(24px,5.5vmin,42px);
+    color: #efda70;
+    pointer-events: none;
+}
+
+.ci-eclipse-scene .ci-eclipse-orbital-contact svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.ci-eclipse-scene .ci-eclipse-contact-outline {
+    fill: rgba(8,12,20,.76);
+    stroke: currentColor;
+    stroke-width: 1.5;
+}
+
+.ci-eclipse-scene .ci-eclipse-contact-question {
+    fill: currentColor;
+    font: bold 17px monospace;
+    text-anchor: middle;
+}
+
+.ci-eclipse-scene .ci-eclipse-contact-selection {
+    fill: none;
+    stroke: #b27aff;
+    stroke-width: 2;
+    opacity: 0;
+}
+
+.ci-eclipse-scene
+.ci-eclipse-orbital-contact.is-selected
+.ci-eclipse-contact-selection {
+    opacity: 1;
+}
+
+.ci-eclipse-scene
+.ci-eclipse-orbital-contact.is-local
+.ci-eclipse-contact-outline {
+    stroke-width: 2.5;
+}
+
+/* BEGIN DEV20 // TARGET HEALTH PRESENTATION */
+
+.ci-eclipse-scene .ci-eclipse-target-health {
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 10%;
+    width: 80%;
+    height: 3px;
+    overflow: hidden;
+    background: rgba(140,160,180,.28);
+    border-radius: 1px;
+    pointer-events: none;
+}
+
+.ci-eclipse-scene .ci-eclipse-target-health[hidden] {
+    display: none;
+}
+
+.ci-eclipse-scene .ci-eclipse-target-health-fill {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: #eab54b;
+    transform-origin: left center;
+    pointer-events: none;
+}
+
+.ci-eclipse-scene
+.ci-eclipse-target-health[data-critical="true"]
+.ci-eclipse-target-health-fill {
+    background: #ef5555;
+}
+
+/* END DEV20 // TARGET HEALTH PRESENTATION */
+
+
+/* DEV21 // EWO CONTACT INTERFERENCE
+ * Preserve underlying affiliation and selection colors.
+ * Static, inexpensive cyber artifact overlay.
+ */
+
+.is-ewo-degraded::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    pointer-events: none;
+    border: 1px dashed #ce89ff;
+    border-radius: 2px;
+    background: none;
+    box-shadow: none;
+    filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .is-ewo-degraded::after {
+        box-shadow: none;
+    }
+}
