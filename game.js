@@ -1140,16 +1140,16 @@ let musicOnlyMuted=!masterMuted&&localStorage.getItem('ci-audio-music-only-muted
 function ciLoadEnvironmentalVolume(){
     try{
         const raw=localStorage.getItem('ci-audio-environment');
-        if(raw===null||raw.trim()==='')return .70;
+        if(raw===null||raw.trim()==='')return .46;
         const value=Number(raw);
         return Number.isFinite(value)&&value>=0&&value<=100
             ? Math.round(value)/100
-            : .70;
+            : .46;
     }catch(_){
-        return .70;
+        return .46;
     }
 }
-const audioLevels={music:Number(localStorage.getItem('ci-audio-music')??70)/100,ui:Number(localStorage.getItem('ci-audio-ui')??80)/100,sfx:Number(localStorage.getItem('ci-audio-sfx')??85)/100,environment:ciLoadEnvironmentalVolume()};let synthGain=1;
+const audioLevels={music:Number(localStorage.getItem('ci-audio-music')??46)/100,ui:Number(localStorage.getItem('ci-audio-ui')??52)/100,sfx:Number(localStorage.getItem('ci-audio-sfx')??55)/100,environment:ciLoadEnvironmentalVolume()};let synthGain=1;
 /* CI 147 AUDIO EXPANSION // CONTEXTUAL SOUNDTRACK CATALOG */
 const musicTracks=[
  'assets/audio/screen-tearing-loop.ogg',
@@ -1157,7 +1157,13 @@ const musicTracks=[
  'assets/audio/music/title-screen-signature.ogg',
  'assets/audio/music/global-picture.ogg',
  'assets/audio/music/silent-watch.ogg',
- 'assets/audio/music/persistent-contact.ogg'
+ 'assets/audio/music/persistent-contact.ogg',
+ 'assets/audio/music/eclipse-orbital-ascension.ogg',
+ 'assets/audio/music/eclipse-silent-orbit.ogg',
+ 'assets/audio/music/eclipse-contact-beyond.ogg',
+ 'assets/audio/music/eclipse-last-transmission.ogg',
+ 'assets/audio/music/mission-accomplished.ogg',
+ 'assets/audio/music/mission-compromised.ogg'
 ];
 
 const CI_MUSIC_PLAYLISTS=Object.freeze({
@@ -1165,8 +1171,43 @@ const CI_MUSIC_PLAYLISTS=Object.freeze({
  strategic:Object.freeze([3]),
  campaign:Object.freeze([4,1]),
  arcade:Object.freeze([5,0]),
- training:Object.freeze([4,1])
+ training:Object.freeze([4,1]),
+ eclipseOpening:Object.freeze([6]),
+ eclipsePatrol:Object.freeze([7]),
+ eclipseCombat:Object.freeze([8]),
+ eclipseEnding:Object.freeze([9]),
+ missionSuccess:Object.freeze([10]),
+ missionFailure:Object.freeze([11])
 });
+
+/* BEGIN CI158 SOUNDTRACK PLAYBACK POLICIES */
+const CI_MUSIC_ONE_SHOT_CONTEXTS=Object.freeze([
+ 'eclipseOpening',
+ 'eclipseEnding',
+ 'missionSuccess',
+ 'missionFailure'
+]);
+
+const CI_MUSIC_NATIVE_LOOP_TRACKS=Object.freeze([7,8]);
+
+let ciMusicCompletedRevision=-1;
+
+function ciMusicIsOneShot(context=ciMusicContext){
+ return CI_MUSIC_ONE_SHOT_CONTEXTS.includes(context);
+}
+
+function ciMusicIsCompleted(){
+ return ciMusicIsOneShot() &&
+  ciMusicCompletedRevision===ciMusicContextRevision;
+}
+
+function ciMusicCompleteOneShot(){
+ if(!ciMusicIsOneShot())return false;
+ ciMusicCompletedRevision=ciMusicContextRevision;
+ ciMusicStopPlayback();
+ return true;
+}
+/* END CI158 SOUNDTRACK PLAYBACK POLICIES */
 
 let ciMusicContext='title';
 let ciMusicContextRevision=0;
@@ -1182,11 +1223,39 @@ function ciMusicContextTarget(){
   :musicTrackIndex;
 }
 
-function ciSelectMusicContext(context){
+function ciSelectMusicContext(context,restart=false){
  if(!Object.prototype.hasOwnProperty.call(CI_MUSIC_PLAYLISTS,context))return false;
- if(ciMusicContext===context)return false;
+ if(ciMusicContext===context&&!restart)return false;
+
+ const immediate=ciMusicIsOneShot(context) ||
+  ciMusicIsOneShot(ciMusicContext) || restart;
+
+ if(immediate){
+  ciMusicStopPlayback();
+ }
  ciMusicContext=context;
  ciMusicContextRevision++;
+ ciMusicCompletedRevision=-1;
+
+ if(immediate){
+  musicTrackIndex=CI_MUSIC_PLAYLISTS[context][0];
+
+  const reloadCompletedMedia=
+   ciMusicActive.ended ||
+   (restart && ciMusicIsOneShot(context));
+
+  const previousSource=ciMusicActive.src;
+
+  ciLoadTrack(ciMusicActive,musicTrackIndex);
+
+  if(reloadCompletedMedia &&
+     ciMusicActive.src===previousSource){
+   ciMusicActive.load();
+  }
+
+  try{ciMusicActive.currentTime=0}catch(_){}
+ }
+
  ciMusicContextDirty=true;
  ciMusicRetryAfter=0;
  ciMusicQueueReconcile('context-'+context);
@@ -1247,6 +1316,7 @@ function ciStopCrossfadeInterval(){if(ciCrossfadeInterval){clearInterval(ciCross
 function ciLoadTrack(player,index){
  const wanted=musicTracks[index];
  if(!player.src.endsWith(wanted)){player.src=wanted;player.load()}
+ player.loop=CI_MUSIC_NATIVE_LOOP_TRACKS.includes(index);
  player.dataset.ciTrackIndex=String(index);
 }
 /* CI 147 AUDIO EXPANSION // ASYNC PLAYBACK OWNERSHIP */
@@ -1256,7 +1326,10 @@ let ciMusicRetryAfter=0;
 let ciMusicReconcileQueued=false;
 
 function ciMusicPlaybackAllowed(){
- return ciMusicShouldPlay()&&!ciAudioBackgrounded&&!document.hidden;
+ return ciMusicShouldPlay() &&
+  !ciAudioBackgrounded &&
+  !document.hidden &&
+  !ciMusicIsCompleted();
 }
 
 function ciMusicOwns(op){
@@ -1293,6 +1366,11 @@ function ciMusicQueueReconcile(reason){
 
 function ciScheduleCrossfade(){
  ciCancelCrossfadeSchedule();
+
+ if(ciMusicIsOneShot() ||
+    CI_MUSIC_NATIVE_LOOP_TRACKS.includes(musicTrackIndex)){
+  return;
+ }
  if(ciMusicOperation||!ciMusicPlaybackAllowed())return;
  const a=ciMusicActive;
  if(a.paused||a.ended)return;
@@ -1398,7 +1476,10 @@ function ciTransitionToNext(reason='ended',requestedIndex=null){
    }
 
    const started=performance.now();
-   const fadeMs=8000;
+   const fadeMs=
+    CI_MUSIC_NATIVE_LOOP_TRACKS.includes(nextIndex) ||
+    CI_MUSIC_NATIVE_LOOP_TRACKS.includes(musicTrackIndex)
+     ?1500:8000;
 
    ciCrossfadeInterval=setInterval(()=>{
     if(!ciMusicOwns(op))return;
@@ -1430,7 +1511,16 @@ function ciTransitionToNext(reason='ended',requestedIndex=null){
 }
 
 function ciHandleEnded(player){
- if(player!==ciMusicActive||ciMusicOperation)return;
+ if(player!==ciMusicActive)return;
+
+ if(ciMusicIsOneShot() &&
+    !ciMusicContextNeedsTrack() &&
+    player.ended){
+  ciMusicCompleteOneShot();
+  return;
+ }
+
+ if(ciMusicOperation)return;
  ciTransitionToNext('ended-fallback');
 }
 
@@ -1486,6 +1576,11 @@ function ciMusicRecover(reason='state',allowLocked=false){
  }
 
  if(ciMusicActive.ended){
+  if(ciMusicIsOneShot()){
+   ciMusicCompleteOneShot();
+   return;
+  }
+
   musicTrackIndex=ciMusicNextTrack();
   ciLoadTrack(ciMusicActive,musicTrackIndex);
   try{ciMusicActive.currentTime=0}catch(_){}
@@ -3072,7 +3167,7 @@ function ciBindRadioSettings(){
  ciRefreshRadioSettings();
 }
 /* END CI 147 RADIO SETTINGS */
-function applyAudioSettings(){if(ciSynthMasterGain&&audioCtx){ciSynthMasterGain.gain.cancelScheduledValues(audioCtx.currentTime);ciSynthMasterGain.gain.setValueAtTime(masterMuted?0:1,audioCtx.currentTime)}applyMusicLevel();[studioCorruptionAudio,...kineticInterceptAudio,interceptImpact,ewoAudio,missionFailAudio,missionSuccessAudio,...clearRadio].forEach(a=>{if(a._ciBaseVol!=null){a.volume=Math.max(0,Math.min(1,a._ciBaseVol*audioLevels[a._ciBus||'sfx']*(masterMuted?0:1)))}});ciUpdateAudioControls();ciRefreshRadioSettings();[['musicSlider','musicValue','music'],['uiSlider','uiValue','ui'],['sfxSlider','sfxValue','sfx'],['environmentSlider','environmentValue','environment']].forEach(([sid,vid,k])=>{const sl=$('#'+sid),v=$('#'+vid);if(sl)sl.value=Math.round(audioLevels[k]*100);if(v)v.textContent=Math.round(audioLevels[k]*100)+'%'})}
+function applyAudioSettings(){ciCombatApplySettings();if(ciSynthMasterGain&&audioCtx){ciSynthMasterGain.gain.cancelScheduledValues(audioCtx.currentTime);ciSynthMasterGain.gain.setValueAtTime(masterMuted?0:1,audioCtx.currentTime)}applyMusicLevel();[studioCorruptionAudio,...kineticInterceptAudio,interceptImpact,ewoAudio,missionFailAudio,missionSuccessAudio,...clearRadio].forEach(a=>{if(a._ciBaseVol!=null){a.volume=Math.max(0,Math.min(1,a._ciBaseVol*audioLevels[a._ciBus||'sfx']*(masterMuted?0:1)))}});ciUpdateAudioControls();ciRefreshRadioSettings();[['musicSlider','musicValue','music'],['uiSlider','uiValue','ui'],['sfxSlider','sfxValue','sfx'],['environmentSlider','environmentValue','environment']].forEach(([sid,vid,k])=>{const sl=$('#'+sid),v=$('#'+vid);if(sl)sl.value=Math.round(audioLevels[k]*100);if(v)v.textContent=Math.round(audioLevels[k]*100)+'%'})}
 /* CI158 ORBITAL QUICK AUDIO */
 function ciEclipseAudioState(){
     return masterMuted?'off':musicOnlyMuted?'sfx':'on';
@@ -3263,7 +3358,7 @@ function tone(freq=220,dur=.06,vol=.018,type='sine',delay=0,endFreq=null,dest=nu
 function noiseBurst(dur=.045,vol=.009,cutoff=1100,delay=0,filterType='bandpass',q=1.2,dest=null){if(masterMuted||ciAudioBackgrounded||document.hidden||!audioReady||!audioCtx||!musicNoiseBuffer)return;const t=audioCtx.currentTime+delay,n=audioCtx.createBufferSource(),f=audioCtx.createBiquadFilter(),g=routeGain(vol,t,dur,dest);n.buffer=musicNoiseBuffer;f.type=filterType;f.frequency.value=cutoff;f.Q.value=q;n.connect(f);f.connect(g);n.start(t);n.stop(t+dur+.02)}
 function uiTick(){noiseBurst(.018,.022,2350,0,'highpass',.7);noiseBurst(.010,.010,4200,.004,'bandpass',2.2)}
 function uiClack(){noiseBurst(.038,.034,1450,0,'bandpass',1.4);noiseBurst(.025,.020,420,0,'lowpass',.8);tone(72,.038,.012,'triangle',.004,55)}
-const studioKeySamples=[1,2,3,4,5,6,7,8,9].map(n=>new Audio(`assets/audio/studio-key-${n}.ogg`)),studioEnterSample=new Audio('assets/audio/studio-enter.ogg');[...studioKeySamples,studioEnterSample].forEach(a=>{a.preload='auto';a.playsInline=true});const ciOneShotAudio=[missionFailAudio,missionSuccessAudio,studioCorruptionAudio,...kineticInterceptAudio,interceptImpact,ewoAudio,...clearRadio,...studioKeySamples,studioEnterSample],ciTransientAudio=new Set();function ciPauseAudioForBackground(reason='background'){ciThreatNoticeClear();ciCommendationSuspendArcadeClock();/* CI157 ENV006 // BACKGROUND CLEANUP */ciEnvironmentAudioSuspend();if(ciAudioBackgrounded)return;ciAudioBackgrounded=true;ciRadioStop(true);ciAudioContextWasRunning=!!audioCtx&&audioCtx.state==='running';ciMusicStopPlayback();[backgroundMusic,backgroundMusicB,...ciOneShotAudio,...ciTransientAudio].forEach(a=>{try{a.pause()}catch(_){}});ciMusicActive.volume=ciMusicTargetVolume();ciMusicStandby.volume=0;ciTransientAudio.clear();if(ciAudioContextWasRunning&&audioCtx)audioCtx.suspend().catch(()=>{});rec('AUDIO_BACKGROUND_PAUSE',reason)}function ciResumeAudioFromBackground(reason='foreground'){ciCommendationResetArcadeClock();if(document.hidden||!ciAudioBackgrounded)return;ciAudioBackgrounded=false;if(ciAudioContextWasRunning&&audioCtx?.state==='suspended')audioCtx.resume().then(()=>{if(ciAudioBackgrounded||document.hidden)return audioCtx.suspend()}).catch(()=>{});ciAudioContextWasRunning=false;ciMusicLifecycleRecover(reason)}document.addEventListener('visibilitychange',()=>{if(document.hidden)ciPauseAudioForBackground('visibility');else ciResumeAudioFromBackground('visibility')});window.addEventListener('pagehide',()=>ciPauseAudioForBackground('pagehide'));window.addEventListener('pageshow',()=>ciResumeAudioFromBackground('pageshow'));window.addEventListener('focus',()=>{if(!document.hidden)ciResumeAudioFromBackground('focus')});setInterval(()=>{if(!document.hidden&&!ciAudioBackgrounded&&ciMusicShouldPlay())ciMusicRecover('watchdog')},1800);/* CI157 PERF005 // STUDIO TRANSIENT AUDIO CLEANUP */
+const studioKeySamples=[1,2,3,4,5,6,7,8,9].map(n=>new Audio(`assets/audio/studio-key-${n}.ogg`)),studioEnterSample=new Audio('assets/audio/studio-enter.ogg');[...studioKeySamples,studioEnterSample].forEach(a=>{a.preload='auto';a.playsInline=true});const ciOneShotAudio=[missionFailAudio,missionSuccessAudio,studioCorruptionAudio,...kineticInterceptAudio,interceptImpact,ewoAudio,...clearRadio,...studioKeySamples,studioEnterSample],ciTransientAudio=new Set();function ciPauseAudioForBackground(reason='background'){ciCombatAudioStop();ciThreatNoticeClear();ciCommendationSuspendArcadeClock();/* CI157 ENV006 // BACKGROUND CLEANUP */ciEnvironmentAudioSuspend();if(ciAudioBackgrounded)return;ciAudioBackgrounded=true;ciRadioStop(true);ciAudioContextWasRunning=!!audioCtx&&audioCtx.state==='running';ciMusicStopPlayback();[backgroundMusic,backgroundMusicB,...ciOneShotAudio,...ciTransientAudio].forEach(a=>{try{a.pause()}catch(_){}});ciMusicActive.volume=ciMusicTargetVolume();ciMusicStandby.volume=0;ciTransientAudio.clear();if(ciAudioContextWasRunning&&audioCtx)audioCtx.suspend().catch(()=>{});rec('AUDIO_BACKGROUND_PAUSE',reason)}function ciResumeAudioFromBackground(reason='foreground'){ciCommendationResetArcadeClock();if(document.hidden||!ciAudioBackgrounded)return;ciAudioBackgrounded=false;if(ciAudioContextWasRunning&&audioCtx?.state==='suspended')audioCtx.resume().then(()=>{if(ciAudioBackgrounded||document.hidden)return audioCtx.suspend()}).catch(()=>{});ciAudioContextWasRunning=false;ciMusicLifecycleRecover(reason)}document.addEventListener('visibilitychange',()=>{if(document.hidden)ciPauseAudioForBackground('visibility');else ciResumeAudioFromBackground('visibility')});window.addEventListener('pagehide',()=>ciPauseAudioForBackground('pagehide'));window.addEventListener('pageshow',()=>ciResumeAudioFromBackground('pageshow'));window.addEventListener('focus',()=>{if(!document.hidden)ciResumeAudioFromBackground('focus')});setInterval(()=>{if(!document.hidden&&!ciAudioBackgrounded&&ciMusicShouldPlay())ciMusicRecover('watchdog')},1800);/* CI157 PERF005 // STUDIO TRANSIENT AUDIO CLEANUP */
 function studioTypeClack(index=0,kind='key'){
     if(masterMuted||ciAudioBackgrounded||document.hidden)return;
 
@@ -3348,11 +3443,198 @@ function studioFinalGlitch(lockup){
 }
 function cyberAttackSound(){if(!audioReady||masterMuted)return;const prev=synthGain;synthGain=audioLevels.sfx;noiseBurst(.28,.065,1850,0,'bandpass',5.2);noiseBurst(.18,.052,5600,.025,'highpass',1.1);tone(164,.30,.042,'sawtooth',0,43);tone(83,.34,.034,'square',.07,31);noiseBurst(.24,.042,390,.13,'lowpass',1.0);tone(46,.38,.028,'triangle',.12,29);synthGain=prev}
 function cyberDisruptSound(){if(!audioReady||masterMuted)return;const prev=synthGain;synthGain=audioLevels.sfx;noiseBurst(.12,.026,3400,0,'bandpass',3.4);tone(155,.16,.022,'square',0,62);tone(82,.22,.018,'sawtooth',.08,42);synthGain=prev}
+/* BEGIN CI158 SHARED COMBAT AUDIO */
+
+const ciCombatAudioPools = {
+    missile: Array.from({length:4},()=>new Audio('assets/audio/combat/missile-launch.ogg')),
+    explosion: Array.from({length:4},()=>new Audio('assets/audio/combat/explosion.ogg')),
+    playerGun: Array.from({length:8},()=>new Audio('assets/audio/combat/gunfire-single-long.ogg')),
+    enemyGun: Array.from({length:8},()=>new Audio('assets/audio/combat/gunfire-single-long.ogg'))
+};
+
+const ciCombatPropulsion = new Audio(
+    'assets/audio/combat/propulsion-loop.ogg'
+);
+
+const ciCombatAudioAssets = [
+    ...ciCombatAudioPools.missile,
+    ...ciCombatAudioPools.explosion,
+    ...ciCombatAudioPools.playerGun,
+    ...ciCombatAudioPools.enemyGun,
+    ciCombatPropulsion
+];
+
+ciCombatAudioAssets.forEach(a=>{
+    a.preload='auto';
+    a.playsInline=true;
+});
+
+ciCombatPropulsion.loop=true;
+
+let ciCombatPropulsionPending=false;
+let ciCombatPropulsionGeneration=0;
+let ciCombatPropulsionWanted=false;
+let ciCombatPropulsionRetryAt=0;
+
+function ciCombatAudioAllowed(){
+    return audioReady &&
+        !masterMuted &&
+        !ciAudioBackgrounded &&
+        !document.hidden;
+}
+
+function ciCombatPlay(kind,owner='PLAYER'){
+    if(!ciCombatAudioAllowed())return false;
+
+    const enemy=owner==='ENEMY';
+    let pool=null;
+    let volume=0;
+    let rate=1;
+
+    switch(kind){
+        case 'MISSILES':
+            pool=ciCombatAudioPools.missile;
+            volume=enemy ? .44 : .76;
+            rate=enemy ? .94 : 1;
+            break;
+
+        case 'GUNS':
+            pool=enemy
+                ? ciCombatAudioPools.enemyGun
+                : ciCombatAudioPools.playerGun;
+            volume=enemy ? .32 : .62;
+            rate=enemy ? .96 : 1;
+            break;
+
+        case 'EXPLOSION':
+            pool=ciCombatAudioPools.explosion;
+            volume=enemy ? .60 : .80;
+            break;
+
+        default:
+            return false;
+    }
+
+    const voice=pool.find(a=>a.paused||a.ended);
+
+    if(!voice)return false;
+
+    voice.playbackRate=rate;
+    playAsset(voice,volume,'sfx');
+
+    return true;
+}
+
+function ciCombatPropulsionStop(){
+    ++ciCombatPropulsionGeneration;
+    ciCombatPropulsionWanted=false;
+    ciCombatPropulsionPending=false;
+    ciCombatPropulsionRetryAt=0;
+
+    try{
+        ciCombatPropulsion.pause();
+        ciCombatPropulsion.currentTime=0;
+    }catch(_){}
+}
+
+function ciCombatPropulsionTick(active,thrust=0){
+    if(!active||!ciCombatAudioAllowed()){
+        if(ciCombatPropulsionWanted||
+            !ciCombatPropulsion.paused||
+            ciCombatPropulsionPending){
+            ciCombatPropulsionStop();
+        }
+        return;
+    }
+
+    ciCombatPropulsionWanted=true;
+
+    const power=Number.isFinite(thrust)
+        ? Math.max(0,Math.min(1,thrust))
+        : 0;
+
+    const volume=.12+power*.20;
+
+    ciCombatPropulsion._ciBaseVol=volume;
+    ciCombatPropulsion._ciBus='sfx';
+
+    ciCombatPropulsion.volume=Math.max(
+        0,Math.min(1,volume*audioLevels.sfx)
+    );
+
+    ciCombatPropulsion.playbackRate=.88+power*.24;
+
+    if(!ciCombatPropulsion.paused||
+        ciCombatPropulsionPending||
+        performance.now()<ciCombatPropulsionRetryAt)return;
+
+    const generation=++ciCombatPropulsionGeneration;
+    ciCombatPropulsionPending=true;
+
+    try{
+        const pending=ciCombatPropulsion.play();
+
+        Promise.resolve(pending).then(()=>{
+            if(generation!==ciCombatPropulsionGeneration){
+                if(!ciCombatPropulsionWanted){
+                    ciCombatPropulsion.pause();
+                }
+                return;
+            }
+
+            ciCombatPropulsionPending=false;
+
+            if(!ciCombatPropulsionWanted||
+                !ciCombatAudioAllowed()){
+                ciCombatPropulsionStop();
+            }
+        }).catch(()=>{
+            if(generation===ciCombatPropulsionGeneration){
+                ciCombatPropulsionPending=false;
+                ciCombatPropulsionRetryAt=performance.now()+1000;
+            }
+        });
+    }catch(_){
+        ciCombatPropulsionPending=false;
+        ciCombatPropulsionRetryAt=performance.now()+1000;
+    }
+}
+
+function ciCombatAudioStop(){
+    ciCombatPropulsionStop();
+
+    for(const a of ciCombatAudioAssets){
+        if(a===ciCombatPropulsion)continue;
+
+        try{
+            a.pause();
+            a.currentTime=0;
+        }catch(_){}
+    }
+}
+
+function ciCombatApplySettings(){
+    if(masterMuted){
+        ciCombatAudioStop();
+    }
+
+    ciCombatAudioAssets.forEach(a=>{
+        if(a._ciBaseVol!=null){
+            a.volume=Math.max(
+                0,
+                Math.min(
+                    1,
+                    a._ciBaseVol*audioLevels.sfx*(masterMuted?0:1)
+                )
+            );
+        }
+    });
+}
+
+/* END CI158 SHARED COMBAT AUDIO */
+
 function interceptStrikeSound(){
- if(!audioReady||masterMuted)return;
- const available=kineticInterceptAudio.filter(a=>a.paused||a.ended);
- const kinetic=(available.length?available:kineticInterceptAudio)[Math.floor(Math.random()*(available.length?available.length:kineticInterceptAudio.length))];
- playAsset(kinetic,.54,'sfx');
+    ciCombatPlay('MISSILES','PLAYER');
 }
 function sound(kind){if(!audioReady||masterMuted)return;const uiKinds=kind==='hover'||kind==='click';synthGain=uiKinds?audioLevels.ui:audioLevels.sfx;switch(kind){
  case'hover':uiTick();break;
@@ -6153,6 +6435,7 @@ function ciNarrativeEclipseDeploy(continuation){
     let continued=false;
 
     ciNarrativeDeploymentPending=true;
+    ciEclipseSoundtrackPrepare();
 
     const proceed=()=>{
         if(continued)return;
@@ -6177,6 +6460,128 @@ function ciNarrativeEclipseDeploy(continuation){
         proceed();
     }
 }
+
+/* BEGIN CI158 CONTEXTUAL ORBITAL SOUNDTRACK */
+let ciEclipseSoundtrackCombatSeconds=0;
+let ciEclipseSoundtrackQuietSeconds=0;
+
+function ciEclipseSoundtrackPrepare(){
+ if(ciEclipseSoundtrackPhase==='opening')return;
+
+ ciEclipseSoundtrackPhase='opening';
+ ciEclipseSoundtrackCombatSeconds=0;
+ ciEclipseSoundtrackQuietSeconds=0;
+
+ ciSelectMusicContext('eclipseOpening',true);
+ musicSetMode('mission');
+}
+
+function ciEclipseSoundtrackTick(dt,phase){
+ if(!ciEclipseActive() || ciEclipseClosing)return;
+
+ if(ciEclipseSoundtrackPhase!=='patrol' &&
+    ciEclipseSoundtrackPhase!=='combat')return;
+
+ if(!Number.isFinite(dt) || dt<=0 || dt>.05)return;
+
+ const combat=phase==='ELEVATED' ||
+              phase==='CONTESTED' ||
+              phase==='OVERWHELMING' ||
+              phase==='CRITICAL';
+
+ if(combat){
+  ciEclipseSoundtrackQuietSeconds=0;
+
+  if(ciEclipseSoundtrackPhase==='patrol'){
+   ciEclipseSoundtrackCombatSeconds+=dt;
+
+   if(ciEclipseSoundtrackCombatSeconds>=2-1e-9){
+    ciEclipseSoundtrackPhase='combat';
+    ciEclipseSoundtrackCombatSeconds=0;
+    ciSelectMusicContext('eclipseCombat');
+   }
+  }
+ }else if(phase==='PATROL'){
+  ciEclipseSoundtrackCombatSeconds=0;
+
+  if(ciEclipseSoundtrackPhase==='combat'){
+   ciEclipseSoundtrackQuietSeconds+=dt;
+
+   if(ciEclipseSoundtrackQuietSeconds>=15-1e-9){
+    ciEclipseSoundtrackPhase='patrol';
+    ciEclipseSoundtrackQuietSeconds=0;
+    ciSelectMusicContext('eclipsePatrol');
+   }
+  }
+ }else{
+  ciEclipseSoundtrackCombatSeconds=0;
+  ciEclipseSoundtrackQuietSeconds=0;
+ }
+}
+
+function ciEclipseSoundtrackTerminal(result,status){
+ if(ciEclipseSoundtrackPhase==='terminal' ||
+    status==='IGNORED')return;
+
+ if(!ciEclipseActive() || ciEclipseClosing ||
+    ciEclipseScene?.outcome?.()!==result)return;
+
+ ciEclipseSoundtrackPhase='terminal';
+ ciEclipseSoundtrackCombatSeconds=0;
+ ciEclipseSoundtrackQuietSeconds=0;
+
+ const canonical=
+  result.outcome==='DEFEAT' &&
+  result.missionContext?.mode==='CAMPAIGN' &&
+  (status==='CAMPAIGN_COMPLETE' ||
+   status==='CAMPAIGN_ALREADY_COMPLETE');
+
+ ciSelectMusicContext(
+  canonical?'eclipseEnding':'missionFailure',
+  true
+ );
+
+ musicSetMode('mission');
+}
+/* END CI158 CONTEXTUAL ORBITAL SOUNDTRACK */
+
+/* BEGIN CI158 ECLIPSE DEPLOYMENT SOUNDTRACK */
+let ciEclipseSoundtrackGeneration=0;
+let ciEclipseSoundtrackPhase='idle';
+
+function ciEclipseSoundtrackBegin(){
+ const generation=++ciEclipseSoundtrackGeneration;
+
+ if(ciEclipseSoundtrackPhase!=='opening'){
+  ciEclipseSoundtrackPrepare();
+ }
+
+ ciEclipseSoundtrackPhase='deployment';
+ ciEclipseSoundtrackCombatSeconds=0;
+ ciEclipseSoundtrackQuietSeconds=0;
+
+ return function(context){
+  if(generation!==ciEclipseSoundtrackGeneration ||
+     !ciEclipseActive() ||
+     ciEclipseClosing ||
+     ciEclipseSoundtrackPhase!=='deployment'){
+   return;
+  }
+
+  ciEclipseSoundtrackPhase='patrol';
+  ciSelectMusicContext('eclipsePatrol');
+
+  ciNarrativeEclipseStarted(context);
+ };
+}
+
+function ciEclipseSoundtrackReset(){
+ ++ciEclipseSoundtrackGeneration;
+ ciEclipseSoundtrackPhase='idle';
+ ciEclipseSoundtrackCombatSeconds=0;
+ ciEclipseSoundtrackQuietSeconds=0;
+}
+/* END CI158 ECLIPSE DEPLOYMENT SOUNDTRACK */
 
 function ciNarrativeEclipseStarted(context){
     if(!ciNarrativeEclipseEligible() ||
@@ -6213,6 +6618,7 @@ function ciEclipseFinalizeOutcome(result){
            ciEclipseScene?.outcome?.()!==result){
             return "IGNORED";
         }
+        ciEclipseSoundtrackTerminal(result,"INTELLIGENCE_FAILURE");
         ciNarrativeEndOperation();
         return "INTELLIGENCE_FAILURE";
     }
@@ -6224,6 +6630,7 @@ function ciEclipseFinalizeOutcome(result){
         console.error('ECLIPSE commendation integration',error);
     }
 
+    ciEclipseSoundtrackTerminal(result,status);
     ciNarrativeEclipseOutcome(status);
 
     return status;
@@ -6413,7 +6820,8 @@ function ciEclipseContactRefresh(el,front){
     }
 }
 
-function ciEclipseRestore(){ciNarrativeEndOperation();
+function ciEclipseRestore(){ciCombatAudioStop();
+    ciEclipseSoundtrackReset();ciNarrativeEndOperation();
     ciEclipseAARCleanup();
     if(document.body.classList.contains(
         'ci-eclipse-shared-command-hold'
@@ -6470,6 +6878,13 @@ function ciEclipseRestore(){ciNarrativeEndOperation();
 
         globalGlobe.lastT = performance.now();
         ciStrategicReconcile();
+
+        ciSelectMusicContext(
+            globalMenu && globalMenu.id!=='mainMenu'
+                ? 'strategic'
+                : 'title'
+        );
+        musicSetMode('menu');
 
         if(previousFocus?.isConnected){
             previousFocus.focus({preventScroll:true});
@@ -6836,7 +7251,11 @@ function ciNarrativeOriginalEclipseRedeploy(){
 
         ciEclipseScene=window.CIEclipse.mount(host,{
             missionContext:ciEclipseMissionContext,
-            onDeploymentComplete:ciNarrativeEclipseStarted,
+            onDeploymentComplete:ciEclipseSoundtrackBegin(),
+            onSoundtrackTick:ciEclipseSoundtrackTick,
+            onCombatAudio:ciCombatPlay,
+            onCombatPropulsion:ciCombatPropulsionTick,
+            onCombatAudioStop:ciCombatAudioStop,
             getAudioState:ciEclipseAudioState,
             onAudioCycle:ciCycleAudioMode,
             onOutcome:ciEclipseFinalizeOutcome,
@@ -7308,7 +7727,11 @@ function ciEclipseBeginTransition(host,originX,originY){
 
                 ciEclipseScene=window.CIEclipse.mount(host,{
                     missionContext:ciEclipseMissionContext,
-            onDeploymentComplete:ciNarrativeEclipseStarted,
+            onDeploymentComplete:ciEclipseSoundtrackBegin(),
+            onSoundtrackTick:ciEclipseSoundtrackTick,
+            onCombatAudio:ciCombatPlay,
+            onCombatPropulsion:ciCombatPropulsionTick,
+            onCombatAudioStop:ciCombatAudioStop,
             getAudioState:ciEclipseAudioState,
             onAudioCycle:ciCycleAudioMode,
             onOutcome:ciEclipseFinalizeOutcome,
@@ -10534,6 +10957,75 @@ function ciNarrativeRefreshArchiveNotice(progress){
 }
 /* END CI158 MAIN MENU ARCHIVE NOTIFICATION */
 
+/* CI158 DEVELOPER ARCHIVE NOTIFICATION RESET */
+function ciNarrativeInstallNotificationReset(){
+    const panel=document.getElementById("devProgressionSimulator");
+
+    if(!panel)return false;
+
+    if(document.getElementById("ciDevResetArchiveNotifications")){
+        return true;
+    }
+
+    const group=document.createElement("div");
+    group.className="dev-access-copy";
+
+    const title=document.createElement("b");
+    title.textContent="ARCHIVE NOTIFICATIONS";
+
+    const description=document.createElement("span");
+    description.textContent=
+        "Restore NEW indicators for earned intelligence and story content. Campaign progress is preserved.";
+
+    const button=document.createElement("button");
+    button.id="ciDevResetArchiveNotifications";
+    button.type="button";
+    button.className="menu-primary";
+    button.textContent="RESET ARCHIVE NOTIFICATIONS";
+
+    const status=document.createElement("span");
+    status.id="ciDevResetArchiveNotificationsStatus";
+    status.setAttribute("role","status");
+    status.setAttribute("aria-live","polite");
+
+    button.addEventListener("click",()=>{
+        if(!devAccessActive()){
+            status.textContent="DEVELOPER MODE REQUIRED";
+            return;
+        }
+
+        if(!ciNarrativeRuntimeAdapter){
+            status.textContent="ARCHIVE UNAVAILABLE";
+            return;
+        }
+
+        const accepted=
+            ciNarrativeRuntimeAdapter.resetNotifications();
+
+        if(!accepted){
+            status.textContent="NOTIFICATION RESET FAILED";
+            return;
+        }
+
+        const state=
+            ciNarrativeRuntimeAdapter.snapshot().progress;
+
+        status.textContent=
+            "RESET COMPLETE // "+
+            state.unreadReports.length+" INTELLIGENCE // "+
+            state.unreadComics.length+" STORY";
+    });
+
+    group.appendChild(title);
+    group.appendChild(description);
+    group.appendChild(button);
+    group.appendChild(status);
+    panel.appendChild(group);
+
+    return true;
+}
+/* END CI158 DEVELOPER ARCHIVE NOTIFICATION RESET */
+
 function ciNarrativeInitialize(){
     if(ciNarrativeRuntimeAdapter && ciNarrativeCampaignAdapter){
         return true;
@@ -10556,8 +11048,11 @@ function ciNarrativeInitialize(){
         });
         const archive=window.CI_NARRATIVE_ARCHIVE.createArchive({
             data,progress,reports,document,
-            replayComic:(id,onClose)=>reader.open(id,{
-                replay:true,onClose
+            replayComic:(id,onClose,navigation)=>reader.open(id,{
+                replay:true,onClose,
+                sequence:navigation?.sequence,
+                canVisit:navigation?.canVisit,
+                onVisit:navigation?.onVisit
             })
         });
         const runtime=window.CI_NARRATIVE_RUNTIME.createRuntime({
@@ -10574,6 +11069,7 @@ function ciNarrativeInitialize(){
             ciNarrativeRefreshArchiveNotice(progress);
         });
 
+        ciNarrativeInstallNotificationReset();
         ciNarrativeReconcile();
         ciNarrativeRefreshArchiveNotice(progress);
         return true;
@@ -12470,7 +12966,33 @@ function ciAARCampaignRender(pass){
 
 /* END .155 Live Campaign After-Action Report */
 
-function outcomeFeedback(pass){ciNarrativeTerrestrialOutcome(pass);ciAARCampaignRender(pass);ciRadioMissionOutcome(pass);ciRadioCampaignOutcome(pass);ciCommendationFinishCampaign(pass);const overlay=$('#campaignResult'),region=String(campaignMission||'').slice(0,2),oa={'01':'KESTREL','02':'VANTAGE','03':'VERDANT','04':'MIRAGE','05':'TEMPEST','06':'POLARIS'}[region],kicker=$('#resultKicker');if(kicker&&oa)kicker.textContent='CAMPAIGN '+region+' // OA '+oa;$('#resultReturnCommand')?.classList.toggle('hidden',pass);if(pass){playAsset(missionSuccessAudio,.9,'sfx');banner('MISSION COMPLETE // CONDITIONS SET',2200);overlay.classList.remove('loss-flash');overlay.classList.add('win-flash')}else{playAsset(missionFailAudio,.95,'sfx');banner('MISSION FAILURE // CONDITIONS NOT SET',2600);overlay.classList.remove('win-flash');overlay.classList.add('loss-flash')}}
+/* BEGIN CI158 UNIVERSAL MISSION OUTCOME SOUNDTRACK */
+function ciMissionOutcomeSoundtrack(pass){
+ if(typeof pass!=='boolean')return false;
+
+ if(ciEclipseActive())return false;
+
+ const mission=String(campaignMission || '');
+
+ if(mission!=='ARCADE' &&
+    !/^0[1-6]-0[1-5]$/.test(mission)){
+  return false;
+ }
+
+ if(!campaignFinished)return false;
+
+ const context=pass?'missionSuccess':'missionFailure';
+
+ if(ciMusicContext===context)return false;
+
+ ciSelectMusicContext(context,true);
+ musicSetMode('mission');
+
+ return true;
+}
+/* END CI158 UNIVERSAL MISSION OUTCOME SOUNDTRACK */
+
+function outcomeFeedback(pass){ciMissionOutcomeSoundtrack(pass);ciNarrativeTerrestrialOutcome(pass);ciAARCampaignRender(pass);ciRadioMissionOutcome(pass);ciRadioCampaignOutcome(pass);ciCommendationFinishCampaign(pass);const overlay=$('#campaignResult'),region=String(campaignMission||'').slice(0,2),oa={'01':'KESTREL','02':'VANTAGE','03':'VERDANT','04':'MIRAGE','05':'TEMPEST','06':'POLARIS'}[region],kicker=$('#resultKicker');if(kicker&&oa)kicker.textContent='CAMPAIGN '+region+' // OA '+oa;$('#resultReturnCommand')?.classList.toggle('hidden',pass);if(pass){playAsset(missionSuccessAudio,.9,'sfx');banner('MISSION COMPLETE // CONDITIONS SET',2200);overlay.classList.remove('loss-flash');overlay.classList.add('win-flash')}else{playAsset(missionFailAudio,.95,'sfx');banner('MISSION FAILURE // CONDITIONS NOT SET',2600);overlay.classList.remove('win-flash');overlay.classList.add('loss-flash')}}
 function cpCheck0101(){if(campaignMission!=='01-01'||campaignFinished)return;if(campaignCorrect>=10){campaignFinished=true;running=false;stopCollect();window.CP_MENU=true;const pass=integrity>=80;if(pass){campaignProgressionWrite('ci-c01-01-complete','1');campaignProgressionWrite('ci-c01-0102-unlocked','1');campaignSessionProgressionWrite('ci-c01-0102-unlocked','1');cpRefreshCampaign()}$('#resultTitle').textContent=pass?'CONDITIONS HAVE BEEN SET':'CONDITIONS NOT SET';$('#resultBody').innerHTML='OA KESTREL<br>INITIAL OPERATIONAL PICTURE '+(pass?'ESTABLISHED':'INCOMPLETE')+'<br><br>CONTACTS IDENTIFIED&nbsp;&nbsp;&nbsp;&nbsp;'+campaignIds+'<br>CORRECT DISPOSITIONS&nbsp;&nbsp;'+campaignCorrect+'<br>HOSTILE / IRREGULAR&nbsp;&nbsp;&nbsp;'+campaignThreatResolved+'<br>FRIENDLY / NEUTRAL&nbsp;&nbsp;&nbsp;'+campaignNonThreatResolved+'<br>INTELLIGENCE INTEGRITY&nbsp;'+Math.round(integrity)+'%<br>SCORE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+Math.max(0,Math.round(score));$('#resultContinue').classList.toggle('hidden',!pass);$('#resultRetry').classList.toggle('hidden',pass);$('#campaignResult').classList.remove('hidden');outcomeFeedback(pass)}}
 function cpCheck0102(){
 if(campaignMission!=='01-02'||campaignFinished)return;
@@ -12665,7 +13187,7 @@ function ciEclipseRefreshArcadeBriefing(oa){
 function setArcadeOA(oa){ciEclipseEnsureArcadeEntry();const allowed=arcadeOAAllowed();arcadeOA=allowed.includes(oa)?oa:(allowed[0]||'KESTREL');if(!devProgressionSimulationActive())localStorage.setItem(ARCADE_OA_KEY,arcadeOA);document.querySelectorAll('[data-arcade-oa]').forEach(b=>{const unlocked=allowed.includes(b.dataset.arcadeOa);b.hidden=!unlocked;b.disabled=!unlocked;b.classList.toggle('selected',b.dataset.arcadeOa===arcadeOA)});let l=$('#arcadeOALabel');if(l)l.textContent=(arcadeOA==='ARCTIC'?'POLARIS':arcadeOA);const k=$('#arcadeOAKicker');if(k)k.textContent='ARCADE // OA '+(arcadeOA==='ARCTIC'?'POLARIS':arcadeOA);ciEclipseRefreshArcadeBriefing(arcadeOA)}
 function arcadeBegin(){if(arcadeOA==='ECLIPSE'){return ciEclipseLaunchDirect('ARCADE','arcadeBriefing',document.activeElement);}if(!arcadeOAAllowed().includes(arcadeOA))return;missionTransition('ARCADE // OA '+(arcadeOA==='ARCTIC'?'POLARIS':arcadeOA),'ENDLESS OPERATION // LOADING',arcadeBeginNow)}
 function arcadeBeginNow(){if(arcadeOA==='ECLIPSE')return false;if(!arcadeOAAllowed().includes(arcadeOA))return;ciSelectMusicContext('arcade');musicSetMode('mission');cpSetOAVisual(arcadeOA);campaignMission='ARCADE';campaignIds=0;campaignCorrect=0;campaignThreatResolved=0;campaignNonThreatResolved=0;campaignCollectionInterrupted=0;campaignCompromise=0;campaignFinished=false;arcadeStreak=0;arcadeBestStreak=0;arcadeCorrect=0;arcadeWrong=0;arcadeThreatLevel=1;cpIntelDropReset();arcadeHide();cpHideCampaignOverlays();window.CP_MENU=false;window.CP_PAUSED=false;$('#startScreen').style.display='none';deploy();arcadeStart=performance.now();last=performance.now()}
-function arcadeFinish(reason){if(campaignMission!=='ARCADE'||campaignFinished)return;campaignFinished=true;ciThreatNoticeClear();ciRadioMissionArcadeEnd();ciCommendationFinishArcade();playAsset(missionFailAudio,.95,'sfx');banner('ARCADE FAILURE // '+reason,2600);running=false;stopCollect();window.CP_MENU=true;const w=$('#hostileCollectionWarning');if(w)w.classList.add('hidden');const elapsed=Math.max(0,Math.floor((performance.now()-(arcadeStart||start))/1000)),acc=(arcadeCorrect+arcadeWrong)?Math.round(arcadeCorrect*100/(arcadeCorrect+arcadeWrong))+'%':'N/A';$('#arcadeResultTitle').textContent=reason;$('#arcadeResultBody').innerHTML='OA '+(activeOA==='ARCTIC'?'POLARIS':activeOA)+' // ARCADE AAR<br><br>SCORE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+Math.max(0,Math.round(score))+'<br>SURVIVAL TIME&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(elapsed%60).padStart(2,'0')+'<br>THREAT LEVEL&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+arcadeThreatLevel+'<br>CONTACTS RESOLVED&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+resolved+'<br>THREATS INTERCEPTED&nbsp;&nbsp;&nbsp;&nbsp;'+ints+'<br>COLLECTION INTERRUPTED&nbsp;&nbsp;'+campaignCollectionInterrupted+'<br>DECISION ACCURACY&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+acc+'<br>LONGEST STREAK&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+arcadeBestStreak+'<br>SITES DEGRADED&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+cpDegradedCount()+' / 5<br>FINAL OE COMPROMISE&nbsp;&nbsp;&nbsp;&nbsp;'+Math.round(campaignCompromise)+'%';
+function arcadeFinish(reason){if(campaignMission!=='ARCADE'||campaignFinished)return;campaignFinished=true;ciMissionOutcomeSoundtrack(false);ciThreatNoticeClear();ciRadioMissionArcadeEnd();ciCommendationFinishArcade();playAsset(missionFailAudio,.95,'sfx');banner('ARCADE FAILURE // '+reason,2600);running=false;stopCollect();window.CP_MENU=true;const w=$('#hostileCollectionWarning');if(w)w.classList.add('hidden');const elapsed=Math.max(0,Math.floor((performance.now()-(arcadeStart||start))/1000)),acc=(arcadeCorrect+arcadeWrong)?Math.round(arcadeCorrect*100/(arcadeCorrect+arcadeWrong))+'%':'N/A';$('#arcadeResultTitle').textContent=reason;$('#arcadeResultBody').innerHTML='OA '+(activeOA==='ARCTIC'?'POLARIS':activeOA)+' // ARCADE AAR<br><br>SCORE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+Math.max(0,Math.round(score))+'<br>SURVIVAL TIME&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(elapsed%60).padStart(2,'0')+'<br>THREAT LEVEL&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+arcadeThreatLevel+'<br>CONTACTS RESOLVED&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+resolved+'<br>THREATS INTERCEPTED&nbsp;&nbsp;&nbsp;&nbsp;'+ints+'<br>COLLECTION INTERRUPTED&nbsp;&nbsp;'+campaignCollectionInterrupted+'<br>DECISION ACCURACY&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+acc+'<br>LONGEST STREAK&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+arcadeBestStreak+'<br>SITES DEGRADED&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+cpDegradedCount()+' / 5<br>FINAL OE COMPROMISE&nbsp;&nbsp;&nbsp;&nbsp;'+Math.round(campaignCompromise)+'%';
 
 /* .155 Standard Arcade AAR Adapter */
 {

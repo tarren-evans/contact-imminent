@@ -386,6 +386,16 @@
             };
         }
 
+        function resetNotifications(){
+            const next=snapshot();
+
+            next.unreadReports=next.reports.slice();
+            next.unreadComics=next.comics.slice();
+            next.notificationInitialized=true;
+
+            return commit(next);
+        }
+
         function markRead(kind,id){
             if(kind!=="reports" && kind!=="comics"){
                 return false;
@@ -459,6 +469,7 @@
             unreadSnapshot,
             subscribeUnread,
             markRead,
+            resetNotifications,
             hasReport,
             hasComic,
             wasPresented,

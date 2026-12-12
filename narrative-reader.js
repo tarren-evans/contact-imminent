@@ -369,10 +369,12 @@
             );
 
             const back = button('BACK',previous);
-            back.disabled = current.page===0;
+            back.disabled =
+                current.page===0 && !adjacentComic(-1);
 
             const next = button(
-                current.page+1<current.pages
+                current.page+1<current.pages ||
+                adjacentComic(1)
                     ? 'CONTINUE'
                     : 'DONE',
                 advance
@@ -407,6 +409,53 @@
             next.focus();
         }
 
+        /* CI159 CONTINUOUS ARCHIVE READER */
+        function adjacentComic(direction){
+            if(!active || !active.replay ||
+               !active.sequence){
+                return null;
+            }
+
+            const index=active.sequence.indexOf(active.id);
+
+            if(index<0)return null;
+
+            const id=active.sequence[index+direction];
+
+            if(!id)return null;
+
+            if(typeof active.canVisit==='function' &&
+               !active.canVisit(id)){
+                return null;
+            }
+
+            return id;
+        }
+
+        function changeComic(direction){
+            const id=adjacentComic(direction);
+
+            if(!id)return false;
+
+            const pages=id==='COM-ECL-OUT'?4:1;
+
+            active={
+                ...active,
+                id,
+                pages,
+                page:direction<0?pages-1:0
+            };
+
+            render();
+
+            if(typeof active.onVisit==='function'){
+                active.onVisit(id);
+            }
+
+            return true;
+        }
+        /* END CI159 CONTINUOUS ARCHIVE READER */
+
         function advance(){
             if(!active) return false;
 
@@ -416,12 +465,16 @@
                 return true;
             }
 
+            if(changeComic(1))return true;
+
             return finish('completed');
         }
 
         function previous(){
-            if(!active || active.page===0){
-                return false;
+            if(!active)return false;
+
+            if(active.page===0){
+                return changeComic(-1);
             }
 
             active.page--;
@@ -556,7 +609,20 @@
                 page:0,
                 pages:id==='COM-ECL-OUT'?4:1,
                 replay:settings.replay===true,
-                onClose:settings.onClose
+                onClose:settings.onClose,
+                sequence:settings.replay===true &&
+                    Array.isArray(settings.sequence) &&
+                    settings.sequence.includes(id)
+                        ? [...new Set(settings.sequence)].filter(
+                            item=>Object.prototype.hasOwnProperty.call(
+                                data.comics,item
+                            )
+                        )
+                        : null,
+                canVisit:settings.replay===true
+                    ? settings.canVisit:null,
+                onVisit:settings.replay===true
+                    ? settings.onVisit:null
             };
 
             overlay = element(

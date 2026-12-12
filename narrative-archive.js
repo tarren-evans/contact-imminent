@@ -51,6 +51,69 @@
         let focusIndex = 0;
         let generation = 0;
 
+        /* CI159 ARCHIVE VIEW RETENTION */
+        let archiveBody=null;
+
+        const listViews={
+            reports:{scroll:0,entry:null},
+            comics:{scroll:0,entry:null}
+        };
+
+        function resetListViews(){
+            for(const key of ['reports','comics']){
+                listViews[key].scroll=0;
+                listViews[key].entry=null;
+            }
+
+            archiveBody=null;
+        }
+
+        function rememberList(entry){
+            if(!archiveBody || reportId || suspended){
+                return;
+            }
+
+            const view=listViews[tab];
+
+            view.scroll=Number(archiveBody.scrollTop)||0;
+
+            if(entry!==undefined){
+                view.entry=entry;
+            }else{
+                const focused=buttons[focusIndex];
+
+                if(focused &&
+                   typeof focused.getAttribute==='function'){
+                    const id=focused.getAttribute(
+                        'data-ci-archive-entry'
+                    );
+
+                    if(id)view.entry=id;
+                }
+            }
+        }
+
+        function restoreList(body,restoreEntry){
+            const view=listViews[tab];
+
+            let index=tab==='comics'?1:0;
+
+            if(restoreEntry && !reportId && view.entry){
+                const found=buttons.findIndex(node=>
+                    node.getAttribute(
+                        'data-ci-archive-entry'
+                    )===view.entry
+                );
+
+                if(found>=0)index=found;
+            }
+
+            focusAt(index,true);
+
+            body.scrollTop=reportId?0:view.scroll;
+        }
+        /* END CI159 ARCHIVE VIEW RETENTION */
+
         function element(tag,className,text){
             const node = doc.createElement(tag);
 
@@ -77,7 +140,7 @@
             };
         }
 
-        function focusAt(index){
+        function focusAt(index,preserveScroll=false){
             if(!buttons.length) return false;
 
             focusIndex = (
@@ -87,7 +150,11 @@
             const button = buttons[focusIndex];
 
             if(typeof button.focus==='function'){
-                button.focus();
+                if(preserveScroll){
+                    button.focus({preventScroll:true});
+                }else{
+                    button.focus();
+                }
             }
 
             return true;
@@ -159,6 +226,18 @@
         function earnedComics(){
             return Object.keys(data.comics)
                 .filter(id=>progress.hasComic(id))
+                .sort((a,b)=>{
+                    const first=data.comics[a];
+                    const second=data.comics[b];
+
+                    const missionOrder=String(first.mission)
+                        .localeCompare(String(second.mission));
+
+                    if(missionOrder)return missionOrder;
+
+                    return Number(a.endsWith('-OUT'))-
+                        Number(b.endsWith('-OUT'));
+                })
                 .map(id=>({
                     id,
                     title:data.comics[id].title||id,
@@ -172,7 +251,20 @@
             ));
         }
 
-        function render(){
+        /* CI159 OA VISUAL SEPARATION */
+
+        function oaDivider(parent){
+            const divider=element(
+                'div','ci-archive-oa-divider'
+            );
+
+            divider.setAttribute('aria-hidden','true');
+            parent.appendChild(divider);
+        }
+
+        /* END CI159 OA VISUAL SEPARATION */
+
+        function render(restoreEntry=false){
             if(!active || suspended || !panel){
                 return false;
             }
@@ -248,6 +340,7 @@
             );
 
             panel.appendChild(body);
+            archiveBody=body;
 
             if(tab==='reports' && reportId){
                 const report = reports.get(reportId);
@@ -294,6 +387,10 @@
 
                 for(const report of earnedReports){
                     if(report.chapter!==chapter){
+                        if(chapter!==null){
+                            oaDivider(body);
+                        }
+
                         chapter=report.chapter;
                         heading(body,'OA '+chapter);
                     }
@@ -303,6 +400,11 @@
                         report.reportId+' | '+report.title,
                         ()=>openReport(report.mission),
                         'ci-archive-entry'
+                    );
+
+                    entry.setAttribute(
+                        'data-ci-archive-entry',
+                        report.mission
                     );
 
                     attachNewBadge(
@@ -326,12 +428,45 @@
                     ));
                 }
             }else{
+                let previousOA=null;
+
                 for(const comic of comics){
+                    const currentOA=String(comic.mission)
+                        .split('-')[0];
+
+                    if(currentOA!==previousOA){
+                        if(previousOA!==null){
+                            oaDivider(body);
+                        }
+
+                        const oaNames={
+                            '01':'KESTREL',
+                            '02':'VANTAGE',
+                            '03':'VERDANT',
+                            '04':'MIRAGE',
+                            '05':'TEMPEST',
+                            '06':'POLARIS',
+                            '07':'ECLIPSE'
+                        };
+
+                        heading(
+                            body,
+                            'OA '+(oaNames[currentOA]||currentOA)
+                        );
+
+                        previousOA=currentOA;
+                    }
+
                     const entry=button(
                         body,
                         comic.title,
                         ()=>playComic(comic.id),
                         'ci-archive-entry'
+                    );
+
+                    entry.setAttribute(
+                        'data-ci-archive-entry',
+                        comic.id
                     );
 
                     attachNewBadge(
@@ -362,7 +497,7 @@
                 'ci-archive-return'
             );
 
-            focusAt(0);
+            restoreList(body,restoreEntry);
 
             return true;
         }
@@ -372,6 +507,8 @@
                !['reports','comics'].includes(value)){
                 return false;
             }
+
+            rememberList();
 
             tab=value;
             reportId=null;
@@ -383,6 +520,13 @@
             if(!active || suspended ||
                !reports.get(id)){
                 return false;
+            }
+
+            if(tab==='reports'){
+                rememberList(id);
+            }else{
+                rememberList();
+                listViews.reports.entry=id;
             }
 
             tab='reports';
@@ -402,7 +546,7 @@
 
             reportId=null;
 
-            return render();
+            return render(true);
         }
 
         function playComic(id){
@@ -414,10 +558,38 @@
                 return false;
             }
 
+            if(tab==='comics'){
+                rememberList(id);
+            }else{
+                rememberList();
+                listViews.comics.entry=id;
+            }
+
+            tab='comics';
+            reportId=null;
+
             suspended=true;
             overlay.hidden=true;
 
             const token=++generation;
+            const sequence=earnedComics().map(comic=>comic.id);
+            let viewedId=id;
+
+            function visit(nextId){
+                if(!active || !suspended ||
+                   token!==generation ||
+                   !sequence.includes(nextId) ||
+                   !progress.hasComic(nextId)){
+                    return false;
+                }
+
+                viewedId=nextId;
+                listViews.comics.entry=nextId;
+
+                acknowledge("comics",nextId);
+
+                return true;
+            }
 
             function resume(){
                 if(!active ||
@@ -428,11 +600,36 @@
 
                 suspended=false;
                 overlay.hidden=false;
-                render();
+
+                listViews.comics.entry=viewedId;
+
+                render(true);
+
+                if(viewedId!==id){
+                    const selected=buttons[focusIndex];
+
+                    if(selected &&
+                       typeof selected.scrollIntoView==='function'){
+                        selected.scrollIntoView({
+                            block:'nearest',
+                            inline:'nearest'
+                        });
+
+                        rememberList(viewedId);
+                    }
+                }
             }
 
             try{
-                const accepted=replayComic(id,resume);
+                const accepted=replayComic(id,resume,{
+                    sequence,
+                    canVisit:nextId=>
+                        active && suspended &&
+                        token===generation &&
+                        sequence.includes(nextId) &&
+                        progress.hasComic(nextId),
+                    onVisit:visit
+                });
 
                 if(accepted!==true){
                     resume();
@@ -442,7 +639,7 @@
                 acknowledge("comics",id);
 
                 if(active && !suspended){
-                    render();
+                    render(true);
                 }
 
                 return true;
@@ -529,6 +726,7 @@
 
             reportId=null;
             suspended=false;
+            resetListViews();
 
             overlay=element(
                 'div','ci-archive-overlay'
@@ -573,6 +771,7 @@
             panel=null;
             buttons=[];
             reportId=null;
+            resetListViews();
 
             const restore=previousFocus;
             const callback=onClose;

@@ -531,6 +531,7 @@
         }
 
         function suspendPresentation(){
+            notifyCombatPropulsion(false,0);
             gunShotAccepted=false;
             weaponIndicator.suspend();
             drawPropulsion(propulsion.suspend(),0);
@@ -1082,6 +1083,9 @@ commandHud.appendChild(survivalHud);
             for(const event of incomingState.events){
                 if(event.type==='PLAYER_IMPACT'){
                     integrity.applyHit(event);
+                    if(event.mode==='MISSILES'){
+                        notifyCombatAudio('EXPLOSION','PLAYER');
+                    }
                 }
             }
 
@@ -1098,7 +1102,10 @@ commandHud.appendChild(survivalHud);
             );
 
             for(const request of attacks.requests){
-                enemyProjectiles.launch(request);
+                const launched=enemyProjectiles.launch(request);
+                if(launched?.accepted===true){
+                    notifyCombatAudio(request.mode,'ENEMY');
+                }
             }
 
             return enemyProjectiles.status().projectiles;
@@ -1253,6 +1260,28 @@ commandHud.appendChild(survivalHud);
             return null;
         }
 
+        /* BEGIN CI158 ORBITAL COMBAT AUDIO ROUTER */
+
+        function notifyCombatAudio(kind,owner='PLAYER'){
+            try{
+                options.onCombatAudio?.(kind,owner);
+            }catch(_){}
+        }
+
+        function notifyCombatPropulsion(active,power=0){
+            try{
+                options.onCombatPropulsion?.(active,power);
+            }catch(_){}
+        }
+
+        function stopCombatAudio(){
+            try{
+                options.onCombatAudioStop?.();
+            }catch(_){}
+        }
+
+/* END CI158 ORBITAL COMBAT AUDIO ROUTER */
+
         function advanceCombatInput(){
             gunShotAccepted=false;
             if(!combatArmed || !weapons ||
@@ -1287,6 +1316,9 @@ commandHud.appendChild(survivalHud);
                     lastWeaponResult = weapons.fire(
                         origin,target
                     );
+                    if(lastWeaponResult?.accepted===true){
+                        notifyCombatAudio('MISSILES','PLAYER');
+                    }
                 }
 
                 missileTargetId = null;
@@ -1306,6 +1338,9 @@ commandHud.appendChild(survivalHud);
 
                 gunShotAccepted=
                     lastWeaponResult?.accepted===true;
+                if(gunShotAccepted){
+                    notifyCombatAudio('GUNS','PLAYER');
+                }
             }
         }
 
@@ -2259,6 +2294,7 @@ commandHud.appendChild(survivalHud);
         /* END DEV21 // MANUAL PAUSE */
 
         function suspend(){
+            stopCombatAudio();
             clearTouchInput();
             touchLayer.hidden=true;
             if(manuallyPaused && !disposed && !contextLost){
@@ -2407,6 +2443,11 @@ commandHud.appendChild(survivalHud);
 
                 const propulsionState=
                     propulsion.step(dt,flightState);
+                notifyCombatPropulsion(
+                    deploymentComplete && !manuallyPaused &&
+                    !missionOutcome && !combatDefeated,
+                    propulsionState.movementDemand
+                );
 
                 drawPropulsion(
                     propulsionState,elapsed
@@ -2431,6 +2472,17 @@ commandHud.appendChild(survivalHud);
             const encounterState=encounters
                 ? encounters.step(dt)
                 : null;
+
+            /* CI158 contextual soundtrack notification */
+            if(typeof options.onSoundtrackTick==='function'){
+                try{
+                    options.onSoundtrackTick(
+                        dt,encounterState?.phase || 'PATROL'
+                    );
+                }catch(error){
+                    console.error('ECLIPSE soundtrack notification',error);
+                }
+            }
 
             // Advance defensive timing exactly once per frame.
             ewo.step(dt);
@@ -2492,6 +2544,11 @@ commandHud.appendChild(survivalHud);
                            impact.type === 'UNKNOWN_IMPACT'){
                             lastImpactResult =
                                 engagement.resolveImpact(impact);
+                            if(lastImpactResult?.accepted===true &&
+                               (impact.mode==='MISSILES' ||
+                                lastImpactResult.terminal===true)){
+                                notifyCombatAudio('EXPLOSION','ENEMY');
+                            }
                             // BEGIN DEV18 // DESTRUCTION PRESENTATION
                             if(lastImpactResult &&
                                lastImpactResult.accepted &&
@@ -2725,6 +2782,7 @@ commandHud.appendChild(survivalHud);
             );
 
             if(result.outcome==="DEFEAT"){
+                notifyCombatAudio('EXPLOSION','PLAYER');
                 ship.classList.add('ci-eclipse-wraith-destroyed');
             }
 
@@ -2893,6 +2951,7 @@ commandHud.appendChild(survivalHud);
         }
 
         function dispose(){
+            stopCombatAudio();
             if(!deploymentComplete){
                 deploymentComplete=true;
                 deploymentRelease();

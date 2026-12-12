@@ -1,5 +1,5 @@
 const VERSION='0.11.6.159';
-const CI_ECLIPSE_DEV_REVISION='159-narrative-integration';
+const CI_ECLIPSE_DEV_REVISION='159-combat-audio-isolated';
 const CACHE=`contact-imminent-v${VERSION}-${CI_ECLIPSE_DEV_REVISION}`;
 const CORE=[
   `./maps/oa-vantage.js?v=${VERSION}`,
@@ -219,6 +219,16 @@ const CI_OFFLINE_AUDIO=[
 
 /* CI159 NARRATIVE OFFLINE INVENTORY */
 const CI_OFFLINE_NARRATIVE=[
+    './assets/audio/combat/missile-launch.ogg',
+    './assets/audio/combat/explosion.ogg',
+    './assets/audio/combat/gunfire-single-long.ogg',
+    './assets/audio/combat/propulsion-loop.ogg',
+  './assets/audio/music/eclipse-orbital-ascension.ogg',
+  './assets/audio/music/eclipse-silent-orbit.ogg',
+  './assets/audio/music/eclipse-contact-beyond.ogg',
+  './assets/audio/music/eclipse-last-transmission.ogg',
+  './assets/audio/music/mission-accomplished.ogg',
+  './assets/audio/music/mission-compromised.ogg',
   `./narrative-archive.css?v=${VERSION}`,
   `./narrative-archive.js?v=${VERSION}`,
   `./narrative-campaign.js?v=${VERSION}`,

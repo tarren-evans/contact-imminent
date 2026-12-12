@@ -227,6 +227,15 @@
             return false;
         }
 
+        function resetNotifications(){
+            if(session || busy()) return false;
+
+            return safely(
+                ()=>progress.resetNotifications(),
+                false
+            );
+        }
+
         function setCommunications(enabled){
             const changed=safely(
                 ()=>progress.setCommunications(enabled),
@@ -258,6 +267,7 @@
             openArchive,
             handleAction,
             setCommunications,
+            resetNotifications,
             communicationsEnabled:
                 ()=>progress.communicationsEnabled(),
             refresh:()=>comms.refresh(),
