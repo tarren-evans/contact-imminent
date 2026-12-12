@@ -270,6 +270,14 @@
 
             deploymentComplete = true;
             deploymentRelease();
+
+            // CI158 narrative commencement: one-shot notification.
+            try{
+                options.onDeploymentComplete?.(missionContext);
+            }catch(error){
+                console.error('ECLIPSE deployment notification',error);
+            }
+
             return false;
         }
 
@@ -850,7 +858,46 @@
 
         const commandPause=root.querySelector('.ci-eclipse-exit');
 
-        commandHud.appendChild(survivalHud);
+        /* CI158 ORBITAL QUICK AUDIO */
+if(typeof options.getAudioState==="function" &&
+   typeof options.onAudioCycle==="function"){
+    const commandAudio=document.createElement("button");
+    commandAudio.type="button";
+    commandAudio.className="ci-eclipse-audio";
+    commandAudio.innerHTML=`
+        <svg viewBox="0 0 24 24" width="18" height="18"
+             fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" stroke-linejoin="round"
+             aria-hidden="true">
+            <path d="M3 9h4l5-5v16l-5-5H3z"/>
+            <path class="ci-eclipse-audio-wave" d="M15 8a6 6 0 0 1 0 8"/>
+            <path class="ci-eclipse-audio-wave-outer" d="M18 5a10 10 0 0 1 0 14"/>
+            <path class="ci-eclipse-audio-cross" d="m16 9 6 6m0-6-6 6"/>
+        </svg>`;
+    function refreshCommandAudio(){
+        const state=options.getAudioState();
+        commandAudio.dataset.audioState=state;
+        const label=state==="off"?"AUDIO OFF":state==="sfx"?"SFX ONLY":"AUDIO ON";
+        commandAudio.setAttribute("aria-label",label+" - change audio mode");
+        commandAudio.title=label;
+    }
+    commandAudio.addEventListener("pointerdown",event=>{
+        event.stopPropagation();
+    });
+    commandAudio.addEventListener("pointerup",event=>{
+        event.stopPropagation();
+    });
+    commandAudio.addEventListener("click",event=>{
+        event.preventDefault();
+        event.stopPropagation();
+        options.onAudioCycle();
+        refreshCommandAudio();
+    });
+    refreshCommandAudio();
+    commandHud.appendChild(commandAudio);
+}
+/* END CI158 ORBITAL QUICK AUDIO */
+commandHud.appendChild(survivalHud);
         commandHud.appendChild(commandPause);
         root.appendChild(commandHud);
 
@@ -1012,6 +1059,7 @@
         /* END DEV21 // EWO DEFENSIVE SYSTEM */
 
         function advanceEnemyCombat(dt,list,phase){
+            if(missionOutcome || combatDefeated)return [];
             if(!targeting || width<2 || height<2){
                 return [];
             }
@@ -2157,6 +2205,7 @@
 
 
         function openPause(){
+            if(missionOutcome || combatDefeated)return false;
             if(!eligible() || manuallyPaused)return false;
 
             manuallyPaused=true;
@@ -2172,6 +2221,7 @@
         }
 
         function resumePause(){
+            if(missionOutcome || combatDefeated)return false;
             if(disposed || !manuallyPaused ||
                document.hidden || pageHidden || contextLost){
                 return false;
@@ -2246,6 +2296,7 @@
         }
 
         function schedule(){
+            if(missionOutcome || combatDefeated)return;
             if(!eligible() || raf !== null) return;
 
             if(contacts)contacts.resume();
@@ -2270,6 +2321,7 @@
 
         function frame(now){
             raf = null;
+            if(missionOutcome || combatDefeated)return;
 
             if(manuallyPaused)return;
 
@@ -2449,6 +2501,10 @@
                                 impactEffects.emitDestruction(lastImpactResult);
                             }
                             // END DEV18 // DESTRUCTION PRESENTATION
+
+                            /* CI158 IMMEDIATE ENGAGEMENT TERMINATION */
+                            if(terminateEngagementViolation())return;
+                            /* END CI158 IMMEDIATE ENGAGEMENT TERMINATION */
                         }
                     }
                 }
@@ -2456,6 +2512,8 @@
                 if(contacts){
                     liveContacts = contacts.status().contacts;
                 }
+
+                if(terminateEngagementViolation())return;
 
                 const incoming=advanceEnemyCombat(
                     dt,
@@ -2500,7 +2558,17 @@
 
         let missionPersistenceStatus='UNCONFIRMED';
 
-        function missionOutcomePresentation(context,status){
+        function missionOutcomePresentation(context,status,result){
+            if(result?.outcome==="INTELLIGENCE_FAILURE"){
+                return {
+                    kicker:context.mode+" // OA ECLIPSE",
+                    title:"INTELLIGENCE FAILURE",
+                    narrative:"A friendly or neutral contact was destroyed. Command has terminated orbital operations.",
+                    status:"ENGAGEMENT VIOLATION // SORTIE DISQUALIFIED",
+                    confirmed:false
+                };
+            }
+
             const mode=context.mode;
 
             if(mode==='CAMPAIGN'){
@@ -2550,12 +2618,35 @@
             };
         }
 
+        /* CI158 ORBITAL ENGAGEMENT INTEGRITY */
+        function engagementIntegrityFailed(){
+            const counters=durability.status().counters;
+            return (counters.friendlyDestroyed || 0)>0 ||
+                   (counters.neutralDestroyed || 0)>0;
+        }
+
+        function terminateEngagementViolation(){
+            if(missionOutcome)return true;
+            if(!engagementIntegrityFailed())return false;
+            combatDefeated=true;
+            captureMissionOutcome();
+            suspend();
+            drawIntegrityHud();
+            integrityStatus.textContent="INTELLIGENCE FAILURE";
+            setStatus("INTELLIGENCE FAILURE");
+            showMissionOutcome();
+            return true;
+        }
+        /* END CI158 ORBITAL ENGAGEMENT INTEGRITY */
+
         function captureMissionOutcome(){
             if(missionOutcome)return missionOutcome;
 
             const player=integrity.status();
 
-            if(!player.defeated)return null;
+            const violation=engagementIntegrityFailed();
+
+            if(!violation && !player.defeated)return null;
 
             const decisions=engagement
                 ? engagement.status().counters : {};
@@ -2566,7 +2657,12 @@
             const incoming=enemyProjectiles.status().counters;
 
             missionOutcome=Object.freeze({
-                outcome:'DEFEAT',
+                outcome:violation?"INTELLIGENCE_FAILURE":"DEFEAT",
+                terminationReason:violation
+                    ?"PROTECTED CONTACT DESTROYED"
+                    :"HULL DEPLETED",
+                shieldRemaining:player.shield,
+                hullRemaining:player.hull,
                 missionContext,
                 seconds:wholeSurvivalSeconds(sortieSeconds),
                 correct:decisions.correct || 0,
@@ -2628,7 +2724,9 @@
                 result.seconds
             );
 
-            ship.classList.add('ci-eclipse-wraith-destroyed');
+            if(result.outcome==="DEFEAT"){
+                ship.classList.add('ci-eclipse-wraith-destroyed');
+            }
 
             if(targetingLayer)targetingLayer.hidden=true;
 
@@ -2636,7 +2734,8 @@
 
             const presentation=missionOutcomePresentation(
                 result.missionContext,
-                missionPersistenceStatus
+                missionPersistenceStatus,
+                result
             );
 
             if(typeof options.onShowOutcome==='function'){
@@ -2683,6 +2782,16 @@
                         <strong>${result.incorrect}</strong>
                         <span>TARGETS DESTROYED</span>
                         <strong>${result.destroyed}</strong>
+                        ${result.outcome==="INTELLIGENCE_FAILURE"?`
+                        <span>FRIENDLY CONTACTS DESTROYED</span>
+                        <strong>${result.friendlyDestroyed}</strong>
+                        <span>NEUTRAL CONTACTS DESTROYED</span>
+                        <strong>${result.neutralDestroyed}</strong>
+                        <span>SHIELD REMAINING</span>
+                        <strong>${Math.ceil(result.shieldRemaining)}%</strong>
+                        <span>HULL REMAINING</span>
+                        <strong>${Math.ceil(result.hullRemaining)}%</strong>
+                        `:""}
                         <span>DAMAGE INFLICTED</span>
                         <strong>${result.damageInflicted}</strong>
                         <span>SHIELD DAMAGE</span>

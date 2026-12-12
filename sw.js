@@ -1,5 +1,5 @@
-const VERSION='0.11.6.158';
-const CI_ECLIPSE_DEV_REVISION='158-eclipse-dev30-defeat-title';
+const VERSION='0.11.6.159';
+const CI_ECLIPSE_DEV_REVISION='159-narrative-integration';
 const CACHE=`contact-imminent-v${VERSION}-${CI_ECLIPSE_DEV_REVISION}`;
 const CORE=[
   `./maps/oa-vantage.js?v=${VERSION}`,
@@ -217,12 +217,58 @@ const CI_OFFLINE_AUDIO=[
   "./assets/audio/studio-key-9.ogg",
 ];
 
+/* CI159 NARRATIVE OFFLINE INVENTORY */
+const CI_OFFLINE_NARRATIVE=[
+  `./narrative-archive.css?v=${VERSION}`,
+  `./narrative-archive.js?v=${VERSION}`,
+  `./narrative-campaign.js?v=${VERSION}`,
+  `./narrative-comms.css?v=${VERSION}`,
+  `./narrative-comms.js?v=${VERSION}`,
+  `./narrative-data.js?v=${VERSION}`,
+  `./narrative-progress.js?v=${VERSION}`,
+  `./narrative-reader.css?v=${VERSION}`,
+  `./narrative-reader.js?v=${VERSION}`,
+  `./narrative-reports.js?v=${VERSION}`,
+  `./narrative-runtime.js?v=${VERSION}`,
+  './assets/maps/global-deep-space.webp',
+  './assets/maps/global-notional-earth-surface.jpg',
+  './assets/maps/oa-arctic-basemap.png',
+  './assets/maps/oa-kestrel-basemap.png',
+  './assets/maps/oa-mirage-overscan.png',
+  './assets/maps/oa-tempest-overscan.png',
+  './assets/maps/oa-vantage-overscan.png',
+  './assets/maps/oa-verdant-overscan.png',
+  './assets/narrative/comics/com-ecl-in.webp',
+  './assets/narrative/comics/com-ecl-out.webp',
+  './assets/narrative/comics/com-ecl-out-p02.webp',
+  './assets/narrative/comics/com-ecl-out-p03.webp',
+  './assets/narrative/comics/com-ecl-out-p04.webp',
+  './assets/narrative/comics/com-kes-in.webp',
+  './assets/narrative/comics/com-kes-out.webp',
+  './assets/narrative/comics/com-mir-in.webp',
+  './assets/narrative/comics/com-mir-out.webp',
+  './assets/narrative/comics/com-pol-in.webp',
+  './assets/narrative/comics/com-pol-out.webp',
+  './assets/narrative/comics/com-tem-in.webp',
+  './assets/narrative/comics/com-tem-out.webp',
+  './assets/narrative/comics/com-van-in.webp',
+  './assets/narrative/comics/com-van-out.webp',
+  './assets/narrative/comics/com-ver-in.webp',
+  './assets/narrative/comics/com-ver-out.webp',
+  './assets/narrative/portraits/aegis.webp',
+  './assets/narrative/portraits/cole.webp',
+  './assets/narrative/portraits/mercer.webp',
+  './assets/narrative/portraits/reyes.webp',
+  './assets/narrative/portraits/voss.webp',
+];
+/* END CI159 NARRATIVE OFFLINE INVENTORY */
+
 self.addEventListener('install',e=>{
     e.waitUntil((async()=>{
         try {
             const cache=await caches.open(CACHE);
             const urls=[...new Set(
-                [...CORE,...CI_OFFLINE_AUDIO].map(
+                [...CORE,...CI_OFFLINE_AUDIO,...CI_OFFLINE_NARRATIVE].map(
                     path=>new URL(path,self.registration.scope).href
                 )
             )];
@@ -391,6 +437,7 @@ self.addEventListener('fetch',e=>{
 
   const sameOrigin=u.origin===self.location.origin;
   const isShell=sameOrigin&&(
+    /\/narrative-[a-z-]+\.(?:js|css)$/.test(u.pathname)||
     u.pathname.endsWith('/styles.css')||
     u.pathname.endsWith('/eclipse.css')||
     u.pathname.endsWith('/eclipse-weapon-indicator.js')||

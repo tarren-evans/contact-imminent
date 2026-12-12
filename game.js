@@ -1,9 +1,9 @@
-// v0.11.6.158 // ECLIPSE
+// v0.11.6.159 // NARRATIVE INTEGRATION
 // Incorporates MIRAGE 04-05 analytic assessment and six-campaign
 // progression/UI corrections accumulated since v0.11.6.142.
 // Release validation pending.
 (()=>{function ciPhysicalPhoneMapFit(){const m=document.getElementById('map'),w=document.getElementById('mapWrap');if(!m||!w)return;m.setAttribute('viewBox','0 0 900 650');const phone=window.innerWidth>680&&window.innerHeight<=500&&window.matchMedia('(pointer: coarse)').matches;if(!phone){m.style.removeProperty('width');m.style.removeProperty('height');m.style.removeProperty('left');m.style.removeProperty('right');m.style.removeProperty('top');m.style.removeProperty('bottom');return;}const cs=getComputedStyle(w),sl=parseFloat(cs.getPropertyValue('--phone-safe-left'))||8,sr=parseFloat(cs.getPropertyValue('--phone-safe-right'))||8,st=parseFloat(cs.getPropertyValue('--phone-safe-top'))||8,sb=parseFloat(cs.getPropertyValue('--phone-safe-bottom'))||8,aw=Math.max(1,w.clientWidth-sl-sr),ah=Math.max(1,w.clientHeight-st-sb),scale=Math.min(aw/900,ah/650),mw=Math.floor(900*scale),mh=Math.floor(650*scale);m.style.width=mw+'px';m.style.height=mh+'px';m.style.left=(sl+Math.max(0,(aw-mw)/2))+'px';m.style.right='auto';m.style.top=(st+Math.max(0,(ah-mh)/2))+'px';m.style.bottom='auto';}window.ciPhysicalPhoneMapFit=ciPhysicalPhoneMapFit;ciPhysicalPhoneMapFit();window.addEventListener('resize',ciPhysicalPhoneMapFit,{passive:true});window.visualViewport?.addEventListener('resize',ciPhysicalPhoneMapFit,{passive:true});const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg',D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),H=(x,y)=>(Math.atan2(x,-y)*180/Math.PI+360)%360;
-const CI_VERSION='0.11.6.158';
+const CI_VERSION='0.11.6.159';
 const CI_INTERSTITIAL_COOLDOWN_MS=180000;
 let ciInterstitialLastShown=0;
 let ciInterstitialPreloadPending=false;
@@ -976,6 +976,7 @@ function campaignProgressionWrite(key,value){
  const completion=value==='1'&&/-complete$/.test(key);
  if(completion)progressionNoticeState();
  localStorage.setItem(key,value);
+ ciNarrativeObserveWrite(key,value);
  if(completion)progressionCollectUnlocks();
 }
 function campaignSessionProgressionWrite(key,value){
@@ -1052,11 +1053,15 @@ function unlockDevAccess(){
 }
 function setDevMode(on){
  if(!devAccessUnlocked)return;
+ const ciNarrativeWasDeveloper=devAccessActive();
  if(on)ciCommendationPrepareDeveloperAccess();devMode=!!on;if(devMode)ciCommendationInvalidateOperation();else ciCommendationInitialize();
 if(!devMode)devProgressionStage='NONE';
 ciDeveloperISRSelection=null;
 normalizeISRCapability();
 localStorage.setItem(DEV_MODE_KEY,devMode?'1':'0');
+ if(ciNarrativeWasDeveloper && !devAccessActive()){
+     ciNarrativeReconcile();
+ }
  refreshDevAccessState();refreshGlobalOAStatus();refreshProgressionBadges();if(globalSelectedOA&&document.querySelector('#globalMenu:not(.hidden)'))selectGlobalOA(globalSelectedOA);cpNotice('DEVELOPER MODE',devMode?'PROGRESSION LOCKS BYPASSED':'STANDARD ACCESS RESTORED','intel');sound('click');
 }
 const ISR_CAPABILITY_KEY='ci-isr-capability';
@@ -3068,12 +3073,18 @@ function ciBindRadioSettings(){
 }
 /* END CI 147 RADIO SETTINGS */
 function applyAudioSettings(){if(ciSynthMasterGain&&audioCtx){ciSynthMasterGain.gain.cancelScheduledValues(audioCtx.currentTime);ciSynthMasterGain.gain.setValueAtTime(masterMuted?0:1,audioCtx.currentTime)}applyMusicLevel();[studioCorruptionAudio,...kineticInterceptAudio,interceptImpact,ewoAudio,missionFailAudio,missionSuccessAudio,...clearRadio].forEach(a=>{if(a._ciBaseVol!=null){a.volume=Math.max(0,Math.min(1,a._ciBaseVol*audioLevels[a._ciBus||'sfx']*(masterMuted?0:1)))}});ciUpdateAudioControls();ciRefreshRadioSettings();[['musicSlider','musicValue','music'],['uiSlider','uiValue','ui'],['sfxSlider','sfxValue','sfx'],['environmentSlider','environmentValue','environment']].forEach(([sid,vid,k])=>{const sl=$('#'+sid),v=$('#'+vid);if(sl)sl.value=Math.round(audioLevels[k]*100);if(v)v.textContent=Math.round(audioLevels[k]*100)+'%'})}
+/* CI158 ORBITAL QUICK AUDIO */
+function ciEclipseAudioState(){
+    return masterMuted?'off':musicOnlyMuted?'sfx':'on';
+}
+/* END CI158 ORBITAL QUICK AUDIO */
+
 function ciUpdateAudioControls(){
- const state=masterMuted?'off':musicOnlyMuted?'sfx':'on';
+ const state=ciEclipseAudioState();
  const label=masterMuted?'AUDIO OFF':musicOnlyMuted?'SFX ONLY':'AUDIO ON';
  const mb=$('#muteBtn'),hb=$('#homeAudioBtn');
  if(mb){mb.textContent=label;mb.dataset.audioState=state;mb.classList.toggle('muted',masterMuted)}
- [hb,$('#globalAudioBtn')].forEach(btn=>{if(btn){btn.dataset.audioState=state;btn.setAttribute('aria-label',label+' - change audio mode');const l=btn.querySelector('.command-audio-label');if(l)l.textContent=label}});
+ [hb,$('#globalAudioBtn'),...document.querySelectorAll('.ci-eclipse-audio')].forEach(btn=>{if(btn){btn.dataset.audioState=state;btn.setAttribute('aria-label',label+' - change audio mode');const l=btn.querySelector('.command-audio-label');if(l)l.textContent=label}});
 }
 function ciCycleAudioMode(){
  if(masterMuted){masterMuted=false;musicOnlyMuted=false}
@@ -3383,7 +3394,7 @@ function ciPrimeBootAudio(){
 function installMenuButtonAudio(){document.querySelectorAll('button').forEach(btn=>{if(btn.dataset.audioUi)return;btn.dataset.audioUi='1';btn.addEventListener('mouseenter',()=>{if(btn.disabled||!audioReady)return;const n=performance.now();if(n-lastHoverTone<45)return;lastHoverTone=n;sound('hover')});btn.addEventListener('pointerdown',()=>{audioUnlock();if(!btn.disabled){setTimeout(()=>sound('click'),0)}},{capture:true})})}
 installMenuButtonAudio();
 document.addEventListener('pointerdown',audioUnlock,{capture:true});document.addEventListener('touchstart',audioUnlock,{capture:true,passive:true});document.addEventListener('keydown',audioUnlock,{capture:true});function point(e){let p=$('#map').createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform($('#map').getScreenCTM().inverse())}function valid(p){return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)}function stopCollect(){if(ct)clearTimeout(ct);if(ci)clearInterval(ci);ct=ci=null;if(col)col.collecting=false;col=null;pct=0}function acquire(){if(verdantTrafficSel){verdantTrafficSel=null;updateSpotReport(null,false)}if(mirageSiteSel||mirageTrafficSel){mirageSiteSel=null;mirageTrafficSel=null;updateSpotReport(null,false)}C.isr++;tutorialAdvance('acquire');rec('ISR_CLICK',`mode=${A.mode} pos=${A.x.toFixed(1)},${A.y.toFixed(1)}`);stopCollect();sel=null;A.controlSelected=true;stallLogged=false;log('ISR CONTROL // ACQUIRED');sound('acquire');ui(true)}
-/* Controller flight integration - v0.11.6.158 */
+/* Controller flight integration - v0.11.6.159 */
 
 let ciControllerFlightArmed = false;
 
@@ -4356,6 +4367,12 @@ function ciControllerGameplayActions(input) {
 }
 
 function ciControllerFlightTick(now, dt) {
+    if(ciNarrativeModalActive() ||
+       ciNarrativeControllerOwned){
+        ciControllerFlightArmed=false;
+        ciControllerCursorHide();
+        return;
+    }
     const ci = window.CIController;
 
     if (!running || window.CP_MENU ||
@@ -4895,6 +4912,7 @@ function decide(a){
  if(!ok){sound('wrong');if(campaignMission==='05-01'&&target.maritime){log('UNSUPPORTED DISPOSITION // INTELLIGENCE INTEGRITY PENALTY');cpNotice('UNSUPPORTED CLASSIFICATION','Disposition conflicts with collected maritime ISR evidence. Intelligence integrity reduced.','intel')}}else if(!threat&&a==='CLEAR')sound('clear');
  cpDecisionFloat(target,ok);if(campaignMission==='TUTORIAL'&&ok){tutorialAdvance('decision');}
  target.done=true;ensureRing(target);resolved++;
+ if(ciEnforceTerrestrialIntegrity()){sel=null;ui(true);return;}
  if(ok){
    if(campaignMission==='01-01')cpCheck0101();
    else if(campaignMission==='01-02')cpCheck0102();
@@ -4903,7 +4921,7 @@ function decide(a){
    else if(campaignMission==='01-05')cpCheck0105();
    else if(/^02-/.test(campaignMission||''))cpCheckCampaign02();
  }
- if(/^05-0[1-5]$/.test(campaignMission||'')){if(!ok&&target.maritime&&campaignMission!=='05-01')cpTempestPenalty('Disposition conflicts with collected maritime evidence.');if(ok&&!['HOSTILE','IRREGULAR'].includes(target.truth)&&target.maritime)tempestMissionStats.benign.add(target.id);if(campaignMission==='05-01')cpCheck0501();else cpTempestCheck()}if(cpPolarisId())cpPolarisRecordResolution(target,ok);if(campaignMission==='ARCADE'&&integrity<=25&&!campaignFinished)arcadeFinish('INTELLIGENCE FAILURE');
+ if(/^05-0[1-5]$/.test(campaignMission||'')){if(!ok&&target.maritime&&campaignMission!=='05-01')cpTempestPenalty('Disposition conflicts with collected maritime evidence.');if(campaignFinished){sel=null;ui(true);return;}if(ok&&!['HOSTILE','IRREGULAR'].includes(target.truth)&&target.maritime)tempestMissionStats.benign.add(target.id);if(campaignMission==='05-01')cpCheck0501();else cpTempestCheck()}if(cpPolarisId())cpPolarisRecordResolution(target,ok);/* Arcade integrity enforced before completion checks. */
  sel=null;ui(true);
 }
 function compromise(){return B.reduce((a,b)=>a+b.exposure,0)/B.length}let cpRecoveryTimer=0;
@@ -5431,7 +5449,7 @@ if(stall&&!stallLogged){
  rec('STALL',`mode=${A.mode} pos=${A.x.toFixed(2)},${A.y.toFixed(2)} dest=${A.dest.x.toFixed(2)},${A.dest.y.toFixed(2)} age=${age} gap=${C.maxGap.toFixed(1)}`);
 }
 if(!$('#devPanel')?.open)return;
-$('#diagStatus').textContent=stall?'ISR STALL DETECTED':'NOMINAL';$('#diagStatus').classList.toggle('stall',stall);$('#diag1').textContent=`FPS ${C.fps} | RAF ${C.raf} | GAP ${Math.round(C.maxGap)}ms | ERR ${C.errors}`;$('#diag2').textContent=`ISR POINTER ${C.isr} | MAP POINTER ${C.map} | TRACK POINTER ${C.track} | ORDERS ${C.orders}`;$('#diag3').textContent=`MODE ${A.mode} | POS ${A.x.toFixed(1)},${A.y.toFixed(1)} | DEST ${valid(A.dest)?A.dest.x.toFixed(1)+','+A.dest.y.toFixed(1):'--'} | MOVE AGE ${age}ms`;let vv=window.visualViewport,vw=Math.round(window.innerWidth),vh=Math.round(window.innerHeight),vww=vv?Math.round(vv.width):vw,vvh=vv?Math.round(vv.height):vh,vs=vv?vv.scale:1;$('#viewportDiag').textContent=`VIEWPORT // ${vw}x${vh} -> ${vww}x${vvh} | SCALE ${vs.toFixed(2)}`;}function diagText(){return [`CONTACT IMMINENT v0.11.6.158 OA KESTREL / OA VANTAGE CAMPAIGN RUNTIME DIAGNOSTICS`,new Date().toISOString(),`running=${running} phase=${phase} score=${Math.round(score)} integrity=${integrity} compromise=${compromise().toFixed(2)}`,`fps=${C.fps} raf=${C.raf} maxGapMs=${C.maxGap.toFixed(1)} errors=${C.errors}`,`isrClicks=${C.isr} mapClicks=${C.map} trackClicks=${C.track} orders=${C.orders}`,`mode=${A.mode} pos=${A.x.toFixed(2)},${A.y.toFixed(2)} dest=${valid(A.dest)?A.dest.x.toFixed(2)+','+A.dest.y.toFixed(2):'--'} moveAgeMs=${Math.round(performance.now()-A.lastMove)}`,'','ROLLING DEBUG LOG',...dbg].join('\n')}async function copyDiag(){let t=diagText();try{await navigator.clipboard.writeText(t);log('DIAGNOSTICS // COPIED')}catch(e){rec('COPY_FAIL',String(e));let ta=document.createElement('textarea');ta.value=t;document.body.append(ta);ta.select();document.execCommand('copy');ta.remove();log('DIAGNOSTICS // COPIED')}}function saveDiag(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([diagText()],{type:'text/plain'}));a.download='contact-imminent-v0.11.6.158-debug.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),(cpFusionActive()?600:1000));log('DIAGNOSTICS // SAVED')}function cpFailKestrelTimeout(){
+$('#diagStatus').textContent=stall?'ISR STALL DETECTED':'NOMINAL';$('#diagStatus').classList.toggle('stall',stall);$('#diag1').textContent=`FPS ${C.fps} | RAF ${C.raf} | GAP ${Math.round(C.maxGap)}ms | ERR ${C.errors}`;$('#diag2').textContent=`ISR POINTER ${C.isr} | MAP POINTER ${C.map} | TRACK POINTER ${C.track} | ORDERS ${C.orders}`;$('#diag3').textContent=`MODE ${A.mode} | POS ${A.x.toFixed(1)},${A.y.toFixed(1)} | DEST ${valid(A.dest)?A.dest.x.toFixed(1)+','+A.dest.y.toFixed(1):'--'} | MOVE AGE ${age}ms`;let vv=window.visualViewport,vw=Math.round(window.innerWidth),vh=Math.round(window.innerHeight),vww=vv?Math.round(vv.width):vw,vvh=vv?Math.round(vv.height):vh,vs=vv?vv.scale:1;$('#viewportDiag').textContent=`VIEWPORT // ${vw}x${vh} -> ${vww}x${vvh} | SCALE ${vs.toFixed(2)}`;}function diagText(){return [`CONTACT IMMINENT v0.11.6.159 OA KESTREL / OA VANTAGE CAMPAIGN RUNTIME DIAGNOSTICS`,new Date().toISOString(),`running=${running} phase=${phase} score=${Math.round(score)} integrity=${integrity} compromise=${compromise().toFixed(2)}`,`fps=${C.fps} raf=${C.raf} maxGapMs=${C.maxGap.toFixed(1)} errors=${C.errors}`,`isrClicks=${C.isr} mapClicks=${C.map} trackClicks=${C.track} orders=${C.orders}`,`mode=${A.mode} pos=${A.x.toFixed(2)},${A.y.toFixed(2)} dest=${valid(A.dest)?A.dest.x.toFixed(2)+','+A.dest.y.toFixed(2):'--'} moveAgeMs=${Math.round(performance.now()-A.lastMove)}`,'','ROLLING DEBUG LOG',...dbg].join('\n')}async function copyDiag(){let t=diagText();try{await navigator.clipboard.writeText(t);log('DIAGNOSTICS // COPIED')}catch(e){rec('COPY_FAIL',String(e));let ta=document.createElement('textarea');ta.value=t;document.body.append(ta);ta.select();document.execCommand('copy');ta.remove();log('DIAGNOSTICS // COPIED')}}function saveDiag(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([diagText()],{type:'text/plain'}));a.download='contact-imminent-v0.11.6.159-debug.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),(cpFusionActive()?600:1000));log('DIAGNOSTICS // SAVED')}function cpFailKestrelTimeout(){
  if(campaignFinished)return;
  const id=campaignMission;
  if(!/^01-0[1-3]$/.test(id||''))return;
@@ -6102,7 +6120,102 @@ function ciEclipseCommendationFinalize(result,status){
     return awards;
 }
 
+/* CI158 ECLIPSE NARRATIVE LIFECYCLE */
+
+function ciNarrativeEclipseEligible(){
+    const context=ciEclipseMissionContext;
+
+    return Boolean(
+        ciNarrativeCampaignAdapter &&
+        context &&
+        context.mode==='CAMPAIGN' &&
+        context.missionId==='07-01' &&
+        context.persistenceAllowed===true &&
+        !devAccessActive() &&
+        !devProgressionSimulationActive() &&
+        !devProgressionBypassActive()
+    );
+}
+
+function ciNarrativeEclipseDeploy(continuation){
+    if(!ciNarrativeEclipseEligible()){
+        ciNarrativeEndOperation();
+        continuation();
+        return;
+    }
+
+    if(ciNarrativeDeploymentPending ||
+       ciNarrativeRuntimeAdapter?.busy())return;
+
+    const host=ciEclipseHost;
+    const context=ciEclipseMissionContext;
+
+    let continued=false;
+
+    ciNarrativeDeploymentPending=true;
+
+    const proceed=()=>{
+        if(continued)return;
+        continued=true;
+
+        ciNarrativeDeploymentPending=false;
+
+        if(ciEclipseHost!==host ||
+           ciEclipseMissionContext!==context ||
+           ciEclipseClosing)return;
+
+        continuation();
+    };
+
+    try{
+        ciNarrativeCampaignAdapter.deploy(
+            '07-01',proceed
+        );
+    }catch(error){
+        console.error('ECLIPSE narrative deployment',error);
+        ciNarrativeEndOperation();
+        proceed();
+    }
+}
+
+function ciNarrativeEclipseStarted(context){
+    if(!ciNarrativeEclipseEligible() ||
+       !context ||
+       context.mode!=='CAMPAIGN' ||
+       context.missionId!=='07-01' ||
+       context.persistenceAllowed!==true ||
+       !ciEclipseActive() ||
+       ciEclipseClosing)return;
+
+    ciNarrativeGameplayStarted('07-01');
+}
+function ciNarrativeEclipseOutcome(status){
+    if(!ciNarrativeCampaignAdapter)return;
+
+    if(status!=='CAMPAIGN_COMPLETE' &&
+       status!=='CAMPAIGN_ALREADY_COMPLETE')return;
+
+    if(!ciNarrativeEclipseEligible())return;
+
+    try{
+        ciNarrativeCampaignAdapter.complete(
+            '07-01','DEFEAT',()=>{}
+        );
+    }catch(error){
+        console.error('ECLIPSE narrative completion',error);
+    }
+}
+
+/* END CI158 ECLIPSE NARRATIVE LIFECYCLE */
 function ciEclipseFinalizeOutcome(result){
+    if(result?.outcome==="INTELLIGENCE_FAILURE"){
+        if(!ciEclipseActive() || ciEclipseClosing ||
+           ciEclipseScene?.outcome?.()!==result){
+            return "IGNORED";
+        }
+        ciNarrativeEndOperation();
+        return "INTELLIGENCE_FAILURE";
+    }
     const status=ciEclipsePersistOutcome(result);
 
     try{
@@ -6110,6 +6223,8 @@ function ciEclipseFinalizeOutcome(result){
     }catch(error){
         console.error('ECLIPSE commendation integration',error);
     }
+
+    ciNarrativeEclipseOutcome(status);
 
     return status;
 }
@@ -6121,7 +6236,9 @@ function ciEclipsePersistOutcome(result){
 
     if(!ciEclipseActive() || ciEclipseClosing ||
        !context || !reported ||
-       result.outcome!=='DEFEAT'){
+       result.outcome!=='DEFEAT' ||
+       (result.friendlyDestroyed || 0)>0 ||
+       (result.neutralDestroyed || 0)>0){
         return 'IGNORED';
     }
 
@@ -6296,7 +6413,7 @@ function ciEclipseContactRefresh(el,front){
     }
 }
 
-function ciEclipseRestore(){
+function ciEclipseRestore(){ciNarrativeEndOperation();
     ciEclipseAARCleanup();
     if(document.body.classList.contains(
         'ci-eclipse-shared-command-hold'
@@ -6567,6 +6684,18 @@ function ciEclipseAARShow(result,presentation,activate){
         kicker.textContent=presentation.kicker;
         title.textContent=presentation.title;
 
+        if(result.outcome==="INTELLIGENCE_FAILURE"){
+            const violationDetail=document.createElement("div");
+            violationDetail.className="result-body";
+            violationDetail.textContent=
+                "ENGAGEMENT VIOLATION // FRIENDLY DESTROYED: "+
+                result.friendlyDestroyed+
+                " // NEUTRAL DESTROYED: "+result.neutralDestroyed+
+                " // SHIELD: "+Math.ceil(result.shieldRemaining)+"%"+
+                " // HULL: "+Math.ceil(result.hullRemaining)+"%";
+            body.appendChild(violationDetail);
+        }
+
         for(const button of buttons){
             button.textContent=actions[button.id][1];
             button.disabled=false;
@@ -6599,6 +6728,8 @@ function ciEclipseAARShow(result,presentation,activate){
 }
 
 function ciEclipseAARAction(action){
+    if(ciNarrativeModalActive())return false;
+
     const session=ciEclipseAARSession;
 
     if(!session||session.actionTaken||
@@ -6652,6 +6783,47 @@ function ciEclipseRedeploy(){
         return false;
     }
 
+    if(!ciNarrativeEclipseEligible()){
+        ciNarrativeEndOperation();
+        return ciNarrativeOriginalEclipseRedeploy();
+    }
+
+    if(ciNarrativeDeploymentPending ||
+       ciNarrativeRuntimeAdapter?.busy()){
+        return false;
+    }
+
+    const previous=ciEclipseScene;
+    const host=ciEclipseHost;
+
+    let accepted=true;
+
+    ciNarrativeEclipseDeploy(()=>{
+        if(ciEclipseScene!==previous ||
+           ciEclipseHost!==host ||
+           ciEclipseClosing){
+            accepted=false;
+            ciNarrativeEndOperation();
+            return;
+        }
+
+        accepted=ciNarrativeOriginalEclipseRedeploy();
+
+        if(!accepted){
+            ciNarrativeEndOperation();
+        }
+    });
+
+    return accepted;
+}
+
+function ciNarrativeOriginalEclipseRedeploy(){
+    if(!ciEclipseActive() || ciEclipseClosing ||
+       (!ciEclipseScene?.outcome?.() &&
+        !ciEclipseScene?.paused?.())){
+        return false;
+    }
+
     const host=ciEclipseHost;
     const previous=ciEclipseScene;
     ciEclipseAARCleanup();
@@ -6664,6 +6836,9 @@ function ciEclipseRedeploy(){
 
         ciEclipseScene=window.CIEclipse.mount(host,{
             missionContext:ciEclipseMissionContext,
+            onDeploymentComplete:ciNarrativeEclipseStarted,
+            getAudioState:ciEclipseAudioState,
+            onAudioCycle:ciCycleAudioMode,
             onOutcome:ciEclipseFinalizeOutcome,
             onShowOutcome:ciEclipseAARShow,
             onExit:ciEclipseRestore,
@@ -7108,13 +7283,13 @@ function ciEclipseBeginTransition(host,originX,originY){
             '<div class="ci-eclipse-intercept-rule" aria-hidden="true"></div>'+
             '</div>';
 
-        host.appendChild(transition);
+        /* Transition attachment deferred until narrative continuation. */
 
         const reduced=window.matchMedia(
             '(prefers-reduced-motion: reduce)'
         ).matches;
 
-        ciEclipseTransitionTimer=setTimeout(()=>{
+        ciNarrativeEclipseDeploy(()=>{host.appendChild(transition);ciEclipseTransitionTimer=setTimeout(()=>{
             ciEclipseTransitionTimer=null;
 
             if(ciEclipseHost!==host || ciEclipseClosing){
@@ -7133,6 +7308,9 @@ function ciEclipseBeginTransition(host,originX,originY){
 
                 ciEclipseScene=window.CIEclipse.mount(host,{
                     missionContext:ciEclipseMissionContext,
+            onDeploymentComplete:ciNarrativeEclipseStarted,
+            getAudioState:ciEclipseAudioState,
+            onAudioCycle:ciCycleAudioMode,
             onOutcome:ciEclipseFinalizeOutcome,
             onShowOutcome:ciEclipseAARShow,
                     onExit:ciEclipseRestore,
@@ -7144,7 +7322,7 @@ function ciEclipseBeginTransition(host,originX,originY){
                 console.error('ECLIPSE transition:',error);
                 ciEclipseRestore();
             }
-        },reduced?120:1600);
+        },reduced?120:1600);});
 
         return true;
 
@@ -7321,6 +7499,180 @@ function ciEclipseControllerOwn(controller){
 
     return true;
 }
+
+/* CI158 NARRATIVE CONTROLLER OWNERSHIP */
+let ciNarrativeControllerOwned=false;
+const ciNarrativeKeyboardHeld=new Set();
+
+function ciNarrativeModalActive(){
+    return Boolean(
+        ciNarrativeRuntimeAdapter &&
+        ciNarrativeRuntimeAdapter.busy()
+    );
+}
+
+function ciNarrativeClearControllerInputs(){
+    ciControllerFlightArmed=false;
+    ciControllerCursorHide();
+
+    ciEclipseExitArmed=false;
+    ciEclipseSelectorArmed=false;
+
+    ciEclipseScene?.clearEwoInput?.();
+    ciEclipseScene?.clearFlightInput?.();
+    ciEclipseScene?.clearHeadingInput?.();
+    ciEclipseScene?.clearTriggerInput?.();
+}
+
+function ciNarrativeControllerOwn(controller){
+    const active=ciNarrativeModalActive();
+
+    if(!active){
+        if(!ciNarrativeControllerOwned)return false;
+
+        ciNarrativeControllerOwned=false;
+        controller?.reset();
+        ciNarrativeClearControllerInputs();
+        return true;
+    }
+
+    if(!ciNarrativeControllerOwned){
+        ciNarrativeControllerOwned=true;
+
+        controller?.reset();
+        ciNarrativeClearControllerInputs();
+
+        window.CIControllerMenu?.leave();
+        ciControllerMenuOwner=null;
+        ciMenuHintClear();
+
+        return true;
+    }
+
+    if(!controller)return true;
+
+    if(document.hidden || !document.hasFocus()){
+        controller.reset();
+        return true;
+    }
+
+    const input=controller.poll();
+
+    if(!input || !input.connected || !input.profile){
+        return true;
+    }
+
+    const pressed=input.pressed || {};
+
+    const mappings=[
+        ['B','back'],
+        ['A','confirm'],
+        ['UP','up'],
+        ['DOWN','down'],
+        ['LEFT','left'],
+        ['RIGHT','right']
+    ];
+
+    for(const [button,action] of mappings){
+        if(!pressed[button])continue;
+
+        ciNarrativeRuntimeAdapter.handleAction(action);
+
+        if(!ciNarrativeModalActive()){
+            controller.reset();
+            ciNarrativeClearControllerInputs();
+        }
+
+        break;
+    }
+
+    return true;
+}
+
+function ciNarrativeKeyboardAction(event){
+    const active=ciNarrativeModalActive();
+    const key=event.code || event.key;
+
+    if(!active && !ciNarrativeKeyboardHeld.has(key)){
+        return;
+    }
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    if(event.type==='keyup'){
+        ciNarrativeKeyboardHeld.delete(key);
+        return;
+    }
+
+    if(!active || event.repeat ||
+       ciNarrativeKeyboardHeld.has(key)){
+        return;
+    }
+
+    ciNarrativeKeyboardHeld.add(key);
+
+    const actions={
+        Escape:'back',
+        Enter:'confirm',
+        ' ':'confirm',
+        ArrowUp:'up',
+        ArrowDown:'down',
+        ArrowLeft:'left',
+        ArrowRight:'right'
+    };
+
+    const action=event.key==='Tab'?(event.shiftKey?'left':'right'):actions[event.key];
+
+    if(action){
+        ciNarrativeRuntimeAdapter.handleAction(action);
+    }
+}
+
+window.addEventListener(
+    'keydown',
+    ciNarrativeKeyboardAction,
+    {capture:true}
+);
+
+window.addEventListener(
+    'keyup',
+    ciNarrativeKeyboardAction,
+    {capture:true}
+);
+
+window.addEventListener('blur',()=>{
+    ciNarrativeKeyboardHeld.clear();
+});
+
+/* END CI158 NARRATIVE CONTROLLER OWNERSHIP */
+
+/* CI158 NARRATIVE AAR NAVIGATION ISOLATION */
+function ciNarrativeAARClickGuard(event){
+    if(!ciNarrativeModalActive())return;
+
+    const button=event.target?.closest?.('button');
+
+    if(!button)return;
+
+    if(![
+        'resultContinue',
+        'resultRetry',
+        'resultReturnCommand',
+        'arcadeRedeploy',
+        'arcadeMenuBtn'
+    ].includes(button.id))return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+}
+
+window.addEventListener(
+    'click',
+    ciNarrativeAARClickGuard,
+    {capture:true}
+);
+/* END CI158 NARRATIVE AAR NAVIGATION ISOLATION */
 
 window.addEventListener('keydown',event=>{
     if(!ciEclipseActive())return;
@@ -8271,6 +8623,10 @@ function ciControllerMenuSchedule() {
             ciFpsMenuTick(root,now);
             const menu = window.CIControllerMenu;
             const controller = window.CIController;
+
+            if(ciNarrativeControllerOwn(controller)){
+                return;
+            }
 
             if(ciEclipseControllerOwn(controller)){
                 return;
@@ -10112,12 +10468,238 @@ if(campaignMission==='RETRO'){
 }}else if(campaignMission==='ARCADE'){arcadeThreatLevel=1+Math.floor(elapsed/75);if(arcadeThreatLevel!==phase){phase=arcadeThreatLevel;let nm='THREAT LEVEL '+arcadeThreatLevel;ciRenderText($('#phase'),headerMissionTitle());ciThreatEscalationNotice(nm);sound('level');log(nm)}let s=Math.floor(elapsed);ciRenderText($('#clock'),String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'))}else if(/^05-0[1-5]$/.test(campaignMission||'')){let seconds=Math.floor(elapsed);ciRenderText($('#clock'),String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'));ciRenderText($('#phase'),headerMissionTitle())}else if(/^04-0[1-5]$/.test(campaignMission||'')){ciRenderText($('#phase'),headerMissionTitle());let missionSeconds=Math.floor(elapsed);ciRenderText($('#clock'),String(Math.floor(missionSeconds/60)).padStart(2,'0')+':'+String(missionSeconds%60).padStart(2,'0'))}else if(/^03-0[1-5]$/.test(campaignMission||'')){ciRenderText($('#phase'),headerMissionTitle())}else{if(np!==phase){phase=np;let nm=phase===2?'PHASE II // CONTEST':'PHASE III // DOMINATE';ciRenderText($('#phase'),headerMissionTitle());log(nm)}let s=Math.ceil(left);ciRenderText($('#clock'),String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'))}if(campaignMission!=='ARCADE'&&campaignMission!=='RETRO'&&campaignMission!=='TUTORIAL'&&!/^05-0[1-5]$/.test(campaignMission||'')&&!/^0[34]-/.test(campaignMission||'')&&left<=0)finish();else{ci157ArcadeContactLifecycle(dt);let p=parms();if(campaignMission!=='TUTORIAL'&&!/^05-0[1-5]$/.test(campaignMission||'')&&!/^0[34]-/.test(campaignMission||'')&&(now-lastSpawn)/1000>=p.gap&&T.filter(t=>!t.done).length<p.cap){spawn();lastSpawn=now}T.forEach(t=>{if(t.done||t.stationary||t.maritime)return;t.x+=t.vx*dt;t.y+=t.vy*dt;if(t.x<35||t.x>865)t.vx*=-1;if(t.y<35||t.y>615)t.vy*=-1});naiTick(now);enemy(dt);cpContestedTick(dt);cpIntelDropTick();cpCyberTick();reconstitutionTick(now);cpTrackStallGuard();ciControllerFlightTick(now,dt);ciGameplayPromptRefresh(now);ciContextHintRefresh(now);if(!running||window.CP_MENU||window.CP_PAUSED)return;const postureTarget=(A.mode==='LOITER'||A.mode==='LOITER_ENTRY'||A.mode==='LOITER_APPROACH')?.75:1;A.sensorPosture+=(postureTarget-A.sensorPosture)*Math.min(1,dt/.65);if(A.mode==='LOITER_EXIT'&&valid(A.dest)){const desired=H(A.dest.x-A.x,A.dest.y-A.y),delta=cpHeadingDelta(A.heading,desired),maxTurn=(A.exitTurnCommitted?95:110)*dt;let remaining=Math.abs(delta);if(A.exitTurnCommitted){const dir=A.exitTurnDir||1;remaining=dir>0?(desired-A.heading+360)%360:(A.heading-desired+360)%360;const turn=Math.min(maxTurn,remaining);A.heading=(A.heading+dir*turn+360)%360}else A.heading=(A.heading+Math.max(-maxTurn,Math.min(maxTurn,delta))+360)%360;const rad=A.heading*Math.PI/180,step=cpEffectiveISRSpeed()*dt;A.x+=Math.sin(rad)*step;A.y-=Math.cos(rad)*step;A.lastMove=now;stallLogged=false;const exitAge=now-(A.exitStarted||now),aligned=A.exitTurnCommitted?remaining<7:Math.abs(delta)<7;if(exitAge>=220&&aligned){const committed=A.exitTurnCommitted;A.loiterCenter=null;A.exitTurnCommitted=false;A.exitTurnDir=0;A.mode='ENROUTE';ciRadioEvent('isrOrbitExit');rec('LOITER_EXIT_COMPLETE',`heading=${A.heading.toFixed(1)} delta=${delta.toFixed(1)} age=${Math.round(exitAge)}${committed?' committed-turn':''}`)}else if(now>=A.exitUntil&&exitAge%1000<60){rec('LOITER_EXIT_HOLD',`heading=${A.heading.toFixed(1)} target=${desired.toFixed(1)} remaining=${remaining.toFixed(1)}`)}}else if(A.mode==='ENROUTE'&&valid(A.dest)){const rx=57,ry=32,approach=108;let dx=A.dest.x-A.x,dy=A.dest.y-A.y,d=Math.hypot(dx,dy);if(d<=approach){A.loiterCenter={x:A.dest.x,y:A.dest.y};let th=Math.atan2((A.y-A.dest.y)/ry,(A.x-A.dest.x)/rx);if(!Number.isFinite(th))th=0;const tangentHeading=dir=>H(-rx*Math.sin(th)*dir,ry*Math.cos(th)*dir),cw=tangentHeading(1),ccw=tangentHeading(-1);A.loiterDir=Math.abs(cpHeadingDelta(A.heading,cw))<=Math.abs(cpHeadingDelta(A.heading,ccw))?1:-1;A.approachAngle=th;A.mode='LOITER_APPROACH';ciRadioEvent('isrOrbitEntry');A.lastMove=now;stallLogged=false;rec('LOITER_APPROACH',`distance=${d.toFixed(2)} dir=${A.loiterDir>0?'CW':'CCW'} heading=${A.heading.toFixed(1)}`)}else{A.heading=H(dx,dy);let q=Math.min(cpEffectiveISRSpeed()*dt,Math.max(.08,d-approach)),ox=A.x,oy=A.y;A.x+=dx/d*q;A.y+=dy/d*q;if(Math.hypot(A.x-ox,A.y-oy)>.0001){A.lastMove=now;stallLogged=false}}}else if(A.mode==='LOITER_APPROACH'&&valid(A.loiterCenter)){const rx=57,ry=32,base=cpEffectiveISRSpeed(),loiterSpeed=base*.70,tx=A.loiterCenter.x+Math.cos(A.approachAngle)*rx,ty=A.loiterCenter.y+Math.sin(A.approachAngle)*ry,dx=tx-A.x,dy=ty-A.y,d=Math.hypot(dx,dy),desired=d>2?H(dx,dy):H(-rx*Math.sin(A.approachAngle)*A.loiterDir,ry*Math.cos(A.approachAngle)*A.loiterDir),delta=cpHeadingDelta(A.heading,desired),maxTurn=105*dt;A.heading+=Math.max(-maxTurn,Math.min(maxTurn,delta));const centerD=Math.hypot(A.x-A.loiterCenter.x,A.y-A.loiterCenter.y),blend=Math.max(0,Math.min(1,(centerD-59)/(108-59))),speed=loiterSpeed+(base-loiterSpeed)*blend,rad=A.heading*Math.PI/180,step=Math.min(speed*dt,Math.max(.35,d));A.x+=Math.sin(rad)*step;A.y-=Math.cos(rad)*step;A.lastMove=now;stallLogged=false;if(d<=3.5&&Math.abs(cpHeadingDelta(A.heading,H(-rx*Math.sin(A.approachAngle)*A.loiterDir,ry*Math.cos(A.approachAngle)*A.loiterDir)))<24){A.loiterAngle=A.approachAngle;A.dest=null;A.mode='LOITER';ciRadioEvent('arrival');rec('LOITER_CAPTURE',`dir=${A.loiterDir>0?'CW':'CCW'} merge=${d.toFixed(2)}`)}}else if(A.mode==='LOITER_ENTRY'&&valid(A.loiterCenter)){const rx=57,ry=32;A.loiterAngle=Math.atan2((A.y-A.loiterCenter.y)/ry,(A.x-A.loiterCenter.x)/rx);if(!Number.isFinite(A.loiterAngle))A.loiterAngle=0;A.dest=null;A.mode='LOITER';A.lastMove=now;stallLogged=false}else if(A.mode==='LOITER'&&valid(A.loiterCenter)){const rx=57,ry=32,loiterSpeed=cpEffectiveISRSpeed()*.70,omega=loiterSpeed/Math.max(1,(rx+ry)*.5);A.loiterAngle=(A.loiterAngle+(A.loiterDir||1)*omega*dt)%(Math.PI*2);const nx=A.loiterCenter.x+Math.cos(A.loiterAngle)*rx,ny=A.loiterCenter.y+Math.sin(A.loiterAngle)*ry,dx=nx-A.x,dy=ny-A.y;if(Math.hypot(dx,dy)>.01)A.heading=H(dx,dy);A.x=nx;A.y=ny;A.lastMove=now;stallLogged=false}}}if(running){mirageTick(dt);verdantSmartTick(dt);verdantTrafficTick(dt);cpTempestVesselTick(dt);cpTempestMissionTick(dt,now);cpPriorityNAITick(now);vantageAffinityTick(now);updateTrackMemory(now);networkTick(now);}if(/^02-/.test(campaignMission||''))cpCheckCampaign02();geometry();ui();diagnostic(now);ciGameplaySchedule()}function supplyTargetFromPoint(p){if(!supplyRepairMode||supplyPackages<1||!valid(p))return false;const candidates=B.filter(b=>b.degraded&&!b.reconstituting).map(b=>({b,d:Math.hypot(b.x-p.x,b.y-p.y)})).sort((a,b)=>a.d-b.d);if(!candidates.length)return false;const hit=candidates[0];if(hit.d>62){cpNotice('SUPPLY TARGETING','SELECT A HIGHLIGHTED DEGRADED SITE','intel');return false;}reconstituteSite(hit.b);return true}
 $('#map').addEventListener('pointerdown',e=>{if(!running||!supplyRepairMode)return;const p=point(e);if(supplyTargetFromPoint(p)){e.preventDefault();e.stopImmediatePropagation();}},true);
 function cpTrackUnderISRPointer(e){if(!running)return null;const p=point(e);return T.filter(t=>!t.done&&t.el?.getAttribute('visibility')!=='hidden').map(t=>({t,d:Math.hypot(t.x-p.x,t.y-p.y)})).filter(o=>o.d<=34).sort((a,b)=>a.d-b.d)[0]?.t||null}
-$('#asset').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!running)return;const t=cpTrackUnderISRPointer(e);if(t){C.track++;rec('TRACK_THROUGH_ISR',`${t.id} mode=${A.mode}`);sel=t;ui(true);return}acquire()});$('#map').addEventListener('pointerdown',e=>{e.preventDefault();if(verdantTrafficSel){verdantTrafficSel=null;updateSpotReport(null,false)}if(mirageSiteSel||mirageTrafficSel){mirageSiteSel=null;mirageTrafficSel=null;updateSpotReport(null,false)}C.map++;rec('MAP_POINTER',`mode=${A.mode}`);if(!running)return;if(passiveDeployMode){passivePlace(point(e));return}if(ewoTargetMode){ewoFire(point(e));return}if(!A.controlSelected)return;order(point(e));ui(true)});function actionPointer(el,fn){el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn();requestAnimationFrame(()=>el.blur())});el.addEventListener('click',e=>e.preventDefault())}actionPointer($('#collect'),collect);actionPointer($('#isrTask'),()=>{if(A.controlSelected){A.controlSelected=false;ui(true)}else acquire()});actionPointer($('#clear'),()=>decide('CLEAR'));actionPointer($('#intercept'),()=>decide('INTERCEPT'));actionPointer($('#tempestPriority'),cpTempestPrioritize);actionPointer($('#assessRoutine'),()=>mirageSelectJudgment('ROUTINE'));actionPointer($('#assessElevated'),()=>mirageSelectJudgment('ELEVATED'));actionPointer($('#assessWarning'),()=>mirageSelectJudgment('WARNING'));actionPointer($('#mirageSubmitJudgment'),mirageConfirmAssessment);actionPointer($('#mirageReturnToMap'),mirageCloseAssessment);actionPointer($('#mirageReopenAssessment'),mirageShowAssessment);actionPointer($('#passiveDeploy'),passiveToggleDeploy);actionPointer($('#ewoSweep'),ewoSweep);actionPointer($('#supplyUse'),supplyActivate);function deploy(){ciMissionAssistReset();$('#operationalReferenceMenu')?.classList.add('hidden');ciControllerManualEnabled=true;ciControllerClearIntelFocus();ciControllerPauseStop();ciControllerCursorHide();ciControllerFlightArmed=false;window.CIController?.reset();window.CP_MENU=false;window.CP_PAUSED=false;ciGameplayDeploy();ciRuntimeInvalidate();ciEnvironmentBeginOperation();ciRadioResetOperation();ciRadioThreatReset();ciCommendationBeginOperation();cpRenderStrategicPriorityNAI();stopCollect();passiveReset();cpCyberReset();Object.assign(C,{raf:0,isr:0,map:0,track:0,orders:0,errors:0,lastRaf:performance.now(),maxGap:0,fps:0,fpsFrames:0,fpsAt:performance.now()});dbg=[];rec('DEPLOY','diagnostic session started');T.forEach(t=>{t.el?.remove();t.ring?.remove();t.lkp?.g?.remove()});T=[];sel=null;next=1;score=0;integrity=100;decisionCorrect=0;decisionTotal=0;resolved=0;ints=0;phase=1;campaignStationarySpawned=0;stallLogged=false;Object.assign(A,{x:145,y:510,dest:null,mode:'IDLE',heading:0,lastMove:performance.now(),loiterCenter:null,loiterAngle:0,loiterDir:1,approachAngle:0,exitUntil:0,exitStarted:0,exitTurnDir:0,exitTurnCommitted:false,sensorPosture:1,controlSelected:false});if(/^04-0[1-5]$/.test(campaignMission||'')){verdantSmartActive=false;Object.assign(A,{x:450,y:610,dest:null,mode:'IDLE',heading:0,lastMove:performance.now()});mirageReset();updateSpotReport(null,false);}else if(/^03-0[1-5]$/.test(campaignMission||'')){const vc=VERDANT_DEPLOY[campaignMission];verdantSmartActive=true;verdantTrafficSel=null;Object.assign(A,{x:vc.isr.x,y:vc.isr.y,dest:null,mode:'IDLE',heading:0,lastMove:performance.now()});verdantMissionReset();verdantResetSmartRoutes();verdantTrafficReset();updateSpotReport(null,false);}else if(campaignMission==='TUTORIAL'){Object.assign(A,{x:450,y:560,dest:null,mode:'IDLE',heading:0,lastMove:performance.now()});verdantSmartActive=false;}else{verdantSmartActive=false;}cpTempestVesselInit();$('#phase').textContent=headerMissionTitle();if(/^03-0[1-5]$/.test(campaignMission||''))verdantMissionProgress();$('#log').textContent='';$('#enemyRings').textContent='';let lk=$('#lastKnownPositions');if(lk)lk.textContent='';let df=$('#decisionFeedback');if(df)df.textContent='';$('#end').classList.remove('show');initBlue();running=false;$('#clock').textContent=(campaignMission==='ARCADE'||campaignMission==='RETRO')?'00:00':campaignMission==='TUTORIAL'?'TRAIN':/^03-0[1-5]$/.test(campaignMission||'')?'':'03:00';if(/^03-0[1-5]$/.test(campaignMission||''))verdantUpdateHud();let n=campaignMission==='TUTORIAL'?1:5;ciRadioMissionStandby();banner(campaignMission==='TUTORIAL'?'TRAINING ENVIRONMENT':String(n),700);const deploymentGeneration=ciRuntimeGeneration,deploymentMission=campaignMission;function countdownStep(){if(!ciRuntimeCurrent(deploymentGeneration,deploymentMission))return;n--;if(n>0){banner(String(n),700);ciDeploymentSchedule(countdownStep,850)}else{banner(campaignMission==='TUTORIAL'?'TRAINING // SYSTEMS ONLINE':campaignMission==='RETRO'?'SURVIVE':'PREPARE THE OPERATIONAL ENVIRONMENT',1600);if(campaignMission==='TUTORIAL'){ciRadioEvent('training')}else if(campaignMission!=='RETRO'){ciRadioEvent('prepare')}ciDeploymentSchedule(()=>{if(!ciRuntimeCurrent(deploymentGeneration,deploymentMission))return;running=true;A.mode='ON_STATION';ciRadioHangarDeployment();start=performance.now();lastSpawn=start;A.lastMove=start;if(campaignMission!=='TUTORIAL'){ciRadioEvent('commence')}if(campaignMission!=='RETRO')ciRadioEvent('isrOperational');if(campaignMission==='01-02'){spawn(false);spawn(true);spawn(true)}else if(/^06-0[1-5]$/.test(campaignMission||'')){spawn();spawn();spawn()}
+$('#asset').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!running)return;const t=cpTrackUnderISRPointer(e);if(t){C.track++;rec('TRACK_THROUGH_ISR',`${t.id} mode=${A.mode}`);sel=t;ui(true);return}acquire()});$('#map').addEventListener('pointerdown',e=>{e.preventDefault();if(verdantTrafficSel){verdantTrafficSel=null;updateSpotReport(null,false)}if(mirageSiteSel||mirageTrafficSel){mirageSiteSel=null;mirageTrafficSel=null;updateSpotReport(null,false)}C.map++;rec('MAP_POINTER',`mode=${A.mode}`);if(!running)return;if(passiveDeployMode){passivePlace(point(e));return}if(ewoTargetMode){ewoFire(point(e));return}if(!A.controlSelected)return;order(point(e));ui(true)});function actionPointer(el,fn){el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn();requestAnimationFrame(()=>el.blur())});el.addEventListener('click',e=>e.preventDefault())}actionPointer($('#collect'),collect);actionPointer($('#isrTask'),()=>{if(A.controlSelected){A.controlSelected=false;ui(true)}else acquire()});actionPointer($('#clear'),()=>decide('CLEAR'));actionPointer($('#intercept'),()=>decide('INTERCEPT'));actionPointer($('#tempestPriority'),cpTempestPrioritize);actionPointer($('#assessRoutine'),()=>mirageSelectJudgment('ROUTINE'));actionPointer($('#assessElevated'),()=>mirageSelectJudgment('ELEVATED'));actionPointer($('#assessWarning'),()=>mirageSelectJudgment('WARNING'));actionPointer($('#mirageSubmitJudgment'),mirageConfirmAssessment);actionPointer($('#mirageReturnToMap'),mirageCloseAssessment);actionPointer($('#mirageReopenAssessment'),mirageShowAssessment);actionPointer($('#passiveDeploy'),passiveToggleDeploy);actionPointer($('#ewoSweep'),ewoSweep);actionPointer($('#supplyUse'),supplyActivate);/* CI158 NARRATIVE LIFECYCLE BRIDGE
+ * Inactive until explicit runtime initialization.
+ */
+var ciNarrativeCampaignAdapter=null;
+var ciNarrativeRuntimeAdapter=null;
+var ciNarrativeDeploymentPending=false;
+/* CI158 NARRATIVE RUNTIME INITIALIZATION */
+
+function ciNarrativeAuthority(mission,event){
+    const developer=Boolean(devAccessActive());
+    const simulated=Boolean(devProgressionSimulationActive());
+    const bypass=Boolean(devProgressionBypassActive());
+    let authorized=false;
+    if(!developer && !simulated && !bypass){
+        if(event==="reconciliation"){
+            authorized=true;
+        }else if(mission==="07-01"){
+            const context=ciEclipseMissionContext;
+            authorized=Boolean(
+                context &&
+                context.mode==="CAMPAIGN" &&
+                context.missionId==="07-01" &&
+                context.persistenceAllowed===true
+            );
+        }else if(ciNarrativeTerrestrialMission(mission)){
+            authorized=Boolean(
+                campaignMission===mission &&
+                campaignMissionUnlocked(mission)
+            );
+        }
+    }
+    return {mode:"campaign",authorized,simulated,developer,bypass};
+}
+
+/* CI158 MAIN MENU ARCHIVE NOTIFICATION */
+function ciNarrativeRefreshArchiveNotice(progress){
+    const button=document.getElementById("ciNarrativeArchiveBtn");
+    if(!button || !progress)return false;
+
+    const unread=progress.unreadSnapshot();
+    const pending=unread.reports.length>0 || unread.comics.length>0;
+
+    let badge=document.getElementById("ciNarrativeArchiveNew");
+
+    if(!badge){
+        badge=document.createElement("span");
+        badge.id="ciNarrativeArchiveNew";
+        badge.className="ci-archive-new-badge ci-archive-menu-new";
+        badge.textContent="NEW";
+        badge.setAttribute("aria-hidden","true");
+        button.appendChild(badge);
+    }
+
+    badge.hidden=!pending;
+    button.classList.toggle("ci-archive-has-new",pending);
+
+    if(pending){
+        button.setAttribute("aria-label","INTELLIGENCE ARCHIVE // NEW");
+    }else{
+        button.removeAttribute("aria-label");
+    }
+
+    return pending;
+}
+/* END CI158 MAIN MENU ARCHIVE NOTIFICATION */
+
+function ciNarrativeInitialize(){
+    if(ciNarrativeRuntimeAdapter && ciNarrativeCampaignAdapter){
+        return true;
+    }
+    try{
+        const data=window.CI_NARRATIVE_DATA;
+        const progress=window.CI_NARRATIVE_PROGRESS.createProgress({
+            data,storage:localStorage
+        });
+        const reader=window.CI_NARRATIVE_READER.createReader({
+            data,document
+        });
+        const reports=window.CI_NARRATIVE_REPORTS.createReports({
+            data,progress
+        });
+        const comms=window.CI_NARRATIVE_COMMS.createComms({
+            data,progress,document,
+            schedule:(fn,ms)=>setTimeout(fn,ms),
+            cancel:id=>clearTimeout(id)
+        });
+        const archive=window.CI_NARRATIVE_ARCHIVE.createArchive({
+            data,progress,reports,document,
+            replayComic:(id,onClose)=>reader.open(id,{
+                replay:true,onClose
+            })
+        });
+        const runtime=window.CI_NARRATIVE_RUNTIME.createRuntime({
+            data,progress,reader,reports,comms,archive
+        });
+        const campaign=window.CI_NARRATIVE_CAMPAIGN.createCampaign({
+            runtime,storage:localStorage,
+            authority:ciNarrativeAuthority
+        });
+        ciNarrativeRuntimeAdapter=runtime;
+        ciNarrativeCampaignAdapter=campaign;
+
+        progress.subscribeUnread(()=>{
+            ciNarrativeRefreshArchiveNotice(progress);
+        });
+
+        ciNarrativeReconcile();
+        ciNarrativeRefreshArchiveNotice(progress);
+        return true;
+    }catch(error){
+        ciNarrativeRuntimeAdapter=null;
+        ciNarrativeCampaignAdapter=null;
+        console.error("Narrative runtime initialization",error);
+        return false;
+    }
+}
+
+function ciNarrativeReconcile(){
+    if(!ciNarrativeCampaignAdapter)return null;
+    try{
+        const authority=ciNarrativeAuthority("01-01","reconciliation");
+        if(!authority.authorized)return null;
+        const result=ciNarrativeCampaignAdapter.reconcile();
+        if(!result || result.accepted!==true){
+            console.error("Narrative reconciliation",result?.reason || "unexpected-result");
+        }
+        return result;
+    }catch(error){
+        console.error("Narrative reconciliation",error);
+        return null;
+    }
+}
+
+/* END CI158 NARRATIVE RUNTIME INITIALIZATION */
+
+
+function ciNarrativeTerrestrialMission(id){
+    return /^0[1-6]-0[1-5]$/.test(String(id||''));
+}
+
+function ciNarrativeEndOperation(){
+    ciNarrativeDeploymentPending=false;
+
+    if(ciNarrativeCampaignAdapter){
+        try{
+            ciNarrativeCampaignAdapter.end();
+        }catch(error){
+            console.error('Narrative operation cleanup',error);
+        }
+    }
+}
+
+function ciNarrativeObserveWrite(key,value){
+    if(!ciNarrativeCampaignAdapter)return;
+
+    try{
+        ciNarrativeCampaignAdapter.observeWrite(key,value);
+    }catch(error){
+        console.error('Narrative persistence observation',error);
+    }
+}
+
+function ciNarrativeGameplayStarted(mission){
+    if(!ciNarrativeCampaignAdapter)return;
+
+    try{
+        ciNarrativeCampaignAdapter.started(mission);
+    }catch(error){
+        console.error('Narrative gameplay commencement',error);
+    }
+}
+
+function ciNarrativeTerrestrialOutcome(victory){
+    if(!ciNarrativeCampaignAdapter ||
+       !ciNarrativeTerrestrialMission(campaignMission))return;
+
+    try{
+        if(victory===true){
+            ciNarrativeCampaignAdapter.complete(
+                campaignMission,'VICTORY',()=>{}
+            );
+        }else{
+            ciNarrativeEndOperation();
+        }
+    }catch(error){
+        console.error('Narrative campaign outcome',error);
+    }
+}
+
+function deploy(){
+    if(!ciNarrativeCampaignAdapter ||
+       !ciNarrativeTerrestrialMission(campaignMission)){
+        ciNarrativeEndOperation();
+        return ciNarrativeOriginalDeploy();
+    }
+
+    if(ciNarrativeDeploymentPending ||
+       ciNarrativeRuntimeAdapter?.busy())return;
+
+    const mission=campaignMission;
+    const generation=ciRuntimeGeneration;
+
+    ciNarrativeDeploymentPending=true;
+
+    let continued=false;
+
+    const proceed=()=>{
+        if(continued)return;
+        continued=true;
+        ciNarrativeDeploymentPending=false;
+
+        if(campaignMission!==mission ||
+           ciRuntimeGeneration!==generation)return;
+
+        ciNarrativeOriginalDeploy();
+    };
+
+    try{
+        ciNarrativeCampaignAdapter.deploy(mission,proceed);
+    }catch(error){
+        console.error('Narrative deployment',error);
+        ciNarrativeEndOperation();
+        proceed();
+    }
+}
+/* END CI158 NARRATIVE LIFECYCLE BRIDGE */
+function ciNarrativeOriginalDeploy(){ciMissionAssistReset();$('#operationalReferenceMenu')?.classList.add('hidden');ciControllerManualEnabled=true;ciControllerClearIntelFocus();ciControllerPauseStop();ciControllerCursorHide();ciControllerFlightArmed=false;window.CIController?.reset();window.CP_MENU=false;window.CP_PAUSED=false;ciGameplayDeploy();ciRuntimeInvalidate();ciEnvironmentBeginOperation();ciRadioResetOperation();ciRadioThreatReset();ciCommendationBeginOperation();cpRenderStrategicPriorityNAI();stopCollect();passiveReset();cpCyberReset();Object.assign(C,{raf:0,isr:0,map:0,track:0,orders:0,errors:0,lastRaf:performance.now(),maxGap:0,fps:0,fpsFrames:0,fpsAt:performance.now()});dbg=[];rec('DEPLOY','diagnostic session started');T.forEach(t=>{t.el?.remove();t.ring?.remove();t.lkp?.g?.remove()});T=[];sel=null;next=1;score=0;integrity=100;decisionCorrect=0;decisionTotal=0;resolved=0;ints=0;phase=1;campaignStationarySpawned=0;stallLogged=false;Object.assign(A,{x:145,y:510,dest:null,mode:'IDLE',heading:0,lastMove:performance.now(),loiterCenter:null,loiterAngle:0,loiterDir:1,approachAngle:0,exitUntil:0,exitStarted:0,exitTurnDir:0,exitTurnCommitted:false,sensorPosture:1,controlSelected:false});if(/^04-0[1-5]$/.test(campaignMission||'')){verdantSmartActive=false;Object.assign(A,{x:450,y:610,dest:null,mode:'IDLE',heading:0,lastMove:performance.now()});mirageReset();updateSpotReport(null,false);}else if(/^03-0[1-5]$/.test(campaignMission||'')){const vc=VERDANT_DEPLOY[campaignMission];verdantSmartActive=true;verdantTrafficSel=null;Object.assign(A,{x:vc.isr.x,y:vc.isr.y,dest:null,mode:'IDLE',heading:0,lastMove:performance.now()});verdantMissionReset();verdantResetSmartRoutes();verdantTrafficReset();updateSpotReport(null,false);}else if(campaignMission==='TUTORIAL'){Object.assign(A,{x:450,y:560,dest:null,mode:'IDLE',heading:0,lastMove:performance.now()});verdantSmartActive=false;}else{verdantSmartActive=false;}cpTempestVesselInit();$('#phase').textContent=headerMissionTitle();if(/^03-0[1-5]$/.test(campaignMission||''))verdantMissionProgress();$('#log').textContent='';$('#enemyRings').textContent='';let lk=$('#lastKnownPositions');if(lk)lk.textContent='';let df=$('#decisionFeedback');if(df)df.textContent='';$('#end').classList.remove('show');initBlue();running=false;$('#clock').textContent=(campaignMission==='ARCADE'||campaignMission==='RETRO')?'00:00':campaignMission==='TUTORIAL'?'TRAIN':/^03-0[1-5]$/.test(campaignMission||'')?'':'03:00';if(/^03-0[1-5]$/.test(campaignMission||''))verdantUpdateHud();let n=campaignMission==='TUTORIAL'?1:5;ciRadioMissionStandby();banner(campaignMission==='TUTORIAL'?'TRAINING ENVIRONMENT':String(n),700);const deploymentGeneration=ciRuntimeGeneration,deploymentMission=campaignMission;function countdownStep(){if(!ciRuntimeCurrent(deploymentGeneration,deploymentMission))return;n--;if(n>0){banner(String(n),700);ciDeploymentSchedule(countdownStep,850)}else{banner(campaignMission==='TUTORIAL'?'TRAINING // SYSTEMS ONLINE':campaignMission==='RETRO'?'SURVIVE':'PREPARE THE OPERATIONAL ENVIRONMENT',1600);if(campaignMission==='TUTORIAL'){ciRadioEvent('training')}else if(campaignMission!=='RETRO'){ciRadioEvent('prepare')}ciDeploymentSchedule(()=>{if(!ciRuntimeCurrent(deploymentGeneration,deploymentMission))return;running=true;ciNarrativeGameplayStarted(campaignMission);A.mode='ON_STATION';ciRadioHangarDeployment();start=performance.now();lastSpawn=start;A.lastMove=start;if(campaignMission!=='TUTORIAL'){ciRadioEvent('commence')}if(campaignMission!=='RETRO')ciRadioEvent('isrOperational');if(campaignMission==='01-02'){spawn(false);spawn(true);spawn(true)}else if(/^06-0[1-5]$/.test(campaignMission||'')){spawn();spawn();spawn()}
 else if(campaignMission==='01-03'||campaignMission==='01-04'||campaignMission==='01-05'||campaignMission==='ARCADE'||/^02-/.test(campaignMission||'')||/^06-0[1-5]$/.test(campaignMission||'')){spawn();spawn();spawn()}
 else if(/^05-0[1-5]$/.test(campaignMission||'')){cpTempestMissionStart()}
 else if(campaignMission==='TUTORIAL'){/* Guided contacts are created by the tutorial steps. */}
 else if(!/^04-0[1-5]$/.test(campaignMission||'')&&!/^03-0[1-5]$/.test(campaignMission||'')){spawn(false);spawn(false);spawn(true)}
-log(campaignMission==='RETRO'?'MISSION START // CONTACT IMMINENT // RETRO':'MISSION START // CONTACT IMMINENT 0.11.6.158 // OA RUNTIME');if(/^04-0[1-5]$/.test(campaignMission||'')){const mm=mirageMissionConfig();cpNotice(campaignMission+' // '+mm.title,campaignMission==='04-03'?'ESTABLISH BASELINE // IDENTIFY DEVIATION':'ESTABLISH THE OPERATING PICTURE','intel')}else if(/^03-0[1-5]$/.test(campaignMission||'')){const vm=VERDANT_MISSIONS[campaignMission];cpNotice(campaignMission+' // '+vm.title,vm.notice,'intel')}},900)}}ciDeploymentSchedule(countdownStep,850);ui(true)}$('#copyDiag').addEventListener('click',copyDiag);$('#saveDiag').addEventListener('click',saveDiag);$('#again').addEventListener('click',deploy);document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});window.visualViewport?.addEventListener('resize',()=>rec('VIEWPORT',`${Math.round(innerWidth)}x${Math.round(innerHeight)} scale=${visualViewport.scale}`));initBlue();running=false;$('#clock').textContent=(campaignMission==='ARCADE'||campaignMission==='RETRO')?'00:00':campaignMission==='TUTORIAL'?'TRAIN':'03:00';$('#phase').textContent='MISSION STANDBY';ui(true);
+log(campaignMission==='RETRO'?'MISSION START // CONTACT IMMINENT // RETRO':'MISSION START // CONTACT IMMINENT 0.11.6.159 // OA RUNTIME');if(/^04-0[1-5]$/.test(campaignMission||'')){const mm=mirageMissionConfig();cpNotice(campaignMission+' // '+mm.title,campaignMission==='04-03'?'ESTABLISH BASELINE // IDENTIFY DEVIATION':'ESTABLISH THE OPERATING PICTURE','intel')}else if(/^03-0[1-5]$/.test(campaignMission||'')){const vm=VERDANT_MISSIONS[campaignMission];cpNotice(campaignMission+' // '+vm.title,vm.notice,'intel')}},900)}}ciDeploymentSchedule(countdownStep,850);ui(true)}$('#copyDiag').addEventListener('click',copyDiag);$('#saveDiag').addEventListener('click',saveDiag);$('#again').addEventListener('click',deploy);document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});window.visualViewport?.addEventListener('resize',()=>rec('VIEWPORT',`${Math.round(innerWidth)}x${Math.round(innerHeight)} scale=${visualViewport.scale}`));initBlue();running=false;$('#clock').textContent=(campaignMission==='ARCADE'||campaignMission==='RETRO')?'00:00':campaignMission==='TUTORIAL'?'TRAIN':'03:00';$('#phase').textContent='MISSION STANDBY';ui(true);
 $('#startMission').addEventListener('click',()=>{$('#startScreen').style.display='none';deploy()});
 window.CP_PAUSED=false;window.CP_MENU=true;window.CP_PAUSE_AT=0;
 function strategicPriorityNAIIdentifier(){const mission=String(campaignMission||''),match=mission.match(/^(\d{2}-\d{2})$/);if(match)return 'NAI-'+match[1];const series=({KESTREL:'01',VANTAGE:'02',VERDANT:'03',MIRAGE:'04',TEMPEST:'05',ARCTIC:'06'})[activeOA]||'00';return 'NAI-'+series+'-69'}
@@ -10672,7 +11254,7 @@ function cpTempestObjectiveExtra(){
  const show=['05-04','05-05'].includes(campaignMission);chip.hidden=!show;if(!show)return;const m=cpTempestMetrics(),label=chip.querySelector('em'),value=chip.querySelector('b');if(campaignMission==='05-04'){label.textContent='BENIGN';value.textContent=Math.min(m.legitimate,3)+' / 3';chip.title='Benign maritime resolutions'}else{label.textContent='PRIO / HOLD';value.textContent=Math.min(m.prioritized,3)+' / 3  '+Math.min(45,Math.floor(m.sustainedMs/1000))+' / 45s';chip.title='Supported priorities / cumulative ISR coverage of an unresolved prioritized vessel'}
 }function cpTempestCheck(){
  if(!cpTempestId()||campaignMission==='05-01'||campaignFinished)return;
- const m=cpTempestMetrics();if(m.integrity<80){tempestFailureReason='INTELLIGENCE INTEGRITY BELOW 80%';cpTempestFinish(false);return}
+ const m=cpTempestMetrics();if(ciIntelligenceIntegrityFailed(m.integrity)){tempestFailureReason='INTELLIGENCE FAILURE // BELOW 65%';cpTempestFinish(false);return}
  if(cpTempestObjectivesSatisfied(campaignMission,m))cpTempestFinish(true);
 }
 function cpTempestFinish(pass){
@@ -10705,7 +11287,7 @@ function cpTempestPrioritize(){
  if(!t.highInterest){cpTempestPenalty('Benign or routine traffic cannot be elevated without supporting intelligence.');return}
  tempestPrioritized.add(t.id);tempestPrioritySince=performance.now();score+=15;rec('TEMPEST_PRIORITY',t.id+' // supported high-interest vessel');cpNotice('VESSEL PRIORITIZED',t.id+' // ISR + MOVEMENT HISTORY','intel');cpTempestCheck();ui(true);
 }
-function cpTempestPenalty(message){integrity=Math.max(0,integrity-12);tempestIntegrityPenalty+=12;score-=20;log('UNSUPPORTED MARITIME CLASSIFICATION // INTEGRITY -12');cpNotice('UNSUPPORTED CLASSIFICATION',message,'intel');cpTempestCheck();ui(true)}
+function cpTempestPenalty(message){integrity=Math.max(0,integrity-12);tempestIntegrityPenalty+=12;score-=20;log('UNSUPPORTED MARITIME CLASSIFICATION // INTEGRITY -12');cpNotice('UNSUPPORTED CLASSIFICATION',message,'intel');if(ciEnforceTerrestrialIntegrity()){ui(true);return;}cpTempestCheck();ui(true)}
 function cpTempestCampaignReset(){tempestAssociationEdges=new Set();tempestPrioritized=new Set();tempestExpired=new Set();tempestSustainedMs=0;tempestIntegrityPenalty=0;tempestFailureReason='';tempestMissionStats={corroborated:new Set(),benign:new Set()};tempestPrioritySince=0;}
 
 function cpTempestVesselReset(){
@@ -10920,7 +11502,7 @@ function cpTempestRoutePreview(){
  }
 }
 function cpTempestRaster(){const im=document.getElementById('tempestRaster');if(!im)return;if(activeOA!=='TEMPEST'){im.setAttribute('visibility','hidden');im.removeAttribute('href');return}im.removeAttribute('href');im.setAttribute('visibility','hidden')}
-function cpSetOAVisual(oa){cpInvalidateVerdantAspect();const w=$('#mapWrap'),brand=document.querySelector('.brand-block small'),map=$('#map');if(!w)return;const retroDisplay=oa==='RETRO';activeOA=['VANTAGE','VERDANT','MIRAGE','TEMPEST','ARCTIC'].includes(oa)?oa:'KESTREL';['vantage','verdant','mirage','tempest','arctic'].forEach(k=>w.classList.toggle('oa-'+k,activeOA===k.toUpperCase()));if(map)map.setAttribute('preserveAspectRatio',activeOA==='VERDANT'?'none':'xMidYMid meet');if(brand)brand.textContent=retroDisplay?'v0.11.6.158 // OA RETRO // BLANK CANVAS // RETRO CONTACT IMMINENT':'v0.11.6.158 // OA '+(activeOA==='ARCTIC'?'POLARIS':activeOA)+' // GEOMETRIC GRID';initBlue();if(activeOA!=='MIRAGE'){if($('#mirageSites'))$('#mirageSites').textContent='';if($('#mirageTraffic'))$('#mirageTraffic').textContent='';if($('#miragePopulation'))$('#miragePopulation').textContent='';}cpVerdantRaster();cpTempestRaster();cpTempestRoutePreview();cpRenderStrategicPriorityNAI();cpRenderVerdantRoutes();requestAnimationFrame(()=>{window.ciPhysicalPhoneMapFit?.();cpVerdantHexAspect();requestAnimationFrame(()=>{window.ciPhysicalPhoneMapFit?.();cpVerdantHexAspect()})});}
+function cpSetOAVisual(oa){cpInvalidateVerdantAspect();const w=$('#mapWrap'),brand=document.querySelector('.brand-block small'),map=$('#map');if(!w)return;const retroDisplay=oa==='RETRO';activeOA=['VANTAGE','VERDANT','MIRAGE','TEMPEST','ARCTIC'].includes(oa)?oa:'KESTREL';['vantage','verdant','mirage','tempest','arctic'].forEach(k=>w.classList.toggle('oa-'+k,activeOA===k.toUpperCase()));if(map)map.setAttribute('preserveAspectRatio',activeOA==='VERDANT'?'none':'xMidYMid meet');if(brand)brand.textContent=retroDisplay?'v0.11.6.159 // OA RETRO // BLANK CANVAS // RETRO CONTACT IMMINENT':'v0.11.6.159 // OA '+(activeOA==='ARCTIC'?'POLARIS':activeOA)+' // GEOMETRIC GRID';initBlue();if(activeOA!=='MIRAGE'){if($('#mirageSites'))$('#mirageSites').textContent='';if($('#mirageTraffic'))$('#mirageTraffic').textContent='';if($('#miragePopulation'))$('#miragePopulation').textContent='';}cpVerdantRaster();cpTempestRaster();cpTempestRoutePreview();cpRenderStrategicPriorityNAI();cpRenderVerdantRoutes();requestAnimationFrame(()=>{window.ciPhysicalPhoneMapFit?.();cpVerdantHexAspect();requestAnimationFrame(()=>{window.ciPhysicalPhoneMapFit?.();cpVerdantHexAspect()})});}
 
 
 function cpRefreshVerdant(){for(let n=1;n<=5;n++){const id='03-0'+n,b=$('#mission03'+String(n).padStart(2,'0')),st=$('#mission03'+String(n).padStart(2,'0')+'Status'),available=campaignMissionUnlocked(id),done=progressionComplete('ci-c03-0'+n+'-complete');if(b){b.disabled=!available;b.classList.toggle('available',available)}if(st)st.textContent=progressionStatusLabel('ci-c03-0'+n+'-complete',available,done)}}
@@ -11071,7 +11653,42 @@ function cpPolarisRecordEvidence(t,source='ISR COLLECTION'){if(!cpPolarisId()||!
 function cpPolarisRecordObservation(t){if(!cpPolarisId()||!t?.intel)return;if(['06-02','06-05'].includes(campaignMission)&&t.intel.observations>=2){const before=polarisRepeatTracks.size;polarisRepeatTracks.add(t.id);if(polarisRepeatTracks.size!==before){cpNotice('POLAR TRACK REACQUIRED',t.id+' // REPEATED ISR HISTORY','intel');cpPolarisCheck()}}}
 function cpPolarisRecordResolution(t,correct){if(!cpPolarisId()||!t||!correct)return;if(['06-03','06-05'].includes(campaignMission)&&t.intel?.observations>=2){Object.entries(t.intel.siteObs||{}).forEach(([site,count])=>{if(count>=2)polarisRelayLinks.add(t.id+'@'+site)})}cpPolarisCheck()}
 function cpPolarisComplete(){const id=campaignMission,cfg=POLARIS_OBJECTIVES[id],m=cpPolarisCounts();return !!cfg&&m.resolved>=cfg.resolve&&cpPolarisMetricValue(id)>=cfg.metricTarget&&m.integrity>=80&&(cfg.third!=='relay'||m.relay>=cfg.thirdTarget)}
-function cpPolarisCheck(){if(!cpPolarisId()||campaignFinished)return;if(integrity<80){cpPolarisFinish(false,'INTELLIGENCE INTEGRITY BELOW 80%');return}if(cpPolarisComplete())cpPolarisFinish(true,'')}
+/* CI158 SHARED INTELLIGENCE INTEGRITY */
+const CI_MIN_OPERATIONAL_INTEGRITY=65;
+function ciIntelligenceIntegrityFailed(value){
+    return Number.isFinite(value) &&
+        Math.round(value)<CI_MIN_OPERATIONAL_INTEGRITY;
+}
+/* CI158 TERRESTRIAL INTEGRITY ENFORCEMENT */
+function ciEnforceTerrestrialIntegrity(){
+    if(!running||campaignFinished)return false;
+    if(!ciIntelligenceIntegrityFailed(integrity))return false;
+    if(campaignMission==="ARCADE"){
+        arcadeFinish("INTELLIGENCE FAILURE");
+        return true;
+    }
+    if(!/^0[1-6]-0[1-5]$/.test(campaignMission||""))return false;
+    campaignFinished=true;
+    running=false;
+    stopCollect();
+    window.CP_MENU=true;
+    const reason="INTELLIGENCE FAILURE // BELOW 65%";
+    $("#resultTitle").textContent="INTELLIGENCE FAILURE";
+    $("#resultBody").textContent=reason+" // ACTUAL "+Math.round(integrity)+"%";
+    $("#resultContinue").classList.add("hidden");
+    $("#resultRetry").classList.remove("hidden");
+    $("#campaignResult").classList.remove("hidden");
+    outcomeFeedback(false);
+    $("#resultTitle").textContent="INTELLIGENCE FAILURE";
+    /* Integrity details are rendered by the structured AAR. */
+    log(reason);
+    return true;
+}
+/* END CI158 TERRESTRIAL INTEGRITY ENFORCEMENT */
+
+/* END CI158 SHARED INTELLIGENCE INTEGRITY */
+
+function cpPolarisCheck(){if(!cpPolarisId()||campaignFinished)return;if(ciIntelligenceIntegrityFailed(integrity)){cpPolarisFinish(false,'INTELLIGENCE FAILURE // BELOW 65%');return}if(cpPolarisComplete())cpPolarisFinish(true,'')}
 function cpPolarisFinish(pass,reason=''){
  if(campaignFinished)return;const id=campaignMission,brief=POLARIS_BRIEFS[id],cfg=POLARIS_OBJECTIVES[id],m=cpPolarisCounts();
  campaignFinished=true;running=false;stopCollect();window.CP_MENU=true;A.dest=null;A.mode='IDLE';campaignMenuOA='ARCTIC';
@@ -11199,7 +11816,7 @@ function ciEclipseRefreshCampaignIdentity(){
     return available.campaign;
 }
 /* END CI158 SHARED CAMPAIGN IDENTITY */
-function cpCampaignMenu(){ciEclipseRefreshCampaignIdentity();ciRadioRetainTerminalTraffic();ciSelectMusicContext('strategic');ciCommendationAbandonOperation();ciRuntimeInvalidate();ciFirstVisitMark('campaign');progressionMarkRead('campaign');refreshProgressionBadges();['briefing0301','briefing0302','briefing0303','briefing0304','briefing0305','briefing0401','briefing0402','briefing0403','briefing0404','briefing0405','briefingPolaris'].forEach(id=>$('#'+id)?.classList.add('hidden'));cpSetOAVisual(campaignMenuOA);selectCampaignOA(campaignMenuOA);cpRefreshCampaign02();cpRefreshVerdant();cpRefreshMirage();cpTempestRefresh();cpPolarisRefresh();clearTutorialState();musicSetMode('menu');cpRefreshCampaign();window.CP_MENU=true;window.CP_PAUSED=false;running=false;stopCollect();$('#mainMenu').classList.add('hidden');$('#pauseMenu').classList.add('hidden');$('#briefing0101').classList.add('hidden');$('#briefing0102').classList.add('hidden');$('#briefing0103').classList.add('hidden');$('#briefing0104').classList.add('hidden');$('#briefing0105').classList.add('hidden');$('#campaignResult').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')}
+function cpCampaignMenu(){ciNarrativeEndOperation();ciEclipseRefreshCampaignIdentity();ciRadioRetainTerminalTraffic();ciSelectMusicContext('strategic');ciCommendationAbandonOperation();ciRuntimeInvalidate();ciFirstVisitMark('campaign');progressionMarkRead('campaign');refreshProgressionBadges();['briefing0301','briefing0302','briefing0303','briefing0304','briefing0305','briefing0401','briefing0402','briefing0403','briefing0404','briefing0405','briefingPolaris'].forEach(id=>$('#'+id)?.classList.add('hidden'));cpSetOAVisual(campaignMenuOA);selectCampaignOA(campaignMenuOA);cpRefreshCampaign02();cpRefreshVerdant();cpRefreshMirage();cpTempestRefresh();cpPolarisRefresh();clearTutorialState();musicSetMode('menu');cpRefreshCampaign();window.CP_MENU=true;window.CP_PAUSED=false;running=false;stopCollect();$('#mainMenu').classList.add('hidden');$('#pauseMenu').classList.add('hidden');$('#briefing0101').classList.add('hidden');$('#briefing0102').classList.add('hidden');$('#briefing0103').classList.add('hidden');$('#briefing0104').classList.add('hidden');$('#briefing0105').classList.add('hidden');$('#campaignResult').classList.add('hidden');$('#campaignMenu').classList.remove('hidden')}
 function cpBrief0101(){$('#campaignMenu').classList.add('hidden');$('#briefing0101').classList.remove('hidden')}
 function cpUnlocked0102(){
   if(devProgressionBypassActive())return true;
@@ -11719,6 +12336,7 @@ function ciAARCampaignRender(pass){
     if(!host||!/^0[1-6]-0[1-5]$/.test(id))return false;
 
     const original=host.innerHTML;
+    const integrityFailure=!pass&&ciIntelligenceIntegrityFailed(integrity);
 
     try{
         const objectives=ciAARCampaignObjectives(id);
@@ -11752,6 +12370,16 @@ function ciAARCampaignRender(pass){
         }
 
         const details=[];
+        if(integrityFailure){
+            details.push(
+                {label:"Failure reason",value:"INTELLIGENCE FAILURE"},
+                {label:"Operational integrity",value:Math.round(integrity)+"%"},
+                {label:"Operational minimum",value:CI_MIN_OPERATIONAL_INTEGRITY+"%"}
+            );
+            if(!integrityObjective){
+                metrics.push(ciAARMetric("INTEL INTEGRITY",Math.round(integrity)+"%","failure"));
+            }
+        }
 
         if(/^01-/.test(id)){
             details.push(
@@ -11774,6 +12402,9 @@ function ciAARCampaignRender(pass){
             ...new Set(unmet.map(row=>row.advice).filter(Boolean))
         ];
 
+        if(integrityFailure){
+            recommendations.unshift("Collect sufficient intelligence and verify contact classifications before submitting dispositions.");
+        }
         let assessment;
 
         if(pass){
@@ -11786,6 +12417,9 @@ function ciAARCampaignRender(pass){
                 :'Mission unsuccessful. Review the recorded mission outcome for additional conditions affecting completion.';
         }
 
+        if(integrityFailure){
+            assessment="Operation terminated because intelligence integrity fell below the "+CI_MIN_OPERATIONAL_INTEGRITY+"% minimum operational threshold.";
+        }
         const legacy=document.createElement('div');
         legacy.innerHTML=original;
 
@@ -11801,7 +12435,7 @@ function ciAARCampaignRender(pass){
 
         const rendered=ciAARRender(host,{
             state:pass?'success':'failure',
-            status:pass?'MISSION SUCCESS':'MISSION FAILURE',
+            status:pass?'MISSION SUCCESS':integrityFailure?'INTELLIGENCE FAILURE':'MISSION FAILURE',
             mission:id,
             metrics,
             objectives,
@@ -11836,7 +12470,7 @@ function ciAARCampaignRender(pass){
 
 /* END .155 Live Campaign After-Action Report */
 
-function outcomeFeedback(pass){ciAARCampaignRender(pass);ciRadioMissionOutcome(pass);ciRadioCampaignOutcome(pass);ciCommendationFinishCampaign(pass);const overlay=$('#campaignResult'),region=String(campaignMission||'').slice(0,2),oa={'01':'KESTREL','02':'VANTAGE','03':'VERDANT','04':'MIRAGE','05':'TEMPEST','06':'POLARIS'}[region],kicker=$('#resultKicker');if(kicker&&oa)kicker.textContent='CAMPAIGN '+region+' // OA '+oa;$('#resultReturnCommand')?.classList.toggle('hidden',pass);if(pass){playAsset(missionSuccessAudio,.9,'sfx');banner('MISSION COMPLETE // CONDITIONS SET',2200);overlay.classList.remove('loss-flash');overlay.classList.add('win-flash')}else{playAsset(missionFailAudio,.95,'sfx');banner('MISSION FAILURE // CONDITIONS NOT SET',2600);overlay.classList.remove('win-flash');overlay.classList.add('loss-flash')}}
+function outcomeFeedback(pass){ciNarrativeTerrestrialOutcome(pass);ciAARCampaignRender(pass);ciRadioMissionOutcome(pass);ciRadioCampaignOutcome(pass);ciCommendationFinishCampaign(pass);const overlay=$('#campaignResult'),region=String(campaignMission||'').slice(0,2),oa={'01':'KESTREL','02':'VANTAGE','03':'VERDANT','04':'MIRAGE','05':'TEMPEST','06':'POLARIS'}[region],kicker=$('#resultKicker');if(kicker&&oa)kicker.textContent='CAMPAIGN '+region+' // OA '+oa;$('#resultReturnCommand')?.classList.toggle('hidden',pass);if(pass){playAsset(missionSuccessAudio,.9,'sfx');banner('MISSION COMPLETE // CONDITIONS SET',2200);overlay.classList.remove('loss-flash');overlay.classList.add('win-flash')}else{playAsset(missionFailAudio,.95,'sfx');banner('MISSION FAILURE // CONDITIONS NOT SET',2600);overlay.classList.remove('win-flash');overlay.classList.add('loss-flash')}}
 function cpCheck0101(){if(campaignMission!=='01-01'||campaignFinished)return;if(campaignCorrect>=10){campaignFinished=true;running=false;stopCollect();window.CP_MENU=true;const pass=integrity>=80;if(pass){campaignProgressionWrite('ci-c01-01-complete','1');campaignProgressionWrite('ci-c01-0102-unlocked','1');campaignSessionProgressionWrite('ci-c01-0102-unlocked','1');cpRefreshCampaign()}$('#resultTitle').textContent=pass?'CONDITIONS HAVE BEEN SET':'CONDITIONS NOT SET';$('#resultBody').innerHTML='OA KESTREL<br>INITIAL OPERATIONAL PICTURE '+(pass?'ESTABLISHED':'INCOMPLETE')+'<br><br>CONTACTS IDENTIFIED&nbsp;&nbsp;&nbsp;&nbsp;'+campaignIds+'<br>CORRECT DISPOSITIONS&nbsp;&nbsp;'+campaignCorrect+'<br>HOSTILE / IRREGULAR&nbsp;&nbsp;&nbsp;'+campaignThreatResolved+'<br>FRIENDLY / NEUTRAL&nbsp;&nbsp;&nbsp;'+campaignNonThreatResolved+'<br>INTELLIGENCE INTEGRITY&nbsp;'+Math.round(integrity)+'%<br>SCORE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'+Math.max(0,Math.round(score));$('#resultContinue').classList.toggle('hidden',!pass);$('#resultRetry').classList.toggle('hidden',pass);$('#campaignResult').classList.remove('hidden');outcomeFeedback(pass)}}
 function cpCheck0102(){
 if(campaignMission!=='01-02'||campaignFinished)return;
@@ -12062,7 +12696,14 @@ function arcadeFinish(reason){if(campaignMission!=='ARCADE'||campaignFinished)re
             )
         ];
 
+        metrics.push(ciAARMetric(
+            "INTEL INTEGRITY",
+            Math.round(integrity)+"%",
+            ciIntelligenceIntegrityFailed(integrity)?"failure":"success"
+        ));
         const details=[
+            {label:"Operational minimum",value:CI_MIN_OPERATIONAL_INTEGRITY+"%"},
+            {label:"Termination reason",value:reason},
             {label:'Contacts resolved',value:resolved},
             {label:'Threats intercepted',value:ints},
             {label:'Collection interrupted',value:campaignCollectionInterrupted},
@@ -12074,7 +12715,7 @@ function arcadeFinish(reason){if(campaignMission!=='ARCADE'||campaignFinished)re
 
         const rendered=ciAARRender(host,{
             state:'failure',
-            status:'SESSION COMPLETE',
+            status:reason==='INTELLIGENCE FAILURE'?'INTELLIGENCE FAILURE':'SESSION COMPLETE',
             mission:'OA '+(activeOA==='ARCTIC'?'POLARIS':activeOA),
             metrics,
             details
@@ -12091,7 +12732,7 @@ function arcadeFinish(reason){if(campaignMission!=='ARCADE'||campaignFinished)re
 /* END .155 Standard Arcade AAR Adapter */
 $('#arcadeResult').classList.remove('hidden');$('#arcadeResult').classList.add('loss-flash')}
 function arcadeMenu(){ciRadioRetainTerminalTraffic();ciSelectMusicContext('strategic');ciFirstVisitMark('arcade');progressionMarkRead('arcade');clearTutorialState();musicSetMode('menu');setArcadeOA(arcadeOA);cpHideCampaignOverlays();$('#mainMenu').classList.add('hidden');$('#arcadeResult').classList.add('hidden');$('#arcadeBriefing').classList.remove('hidden');refreshArcadeIntelAssist();window.CP_MENU=true}
-function cpShowMenu(){ciRadioRetainTerminalTraffic();ciSelectMusicContext('title');ciCommendationAbandonOperation();ciRuntimeInvalidate();ciEnvironmentClearOperation();
+function cpShowMenu(){ciNarrativeEndOperation();ciRadioRetainTerminalTraffic();ciSelectMusicContext('title');ciCommendationAbandonOperation();ciRuntimeInvalidate();ciEnvironmentClearOperation();
   clearTutorialState();musicSetMode('menu');rotateCommandBackground();
   window.CP_PAUSED=false;window.CP_MENU=true;running=false;stopCollect();A.dest=null;
   $('#pauseMenu').classList.add('hidden');$('#mainMenu').classList.remove('hidden');
@@ -17166,7 +17807,105 @@ if (document.readyState === 'loading') {
 
 /* End controller configuration interface lifecycle */
 
-let settingsReturn='main';function openSettings(from){settingsReturn=from||'main';ciSettingsSelectTab('general');$('#settingsMenu').classList.remove('hidden');if(settingsReturn==='pause')$('#pauseMenu').classList.add('hidden');else $('#mainMenu').classList.add('hidden');applyAudioSettings();refreshDevAccessUI();refreshPrivacyChoicesEntry()}function closeSettings(){$('#settingsMenu').classList.add('hidden');if(settingsReturn==='pause')$('#pauseMenu').classList.remove('hidden');else $('#mainMenu').classList.remove('hidden')}ciBindRadioSettings();[['musicSlider','music'],['uiSlider','ui'],['sfxSlider','sfx'],['environmentSlider','environment']].forEach(([id,k])=>{const el=$('#'+id);if(el)el.addEventListener('input',e=>setAudioLevel(k,e.target.value))});[['gridOpacitySlider','gridOpacity'],['gridWeightSlider','gridWeight']].forEach(([id,k])=>$('#'+id)?.addEventListener('input',e=>saveVisualSetting(k,e.target.value)));$('#gridColorSelect')?.addEventListener('change',e=>saveVisualSetting('gridColor',e.target.value));$('#isrColorSelect')?.addEventListener('change',e=>saveVisualSetting('isrColor',e.target.value));$('#isrSymbolSelect')?.addEventListener('change',e=>saveVisualSetting('isrSymbol',e.target.value));$('#privacyChoicesBtn')?.addEventListener('click',openPrivacyChoices);$('#settingsBtn').addEventListener('click',()=>openSettings('main'));$('#hangarBtn')?.addEventListener('click',openHangar);$('#hangarBack')?.addEventListener('click',closeHangar);$('#commandProfileBtn')?.addEventListener('click',openCommandProfile);
+let settingsReturn='main';function openSettings(from){settingsReturn=from||'main';ciSettingsSelectTab('general');$('#settingsMenu').classList.remove('hidden');if(settingsReturn==='pause')$('#pauseMenu').classList.add('hidden');else $('#mainMenu').classList.add('hidden');applyAudioSettings();refreshDevAccessUI();refreshPrivacyChoicesEntry();ciNarrativeRefreshSettings()}function closeSettings(){$('#settingsMenu').classList.add('hidden');if(settingsReturn==='pause')$('#pauseMenu').classList.remove('hidden');else $('#mainMenu').classList.remove('hidden')}ciBindRadioSettings();[['musicSlider','music'],['uiSlider','ui'],['sfxSlider','sfx'],['environmentSlider','environment']].forEach(([id,k])=>{const el=$('#'+id);if(el)el.addEventListener('input',e=>setAudioLevel(k,e.target.value))});[['gridOpacitySlider','gridOpacity'],['gridWeightSlider','gridWeight']].forEach(([id,k])=>$('#'+id)?.addEventListener('input',e=>saveVisualSetting(k,e.target.value)));$('#gridColorSelect')?.addEventListener('change',e=>saveVisualSetting('gridColor',e.target.value));$('#isrColorSelect')?.addEventListener('change',e=>saveVisualSetting('isrColor',e.target.value));$('#isrSymbolSelect')?.addEventListener('change',e=>saveVisualSetting('isrSymbol',e.target.value));$('#privacyChoicesBtn')?.addEventListener('click',openPrivacyChoices);$('#settingsBtn').addEventListener('click',()=>openSettings('main'));$('#hangarBtn')?.addEventListener('click',openHangar);$('#hangarBack')?.addEventListener('click',closeHangar);$('#commandProfileBtn')?.addEventListener('click',openCommandProfile);
+
+/* CI158 NARRATIVE ARCHIVE MENU */
+function ciNarrativeOpenArchive(){
+    const home=document.getElementById('mainMenu');
+
+    if(!home || home.classList.contains('hidden')){
+        return false;
+    }
+
+    if(running || ciNarrativeDeploymentPending){
+        return false;
+    }
+
+    if(!ciNarrativeRuntimeAdapter){
+        return false;
+    }
+
+    return ciNarrativeRuntimeAdapter.openArchive({});
+}
+
+document.getElementById('ciNarrativeArchiveBtn')
+    ?.addEventListener('click',ciNarrativeOpenArchive);
+/* END CI158 NARRATIVE ARCHIVE MENU */
+
+/* CI158 NARRATIVE COMMUNICATIONS SETTINGS */
+function ciNarrativeRefreshSettings(){
+    const control=document.getElementById('ciNarrativeCommunications');
+
+    if(!control) return false;
+
+    const runtime=ciNarrativeRuntimeAdapter;
+
+    if(!runtime){
+        control.disabled=true;
+        return false;
+    }
+
+    try{
+        control.value=runtime.communicationsEnabled()?'ON':'OFF';
+        control.disabled=false;
+        return true;
+    }catch(error){
+        control.disabled=true;
+        console.error('Narrative settings refresh',error);
+        return false;
+    }
+}
+
+function ciNarrativeChangeCommunications(value){
+    const runtime=ciNarrativeRuntimeAdapter;
+
+    if(!runtime || (value!=='ON' && value!=='OFF')){
+        ciNarrativeRefreshSettings();
+        return false;
+    }
+
+    let saved=false;
+
+    try{
+        saved=runtime.setCommunications(value==='ON')===true;
+    }catch(error){
+        console.error('Narrative communications preference',error);
+    }
+
+    ciNarrativeRefreshSettings();
+
+    return saved;
+}
+
+function ciNarrativeBindSettings(){
+    const control=document.getElementById('ciNarrativeCommunications');
+
+    if(!control) return false;
+
+    if(control.dataset.ciNarrativeBound!=='1'){
+        control.addEventListener('change',event=>{
+            ciNarrativeChangeCommunications(event.target.value);
+        });
+
+        control.dataset.ciNarrativeBound='1';
+    }
+
+    ciNarrativeRefreshSettings();
+
+    return true;
+}
+
+ciNarrativeBindSettings();
+/* END CI158 NARRATIVE COMMUNICATIONS SETTINGS */
+
+/* CI158 NARRATIVE STARTUP ACTIVATION */
+(function ciNarrativeStartup(){
+    ciNarrativeInitialize();
+    ciNarrativeRefreshSettings();
+})();
+/* END CI158 NARRATIVE STARTUP ACTIVATION */
+
+
 $('#profileRecordTab')?.addEventListener('click',()=>ciSelectCommandProfileView('record'));
 $('#profileCommendationTab')?.addEventListener('click',()=>ciSelectCommandProfileView('commendations'));$('#commandProfileBack')?.addEventListener('click',closeCommandProfile);$('#pauseSettingsBtn').addEventListener('click',()=>openSettings('pause'));$('#settingsBack').addEventListener('click',closeSettings);
 $('#devAccessUnlock')?.addEventListener('click',unlockDevAccess);
@@ -17606,3 +18345,6 @@ function ciSettingsControllerCycle(delta) {
     }
 })();
 /* END CI157 Campaign AAR direct touch scrolling */
+
+
+

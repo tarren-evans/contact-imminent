@@ -1,0 +1,512 @@
+/* CONTACT IMMINENT // NARRATIVE PRESENTATION */
+
+.ci-narrative-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 20000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 12px;
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+    background: #080e15;
+    color: #e2eaf0;
+    font-family: system-ui, sans-serif;
+    overscroll-behavior: contain;
+    touch-action: manipulation;
+}
+
+.ci-narrative-overlay *,
+.ci-narrative-overlay *::before,
+.ci-narrative-overlay *::after {
+    box-sizing: border-box;
+}
+
+.ci-narrative-frame {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 1100px);
+    height: 100%;
+    max-height: 850px;
+    min-height: 0;
+    border: 1px solid #304957;
+    background: #101923;
+    overflow: hidden;
+}
+
+.ci-narrative-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    flex-shrink: 0;
+    border-bottom: 1px solid #304957;
+}
+
+.ci-narrative-eyebrow,
+.ci-narrative-counter {
+    color: #87b9ca;
+    font-size: 10px;
+    letter-spacing: .12em;
+}
+
+.ci-narrative-title {
+    margin: 3px 0 0;
+    color: #edf5f8;
+    font-size: clamp(15px, 3vmin, 25px);
+    line-height: 1.15;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+
+.ci-narrative-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+    overflow: auto;
+}
+
+.ci-narrative-artwork {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 auto;
+    min-height: 90px;
+    overflow: hidden;
+    background: #080e15;
+}
+
+.ci-narrative-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+}
+
+.ci-narrative-image[hidden] {
+    display: none;
+}
+
+.ci-narrative-art-error {
+    padding: 16px;
+    color: #a6b7c3;
+    text-align: center;
+}
+
+.ci-narrative-dialogue {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    gap: 8px;
+    flex: 0 0 auto;
+}
+
+.ci-narrative-dialogue-card {
+    padding: 9px 12px;
+    background: #172530;
+    border-left: 2px solid #719dad;
+    min-width: 0;
+}
+
+.ci-narrative-speaker {
+    color: #91c3d4;
+    font-size: clamp(10px, 2vmin, 14px);
+    font-weight: 700;
+    letter-spacing: .06em;
+}
+
+.ci-narrative-line {
+    margin-top: 4px;
+    color: #edf3f6;
+    font-size: clamp(12px, 2.6vmin, 18px);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.ci-narrative-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 8px 12px;
+    flex-shrink: 0;
+    border-top: 1px solid #304957;
+}
+
+.ci-narrative-footer > :first-child {
+    margin-right: auto;
+}
+
+.ci-narrative-button {
+    appearance: none;
+    min-width: 70px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 1px solid #536d7b;
+    border-radius: 3px;
+    background: #14212c;
+    color: #e4eef4;
+    font: 700 12px system-ui, sans-serif;
+    letter-spacing: .05em;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.ci-narrative-button:disabled {
+    opacity: .35;
+    cursor: default;
+}
+
+.ci-narrative-primary {
+    background: #254a5c;
+    border-color: #729eaf;
+}
+
+.ci-narrative-button:focus {
+    outline: 2px solid #a4d9ef;
+    outline-offset: 2px;
+}
+
+.ci-narrative-final-status {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    padding: 20px;
+    text-align: center;
+}
+
+.ci-narrative-loss {
+    color: #ff5b55;
+    font-size: clamp(26px, 7vmin, 56px);
+    font-weight: 800;
+    letter-spacing: .12em;
+}
+
+.ci-narrative-status-line {
+    color: #a6c2d2;
+    font-size: clamp(12px, 3vmin, 21px);
+    letter-spacing: .08em;
+}
+
+@media (orientation: portrait) {
+    .ci-narrative-frame {
+        height: auto;
+        max-height: 100%;
+    }
+
+    .ci-narrative-artwork {
+        flex: 0 0 auto;
+        aspect-ratio: 2 / 1;
+    }
+
+    .ci-narrative-dialogue {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-height: 420px) and (orientation: landscape) {
+    .ci-narrative-overlay {
+        padding: 6px;
+    }
+
+    .ci-narrative-header {
+        padding: 5px 10px;
+    }
+
+    .ci-narrative-body {
+        padding: 5px;
+        gap: 5px;
+    }
+
+    .ci-narrative-dialogue-card {
+        padding: 5px 8px;
+    }
+
+    .ci-narrative-footer {
+        padding: 5px 10px;
+    }
+
+    .ci-narrative-button {
+        min-height: 36px;
+    }
+}
+
+
+/* CI158 INDEPENDENT COMIC ARTWORK ALIGNMENT */
+.ci-narrative-artwork.ci-narrative-artwork-aligned {
+    position:relative;
+    container-type:size;
+}
+
+.ci-narrative-artwork-aligned > .ci-narrative-image[hidden] {
+    display:none!important;
+}
+
+.ci-narrative-art-grid {
+    position:absolute;
+    inset:0;
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+    min-width:0;
+    min-height:0;
+    align-items:center;
+    justify-items:center;
+}
+
+.ci-narrative-art-cell {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    height:100%;
+    min-width:0;
+    min-height:0;
+    overflow:hidden;
+}
+
+.ci-narrative-art-panel {
+    flex:0 0 auto;
+    width:min(calc((100cqw - 8px) / 2),100cqh);
+    aspect-ratio:1 / 1;
+    background-size:200% 100%;
+    background-repeat:no-repeat;
+}
+/* END CI158 INDEPENDENT COMIC ARTWORK ALIGNMENT */
+
+
+/* CI158 ECLIPSE UNIFIED COMIC LAYOUT */
+.ci-narrative-eclipse-frame {
+    --ci-eclipse-information-height: clamp(54px, 12vh, 64px);
+}
+
+.ci-narrative-eclipse-frame .ci-narrative-body {
+    display: grid;
+    grid-template-rows:
+        minmax(0, 1fr)
+        var(--ci-eclipse-information-height);
+    min-height: 0;
+    min-width: 0;
+}
+
+.ci-narrative-eclipse-frame .ci-narrative-artwork {
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+}
+
+.ci-narrative-eclipse-frame .ci-narrative-image {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+}
+
+.ci-narrative-eclipse-frame .ci-narrative-dialogue,
+.ci-narrative-eclipse-frame .ci-narrative-ending-status,
+.ci-narrative-eclipse-frame .ci-narrative-ending-reserved {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+}
+
+.ci-narrative-eclipse-frame .ci-narrative-dialogue {
+    overflow: auto;
+}
+
+.ci-narrative-eclipse-frame .ci-narrative-ending-status {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 3px;
+    padding: 4px 8px;
+    overflow: auto;
+    text-align: center;
+}
+
+.ci-narrative-eclipse-frame .ci-narrative-ending-status .ci-narrative-loss {
+    font-size: clamp(16px, 4vmin, 30px);
+    line-height: 1.1;
+    margin: 0;
+}
+
+.ci-narrative-eclipse-frame .ci-narrative-ending-status .ci-narrative-status-line {
+    font-size: clamp(10px, 2.3vmin, 15px);
+    line-height: 1.2;
+    margin: 0;
+}
+
+@media (orientation: portrait) {
+    .ci-narrative-eclipse-frame {
+        --ci-eclipse-information-height: clamp(100px, 18vh, 144px);
+    }
+}
+/* END CI158 ECLIPSE UNIFIED COMIC LAYOUT */
+
+
+/* CI158 ECLIPSE ARTWORK SCALE AND BORDER REFINEMENT */
+
+.ci-narrative-eclipse-frame .ci-narrative-art-panel {
+    outline: 1px solid rgba(255, 255, 255, 0.92);
+    outline-offset: -1px;
+}
+
+@media (orientation: landscape) {
+    .ci-narrative-eclipse-frame .ci-narrative-ending-status {
+        gap: 2px;
+        padding: 2px 8px;
+    }
+
+    .ci-narrative-eclipse-frame .ci-narrative-ending-status .ci-narrative-loss {
+        font-size: clamp(14px, 3.6vmin, 20px);
+        line-height: 1;
+    }
+
+    .ci-narrative-eclipse-frame .ci-narrative-ending-status .ci-narrative-status-line {
+        font-size: clamp(10px, 2.3vmin, 12px);
+        line-height: 1.1;
+    }
+}
+
+/* END CI158 ECLIPSE ARTWORK SCALE AND BORDER REFINEMENT */
+
+
+/* CI158 CONTEXTUAL OA BACKGROUND */
+
+.ci-narrative-artwork.ci-narrative-contextual {
+    background-color: #081117;
+    background-repeat: no-repeat;
+    background-position: center center;
+    background-size: cover;
+}
+
+.ci-narrative-artwork.ci-narrative-contextual-kes {
+    background-image:
+        linear-gradient(
+            rgba(4,10,15,.68),
+            rgba(4,10,15,.78)
+        ),
+        url('assets/maps/oa-kestrel-basemap.png');
+}
+
+.ci-narrative-artwork.ci-narrative-contextual-van {
+    background-image:
+        linear-gradient(
+            rgba(4,10,15,.68),
+            rgba(4,10,15,.78)
+        ),
+        url('assets/maps/oa-vantage-overscan.png');
+}
+
+.ci-narrative-artwork.ci-narrative-contextual-ver {
+    background-image:
+        linear-gradient(
+            rgba(4,10,15,.68),
+            rgba(4,10,15,.78)
+        ),
+        url('assets/maps/oa-verdant-overscan.png');
+}
+
+.ci-narrative-artwork.ci-narrative-contextual-mir {
+    background-image:
+        linear-gradient(
+            rgba(4,10,15,.68),
+            rgba(4,10,15,.78)
+        ),
+        url('assets/maps/oa-mirage-overscan.png');
+}
+
+.ci-narrative-artwork.ci-narrative-contextual-tem {
+    background-image:
+        linear-gradient(
+            rgba(4,10,15,.68),
+            rgba(4,10,15,.78)
+        ),
+        url('assets/maps/oa-tempest-overscan.png');
+}
+
+.ci-narrative-artwork.ci-narrative-contextual-pol {
+    background-image:
+        linear-gradient(
+            rgba(4,10,15,.68),
+            rgba(4,10,15,.78)
+        ),
+        url('assets/maps/oa-arctic-basemap.png');
+}
+
+/* ECLIPSE: static orbital environment only. */
+
+.ci-narrative-artwork.ci-narrative-contextual-ecl {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background-image:
+        linear-gradient(
+            rgba(3,9,17,.48),
+            rgba(3,9,17,.66)
+        ),
+        url('assets/maps/global-deep-space.webp');
+    background-size: cover;
+    background-position: center center;
+}
+
+.ci-narrative-artwork.ci-narrative-contextual-ecl::before {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    z-index: -1;
+    width: 145%;
+    aspect-ratio: 1;
+    left: -22.5%;
+    top: 48%;
+    border-radius: 50%;
+    background-image:
+        linear-gradient(
+            rgba(4,17,30,.48),
+            rgba(2,7,13,.84)
+        ),
+        url('assets/maps/global-notional-earth-surface.jpg');
+    background-size: cover;
+    background-position: 50% 40%;
+    box-shadow:
+        0 -1px 0 rgba(112,190,230,.32),
+        0 -5px 22px rgba(74,157,211,.20);
+}
+
+.ci-narrative-artwork.ci-narrative-contextual-ecl::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    background-image:
+        linear-gradient(
+            rgba(108,183,216,.045) 1px,
+            transparent 1px
+        ),
+        linear-gradient(
+            90deg,
+            rgba(108,183,216,.045) 1px,
+            transparent 1px
+        );
+    background-size: 48px 48px;
+}
+
+/* END CI158 CONTEXTUAL OA BACKGROUND */

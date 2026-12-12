@@ -6,6 +6,18 @@ const out = path.join(root, "www");
 
 const files = [
   "index.html",
+  // CI159 narrative runtime and presentation
+  "narrative-archive.css",
+  "narrative-archive.js",
+  "narrative-campaign.js",
+  "narrative-comms.css",
+  "narrative-comms.js",
+  "narrative-data.js",
+  "narrative-progress.js",
+  "narrative-reader.css",
+  "narrative-reader.js",
+  "narrative-reports.js",
+  "narrative-runtime.js",
   "controller.js", "controller-menu.js", "game.js", "eclipse-renderer.js", "eclipse-flight.js", "eclipse-targeting.js", "eclipse-contacts.js", "eclipse-encounters.js", "eclipse-engagement.js", "eclipse-triggers.js", "eclipse-weapons.js", "eclipse-acquisition.js", "eclipse-combat.css", "eclipse-weapon-indicator.js", "eclipse-propulsion.js", "eclipse-rcs.js",
   "eclipse-effects.js", "eclipse-enemy-offense.js", "eclipse-enemy-projectiles.js", "eclipse-integrity.js", "eclipse-ewo.js", "eclipse-durability.js", "eclipse.js", "eclipse.css", "eclipse-contacts.css",
   "styles.css",

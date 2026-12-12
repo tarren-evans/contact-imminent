@@ -1,0 +1,186 @@
+/* CONTACT IMMINENT // INTELLIGENCE ARCHIVE */
+
+.ci-archive-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 12px;
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    background: #080e15;
+    color: #e4edf3;
+    font-family: system-ui, sans-serif;
+}
+
+.ci-archive-overlay[hidden] {
+    display: none !important;
+}
+
+.ci-archive-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: min(680px, 100%);
+    height: min(620px, 100%);
+    min-height: 0;
+    box-sizing: border-box;
+    padding: 14px;
+    border: 1px solid #456575;
+    background: #101923;
+    overflow: hidden;
+}
+
+.ci-archive-channel,
+.ci-archive-meta,
+.ci-archive-section {
+    color: #91c3d4;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .08em;
+}
+
+.ci-archive-title {
+    margin: 0;
+    color: #e4edf3;
+    font-size: clamp(16px, 3.2vw, 24px);
+    letter-spacing: .05em;
+}
+
+.ci-archive-count {
+    color: #91c3d4;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+.ci-archive-tabs {
+    display: flex;
+    gap: 6px;
+}
+
+.ci-archive-tabs > button {
+    flex: 1;
+}
+
+.ci-archive-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 8px 2px;
+    border-top: 1px solid #304957;
+    border-bottom: 1px solid #304957;
+}
+
+.ci-archive-heading {
+    margin: 4px 0;
+    color: #b2d4e2;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.ci-archive-prose {
+    margin: 0 0 8px;
+    color: #e4edf3;
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.ci-archive-empty {
+    margin: 8px 0;
+    color: #91a4b2;
+    font-size: 12px;
+}
+
+.ci-archive-button {
+    flex-shrink: 0;
+    min-height: 36px;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border: 1px solid #456575;
+    border-radius: 3px;
+    background: #152430;
+    color: #e4edf3;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: normal;
+}
+
+.ci-archive-button.ci-archive-selected {
+    background: #203746;
+    border-color: #83b8cc;
+}
+
+.ci-archive-button:focus {
+    outline: 2px solid #b2d4e2;
+    outline-offset: -2px;
+    background: #294454;
+}
+
+.ci-archive-entry {
+    width: 100%;
+    text-align: left;
+}
+
+.ci-archive-return {
+    width: 100%;
+}
+
+@media (max-height: 420px) and (orientation: landscape) {
+    .ci-archive-panel {
+        padding: 8px;
+        gap: 5px;
+    }
+
+    .ci-archive-button {
+        min-height: 30px;
+        padding: 5px 8px;
+    }
+
+    .ci-archive-body {
+        gap: 5px;
+        padding: 5px 2px;
+    }
+
+    .ci-archive-prose {
+        font-size: 12px;
+        line-height: 1.4;
+    }
+}
+
+
+/* CI158 GOLD NEW // ARCHIVE CATEGORY AND ENTRY INDICATORS */
+button.ci-archive-has-new {
+    position:relative;
+}
+
+button.ci-archive-has-new > .ci-archive-new-badge {
+    display:inline-flex!important;
+    align-items:center;
+    justify-content:center;
+    vertical-align:middle;
+    margin:0 0 0 8px;
+    padding:2px 6px;
+    border:1px solid rgba(216,168,62,.65);
+    border-radius:2px;
+    background:rgba(24,19,8,.92);
+    color:#d8a83e!important;
+    font:800 8px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace!important;
+    letter-spacing:.12em;
+    white-space:nowrap;
+    text-shadow:0 0 5px rgba(216,168,62,.25);
+    pointer-events:none!important;
+}
+
+.ci-archive-new-badge[hidden] {
+    display:none!important;
+}
+/* END CI158 GOLD NEW // ARCHIVE CATEGORY AND ENTRY INDICATORS */

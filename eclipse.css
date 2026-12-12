@@ -930,3 +930,71 @@
 }
 
 /* END DEV27 // LIGHTWEIGHT ORBITAL TRANSIT */
+
+
+/* CI158 ORBITAL QUICK AUDIO */
+.ci-eclipse-scene .ci-eclipse-command-hud .ci-eclipse-audio {
+    position: absolute;
+    left: auto !important;
+    right: calc(100% + 8px) !important;
+    top: 50% !important;
+    bottom: auto !important;
+    transform: translateY(-50%) !important;
+    translate: none !important;
+    box-sizing: border-box;
+    width: 58px !important;
+    min-width: 58px;
+    height: 30px;
+    min-height: 30px;
+    margin: 0 !important;
+    padding: 4px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid currentColor;
+    border-radius: 3px;
+    background: rgba(5,7,18,.8) !important;
+    color: #55d67a;
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+.ci-eclipse-scene .ci-eclipse-audio[data-audio-state="on"] {
+    color: #55d67a;
+}
+.ci-eclipse-scene .ci-eclipse-audio[data-audio-state="sfx"] {
+    color: #e0b23d;
+}
+.ci-eclipse-scene .ci-eclipse-audio[data-audio-state="off"] {
+    color: #ff4b45;
+}
+.ci-eclipse-audio .ci-eclipse-audio-cross {
+    display: none;
+}
+.ci-eclipse-audio[data-audio-state="sfx"] .ci-eclipse-audio-wave-outer {
+    display: none;
+}
+.ci-eclipse-audio[data-audio-state="off"] .ci-eclipse-audio-wave,
+.ci-eclipse-audio[data-audio-state="off"] .ci-eclipse-audio-wave-outer {
+    display: none;
+}
+.ci-eclipse-audio[data-audio-state="off"] .ci-eclipse-audio-cross {
+    display: initial;
+}
+.ci-eclipse-scene .ci-eclipse-audio:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+}
+.ci-eclipse-scene .ci-eclipse-command-hud:has(.ci-eclipse-exit[hidden]) .ci-eclipse-audio {
+    display: none !important;
+}
+@media (max-width: 650px) {
+    .ci-eclipse-scene .ci-eclipse-command-hud .ci-eclipse-audio {
+        right: calc(100% + 5px) !important;
+        width: 48px !important;
+        min-width: 48px;
+        padding: 5px 6px;
+    }
+}
+/* END CI158 ORBITAL QUICK AUDIO */
