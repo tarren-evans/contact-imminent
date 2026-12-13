@@ -1,0 +1,8 @@
+﻿"Step","Description","BeforeBytes","AfterBytes","RecoveredBytes","RecoveredMiB","CumulativeRecoveredBytes","CumulativeReductionPercent","RuntimeFiles","AverageFPS","P95FrameMs","P99FrameMs","HeapBytes","CPU","Status"
+"23A.1","Original accepted optimization baseline","114628297","114628297","0","0","0","0","346","","","","","","BASELINE"
+"23B.1E","Lossless KESTREL MIRAGE VANTAGE operational maps","114628297","111435615","3192682","3.044779","3192682","2.7852","346","156.5852","6.2","","","","PROMOTED; DESKTOP HOME FPS; NATIVE ACCEPTANCE PENDING"
+"23B.2E","Lossless VERDANT ARCTIC TEMPEST map optimization","111435615","108553250","2882365","2.748837","6075047","5.2998","346","NOT_MEASURED","NOT_MEASURED","NOT_MEASURED","NOT_MEASURED","NOT_MEASURED","PROMOTION PASS"
+"23B.3H","Strategic rendering pacing; desktop task workload reduced 41.74%; globe clears reduced 63.30%","108553250","108553754","-504","-0.000481","6074543","5.2993","346","NOT_MEASURED","NOT_MEASURED","NOT_MEASURED","INCONCLUSIVE","NOT_MEASURED","PROMOTION PASS"
+"23B.4F.R1","Qualified high-quality WebP artwork compression","108553754","98196513","10357241","9.877435","16431784","14.3348","346","NOT MEASURED","NOT MEASURED","NOT MEASURED","NOT MEASURED","NOT MEASURED","PROMOTED"
+"23B.6C","Duration-aware one-shot soundtrack scheduling and final cache revision","98196513","98196561","-48","-4.6E-05","16431736","14.3348","346","NOT MEASURED","NOT MEASURED","NOT MEASURED","NOT MEASURED","NOT MEASURED","PROMOTED - ANDROID INSTALLED - OFFLINE PASS"
+"23D.2","v0.11.6.160 OPTIMIZATION version promotion","98196561","98196553","8","8E-06","16431744","14.3348","346","NOT MEASURED","NOT MEASURED","NOT MEASURED","NOT MEASURED","NOT MEASURED","ANDROID INSTALLED - OFFLINE PASS - RELEASE QUALIFIED"

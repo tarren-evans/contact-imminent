@@ -1,5 +1,5 @@
-const VERSION='0.11.6.159';
-const CI_ECLIPSE_DEV_REVISION='159-combat-audio-isolated';
+const VERSION='0.11.6.160';
+const CI_ECLIPSE_DEV_REVISION='160-optimization';
 const CACHE=`contact-imminent-v${VERSION}-${CI_ECLIPSE_DEV_REVISION}`;
 const CORE=[
   `./maps/oa-vantage.js?v=${VERSION}`,
@@ -28,12 +28,12 @@ const CORE=[
   './assets/maps/global-notional-earth-surface.jpg',
 
   // Tactical OA visual worlds
-  './assets/maps/oa-kestrel-overscan.png',
-  './assets/maps/oa-vantage-overscan.png',
-  './assets/maps/oa-verdant-overscan.png',
-  './assets/maps/oa-mirage-overscan.png',
-  './assets/maps/oa-tempest-overscan.png',
-  './assets/maps/oa-arctic-overscan.png',
+  './assets/maps/oa-kestrel-overscan.webp',
+  './assets/maps/oa-vantage-overscan.webp',
+  './assets/maps/oa-verdant-overscan.webp',
+  './assets/maps/oa-mirage-overscan.webp',
+  './assets/maps/oa-tempest-overscan.webp',
+  './assets/maps/oa-arctic-overscan.webp',
 
   // Global/descent OA basemaps
   './assets/maps/oa-kestrel-basemap.png',
@@ -244,10 +244,10 @@ const CI_OFFLINE_NARRATIVE=[
   './assets/maps/global-notional-earth-surface.jpg',
   './assets/maps/oa-arctic-basemap.png',
   './assets/maps/oa-kestrel-basemap.png',
-  './assets/maps/oa-mirage-overscan.png',
-  './assets/maps/oa-tempest-overscan.png',
-  './assets/maps/oa-vantage-overscan.png',
-  './assets/maps/oa-verdant-overscan.png',
+  './assets/maps/oa-mirage-overscan.webp',
+  './assets/maps/oa-tempest-overscan.webp',
+  './assets/maps/oa-vantage-overscan.webp',
+  './assets/maps/oa-verdant-overscan.webp',
   './assets/narrative/comics/com-ecl-in.webp',
   './assets/narrative/comics/com-ecl-out.webp',
   './assets/narrative/comics/com-ecl-out-p02.webp',

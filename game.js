@@ -1,9 +1,9 @@
-// v0.11.6.159 // NARRATIVE INTEGRATION
+// v0.11.6.160 // NARRATIVE INTEGRATION
 // Incorporates MIRAGE 04-05 analytic assessment and six-campaign
 // progression/UI corrections accumulated since v0.11.6.142.
 // Release validation pending.
 (()=>{function ciPhysicalPhoneMapFit(){const m=document.getElementById('map'),w=document.getElementById('mapWrap');if(!m||!w)return;m.setAttribute('viewBox','0 0 900 650');const phone=window.innerWidth>680&&window.innerHeight<=500&&window.matchMedia('(pointer: coarse)').matches;if(!phone){m.style.removeProperty('width');m.style.removeProperty('height');m.style.removeProperty('left');m.style.removeProperty('right');m.style.removeProperty('top');m.style.removeProperty('bottom');return;}const cs=getComputedStyle(w),sl=parseFloat(cs.getPropertyValue('--phone-safe-left'))||8,sr=parseFloat(cs.getPropertyValue('--phone-safe-right'))||8,st=parseFloat(cs.getPropertyValue('--phone-safe-top'))||8,sb=parseFloat(cs.getPropertyValue('--phone-safe-bottom'))||8,aw=Math.max(1,w.clientWidth-sl-sr),ah=Math.max(1,w.clientHeight-st-sb),scale=Math.min(aw/900,ah/650),mw=Math.floor(900*scale),mh=Math.floor(650*scale);m.style.width=mw+'px';m.style.height=mh+'px';m.style.left=(sl+Math.max(0,(aw-mw)/2))+'px';m.style.right='auto';m.style.top=(st+Math.max(0,(ah-mh)/2))+'px';m.style.bottom='auto';}window.ciPhysicalPhoneMapFit=ciPhysicalPhoneMapFit;ciPhysicalPhoneMapFit();window.addEventListener('resize',ciPhysicalPhoneMapFit,{passive:true});window.visualViewport?.addEventListener('resize',ciPhysicalPhoneMapFit,{passive:true});const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg',D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),H=(x,y)=>(Math.atan2(x,-y)*180/Math.PI+360)%360;
-const CI_VERSION='0.11.6.159';
+const CI_VERSION='0.11.6.160';
 const CI_INTERSTITIAL_COOLDOWN_MS=180000;
 let ciInterstitialLastShown=0;
 let ciInterstitialPreloadPending=false;
@@ -1192,6 +1192,24 @@ const CI_MUSIC_NATIVE_LOOP_TRACKS=Object.freeze([7,8]);
 
 let ciMusicCompletedRevision=-1;
 
+/* BEGIN CI159 MUSIC CONTINUITY */
+const CI_MUSIC_CONTINUITY_FALLBACKS=Object.freeze({
+ eclipseOpening:'eclipsePatrol',
+ eclipseEnding:'strategic',
+ missionSuccess:'strategic',
+ missionFailure:'strategic'
+});
+
+function ciMusicContinuityFallback(context){
+ return CI_MUSIC_CONTINUITY_FALLBACKS[context]||null;
+}
+
+function ciMusicContinuityTarget(context){
+ const fallback=ciMusicContinuityFallback(context);
+ return fallback?CI_MUSIC_PLAYLISTS[fallback][0]:null;
+}
+/* END CI159 MUSIC CONTINUITY */
+
 function ciMusicIsOneShot(context=ciMusicContext){
  return CI_MUSIC_ONE_SHOT_CONTEXTS.includes(context);
 }
@@ -1203,8 +1221,12 @@ function ciMusicIsCompleted(){
 
 function ciMusicCompleteOneShot(){
  if(!ciMusicIsOneShot())return false;
+
+ const fallback=ciMusicContinuityFallback(ciMusicContext);
+ if(!fallback)return false;
+
  ciMusicCompletedRevision=ciMusicContextRevision;
- ciMusicStopPlayback();
+ ciSelectMusicContext(fallback);
  return true;
 }
 /* END CI158 SOUNDTRACK PLAYBACK POLICIES */
@@ -1227,8 +1249,7 @@ function ciSelectMusicContext(context,restart=false){
  if(!Object.prototype.hasOwnProperty.call(CI_MUSIC_PLAYLISTS,context))return false;
  if(ciMusicContext===context&&!restart)return false;
 
- const immediate=ciMusicIsOneShot(context) ||
-  ciMusicIsOneShot(ciMusicContext) || restart;
+ const immediate=restart && ciMusicContext===context;
 
  if(immediate){
   ciMusicStopPlayback();
@@ -1367,8 +1388,7 @@ function ciMusicQueueReconcile(reason){
 function ciScheduleCrossfade(){
  ciCancelCrossfadeSchedule();
 
- if(ciMusicIsOneShot() ||
-    CI_MUSIC_NATIVE_LOOP_TRACKS.includes(musicTrackIndex)){
+ if(CI_MUSIC_NATIVE_LOOP_TRACKS.includes(musicTrackIndex)){
   return;
  }
  if(ciMusicOperation||!ciMusicPlaybackAllowed())return;
@@ -1379,13 +1399,17 @@ function ciScheduleCrossfade(){
  const remaining=a.duration-a.currentTime;
  const delay=Math.max(
   0,
-  (remaining-8)*1000,
+  (remaining-(ciMusicIsOneShot()?Math.min(1.5,a.duration*.20):8))*1000,
   ciMusicRetryAfter-performance.now()
  );
  ciCrossfadeTimer=setTimeout(()=>{
   ciCrossfadeTimer=null;
   if(a!==ciMusicActive||revision!==ciMusicContextRevision)return;
-  ciTransitionToNext('scheduled');
+  if(ciMusicIsOneShot()){
+   ciMusicCompleteOneShot();
+  }else{
+   ciTransitionToNext('scheduled');
+  }
  },delay);
 }
 
@@ -1476,10 +1500,19 @@ function ciTransitionToNext(reason='ended',requestedIndex=null){
    }
 
    const started=performance.now();
-   const fadeMs=
-    CI_MUSIC_NATIVE_LOOP_TRACKS.includes(nextIndex) ||
-    CI_MUSIC_NATIVE_LOOP_TRACKS.includes(musicTrackIndex)
-     ?1500:8000;
+   const contextual=
+     reason.startsWith('context-') ||
+     CI_MUSIC_NATIVE_LOOP_TRACKS.includes(nextIndex) ||
+     CI_MUSIC_NATIVE_LOOP_TRACKS.includes(musicTrackIndex);
+
+    const remainingMs=Number.isFinite(from.duration)
+     ?Math.max(0,(from.duration-from.currentTime)*1000)
+     :8000;
+
+    const fadeMs=Math.max(
+     50,
+     Math.min(contextual?1500:8000,remainingMs)
+    );
 
    ciCrossfadeInterval=setInterval(()=>{
     if(!ciMusicOwns(op))return;
@@ -1565,8 +1598,13 @@ function ciMusicRecover(reason='state',allowLocked=false){
   }
 
   musicTrackIndex=ciMusicContextTarget();
-  ciLoadTrack(ciMusicActive,musicTrackIndex);
-  try{ciMusicActive.currentTime=0}catch(_){}
+   const wasEnded=ciMusicActive.ended;
+   const previousSource=ciMusicActive.src;
+   ciLoadTrack(ciMusicActive,musicTrackIndex);
+   if(wasEnded&&ciMusicActive.src===previousSource){
+    ciMusicActive.load();
+   }
+   try{ciMusicActive.currentTime=0}catch(_){}
  }
 
  if(!ciMusicActive.paused&&!ciMusicActive.ended){
@@ -3676,7 +3714,7 @@ function ciPrimeBootAudio(){
 function installMenuButtonAudio(){document.querySelectorAll('button').forEach(btn=>{if(btn.dataset.audioUi)return;btn.dataset.audioUi='1';btn.addEventListener('mouseenter',()=>{if(btn.disabled||!audioReady)return;const n=performance.now();if(n-lastHoverTone<45)return;lastHoverTone=n;sound('hover')});btn.addEventListener('pointerdown',()=>{audioUnlock();if(!btn.disabled){setTimeout(()=>sound('click'),0)}},{capture:true})})}
 installMenuButtonAudio();
 document.addEventListener('pointerdown',audioUnlock,{capture:true});document.addEventListener('touchstart',audioUnlock,{capture:true,passive:true});document.addEventListener('keydown',audioUnlock,{capture:true});function point(e){let p=$('#map').createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform($('#map').getScreenCTM().inverse())}function valid(p){return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)}function stopCollect(){if(ct)clearTimeout(ct);if(ci)clearInterval(ci);ct=ci=null;if(col)col.collecting=false;col=null;pct=0}function acquire(){if(verdantTrafficSel){verdantTrafficSel=null;updateSpotReport(null,false)}if(mirageSiteSel||mirageTrafficSel){mirageSiteSel=null;mirageTrafficSel=null;updateSpotReport(null,false)}C.isr++;tutorialAdvance('acquire');rec('ISR_CLICK',`mode=${A.mode} pos=${A.x.toFixed(1)},${A.y.toFixed(1)}`);stopCollect();sel=null;A.controlSelected=true;stallLogged=false;log('ISR CONTROL // ACQUIRED');sound('acquire');ui(true)}
-/* Controller flight integration - v0.11.6.159 */
+/* Controller flight integration - v0.11.6.160 */
 
 let ciControllerFlightArmed = false;
 
@@ -5731,7 +5769,7 @@ if(stall&&!stallLogged){
  rec('STALL',`mode=${A.mode} pos=${A.x.toFixed(2)},${A.y.toFixed(2)} dest=${A.dest.x.toFixed(2)},${A.dest.y.toFixed(2)} age=${age} gap=${C.maxGap.toFixed(1)}`);
 }
 if(!$('#devPanel')?.open)return;
-$('#diagStatus').textContent=stall?'ISR STALL DETECTED':'NOMINAL';$('#diagStatus').classList.toggle('stall',stall);$('#diag1').textContent=`FPS ${C.fps} | RAF ${C.raf} | GAP ${Math.round(C.maxGap)}ms | ERR ${C.errors}`;$('#diag2').textContent=`ISR POINTER ${C.isr} | MAP POINTER ${C.map} | TRACK POINTER ${C.track} | ORDERS ${C.orders}`;$('#diag3').textContent=`MODE ${A.mode} | POS ${A.x.toFixed(1)},${A.y.toFixed(1)} | DEST ${valid(A.dest)?A.dest.x.toFixed(1)+','+A.dest.y.toFixed(1):'--'} | MOVE AGE ${age}ms`;let vv=window.visualViewport,vw=Math.round(window.innerWidth),vh=Math.round(window.innerHeight),vww=vv?Math.round(vv.width):vw,vvh=vv?Math.round(vv.height):vh,vs=vv?vv.scale:1;$('#viewportDiag').textContent=`VIEWPORT // ${vw}x${vh} -> ${vww}x${vvh} | SCALE ${vs.toFixed(2)}`;}function diagText(){return [`CONTACT IMMINENT v0.11.6.159 OA KESTREL / OA VANTAGE CAMPAIGN RUNTIME DIAGNOSTICS`,new Date().toISOString(),`running=${running} phase=${phase} score=${Math.round(score)} integrity=${integrity} compromise=${compromise().toFixed(2)}`,`fps=${C.fps} raf=${C.raf} maxGapMs=${C.maxGap.toFixed(1)} errors=${C.errors}`,`isrClicks=${C.isr} mapClicks=${C.map} trackClicks=${C.track} orders=${C.orders}`,`mode=${A.mode} pos=${A.x.toFixed(2)},${A.y.toFixed(2)} dest=${valid(A.dest)?A.dest.x.toFixed(2)+','+A.dest.y.toFixed(2):'--'} moveAgeMs=${Math.round(performance.now()-A.lastMove)}`,'','ROLLING DEBUG LOG',...dbg].join('\n')}async function copyDiag(){let t=diagText();try{await navigator.clipboard.writeText(t);log('DIAGNOSTICS // COPIED')}catch(e){rec('COPY_FAIL',String(e));let ta=document.createElement('textarea');ta.value=t;document.body.append(ta);ta.select();document.execCommand('copy');ta.remove();log('DIAGNOSTICS // COPIED')}}function saveDiag(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([diagText()],{type:'text/plain'}));a.download='contact-imminent-v0.11.6.159-debug.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),(cpFusionActive()?600:1000));log('DIAGNOSTICS // SAVED')}function cpFailKestrelTimeout(){
+$('#diagStatus').textContent=stall?'ISR STALL DETECTED':'NOMINAL';$('#diagStatus').classList.toggle('stall',stall);$('#diag1').textContent=`FPS ${C.fps} | RAF ${C.raf} | GAP ${Math.round(C.maxGap)}ms | ERR ${C.errors}`;$('#diag2').textContent=`ISR POINTER ${C.isr} | MAP POINTER ${C.map} | TRACK POINTER ${C.track} | ORDERS ${C.orders}`;$('#diag3').textContent=`MODE ${A.mode} | POS ${A.x.toFixed(1)},${A.y.toFixed(1)} | DEST ${valid(A.dest)?A.dest.x.toFixed(1)+','+A.dest.y.toFixed(1):'--'} | MOVE AGE ${age}ms`;let vv=window.visualViewport,vw=Math.round(window.innerWidth),vh=Math.round(window.innerHeight),vww=vv?Math.round(vv.width):vw,vvh=vv?Math.round(vv.height):vh,vs=vv?vv.scale:1;$('#viewportDiag').textContent=`VIEWPORT // ${vw}x${vh} -> ${vww}x${vvh} | SCALE ${vs.toFixed(2)}`;}function diagText(){return [`CONTACT IMMINENT v0.11.6.160 OA KESTREL / OA VANTAGE CAMPAIGN RUNTIME DIAGNOSTICS`,new Date().toISOString(),`running=${running} phase=${phase} score=${Math.round(score)} integrity=${integrity} compromise=${compromise().toFixed(2)}`,`fps=${C.fps} raf=${C.raf} maxGapMs=${C.maxGap.toFixed(1)} errors=${C.errors}`,`isrClicks=${C.isr} mapClicks=${C.map} trackClicks=${C.track} orders=${C.orders}`,`mode=${A.mode} pos=${A.x.toFixed(2)},${A.y.toFixed(2)} dest=${valid(A.dest)?A.dest.x.toFixed(2)+','+A.dest.y.toFixed(2):'--'} moveAgeMs=${Math.round(performance.now()-A.lastMove)}`,'','ROLLING DEBUG LOG',...dbg].join('\n')}async function copyDiag(){let t=diagText();try{await navigator.clipboard.writeText(t);log('DIAGNOSTICS // COPIED')}catch(e){rec('COPY_FAIL',String(e));let ta=document.createElement('textarea');ta.value=t;document.body.append(ta);ta.select();document.execCommand('copy');ta.remove();log('DIAGNOSTICS // COPIED')}}function saveDiag(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([diagText()],{type:'text/plain'}));a.download='contact-imminent-v0.11.6.160-debug.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),(cpFusionActive()?600:1000));log('DIAGNOSTICS // SAVED')}function cpFailKestrelTimeout(){
  if(campaignFinished)return;
  const id=campaignMission;
  if(!/^01-0[1-3]$/.test(id||''))return;
@@ -11195,7 +11233,7 @@ else if(campaignMission==='01-03'||campaignMission==='01-04'||campaignMission===
 else if(/^05-0[1-5]$/.test(campaignMission||'')){cpTempestMissionStart()}
 else if(campaignMission==='TUTORIAL'){/* Guided contacts are created by the tutorial steps. */}
 else if(!/^04-0[1-5]$/.test(campaignMission||'')&&!/^03-0[1-5]$/.test(campaignMission||'')){spawn(false);spawn(false);spawn(true)}
-log(campaignMission==='RETRO'?'MISSION START // CONTACT IMMINENT // RETRO':'MISSION START // CONTACT IMMINENT 0.11.6.159 // OA RUNTIME');if(/^04-0[1-5]$/.test(campaignMission||'')){const mm=mirageMissionConfig();cpNotice(campaignMission+' // '+mm.title,campaignMission==='04-03'?'ESTABLISH BASELINE // IDENTIFY DEVIATION':'ESTABLISH THE OPERATING PICTURE','intel')}else if(/^03-0[1-5]$/.test(campaignMission||'')){const vm=VERDANT_MISSIONS[campaignMission];cpNotice(campaignMission+' // '+vm.title,vm.notice,'intel')}},900)}}ciDeploymentSchedule(countdownStep,850);ui(true)}$('#copyDiag').addEventListener('click',copyDiag);$('#saveDiag').addEventListener('click',saveDiag);$('#again').addEventListener('click',deploy);document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});window.visualViewport?.addEventListener('resize',()=>rec('VIEWPORT',`${Math.round(innerWidth)}x${Math.round(innerHeight)} scale=${visualViewport.scale}`));initBlue();running=false;$('#clock').textContent=(campaignMission==='ARCADE'||campaignMission==='RETRO')?'00:00':campaignMission==='TUTORIAL'?'TRAIN':'03:00';$('#phase').textContent='MISSION STANDBY';ui(true);
+log(campaignMission==='RETRO'?'MISSION START // CONTACT IMMINENT // RETRO':'MISSION START // CONTACT IMMINENT 0.11.6.160 // OA RUNTIME');if(/^04-0[1-5]$/.test(campaignMission||'')){const mm=mirageMissionConfig();cpNotice(campaignMission+' // '+mm.title,campaignMission==='04-03'?'ESTABLISH BASELINE // IDENTIFY DEVIATION':'ESTABLISH THE OPERATING PICTURE','intel')}else if(/^03-0[1-5]$/.test(campaignMission||'')){const vm=VERDANT_MISSIONS[campaignMission];cpNotice(campaignMission+' // '+vm.title,vm.notice,'intel')}},900)}}ciDeploymentSchedule(countdownStep,850);ui(true)}$('#copyDiag').addEventListener('click',copyDiag);$('#saveDiag').addEventListener('click',saveDiag);$('#again').addEventListener('click',deploy);document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});window.visualViewport?.addEventListener('resize',()=>rec('VIEWPORT',`${Math.round(innerWidth)}x${Math.round(innerHeight)} scale=${visualViewport.scale}`));initBlue();running=false;$('#clock').textContent=(campaignMission==='ARCADE'||campaignMission==='RETRO')?'00:00':campaignMission==='TUTORIAL'?'TRAIN':'03:00';$('#phase').textContent='MISSION STANDBY';ui(true);
 $('#startMission').addEventListener('click',()=>{$('#startScreen').style.display='none';deploy()});
 window.CP_PAUSED=false;window.CP_MENU=true;window.CP_PAUSE_AT=0;
 function strategicPriorityNAIIdentifier(){const mission=String(campaignMission||''),match=mission.match(/^(\d{2}-\d{2})$/);if(match)return 'NAI-'+match[1];const series=({KESTREL:'01',VANTAGE:'02',VERDANT:'03',MIRAGE:'04',TEMPEST:'05',ARCTIC:'06'})[activeOA]||'00';return 'NAI-'+series+'-69'}
@@ -11657,7 +11695,7 @@ function verdantSmartTick(dt){
 
  verdantMissionProgress();
 }
-function cpVerdantRaster(){const im=$('#verdantRaster');if(!im)return;if(activeOA!=='VERDANT'){im.setAttribute('visibility','hidden');im.removeAttribute('href');return}im.setAttribute('href','assets/maps/oa-verdant-overscan.png');im.setAttribute('x','-37.5');im.setAttribute('y','0');im.setAttribute('width','975');im.setAttribute('height','650');im.setAttribute('preserveAspectRatio','none');im.setAttribute('visibility','visible')}
+function cpVerdantRaster(){const im=$('#verdantRaster');if(!im)return;if(activeOA!=='VERDANT'){im.setAttribute('visibility','hidden');im.removeAttribute('href');return}im.setAttribute('href','assets/maps/oa-verdant-overscan.webp');im.setAttribute('x','-37.5');im.setAttribute('y','0');im.setAttribute('width','975');im.setAttribute('height','650');im.setAttribute('preserveAspectRatio','none');im.setAttribute('visibility','visible')}
 let cpVerdantAspectCache=null;
 function cpVerdantSymbolAspect(){
  const map=$('#map');
@@ -11998,7 +12036,7 @@ function cpTempestRoutePreview(){
  }
 }
 function cpTempestRaster(){const im=document.getElementById('tempestRaster');if(!im)return;if(activeOA!=='TEMPEST'){im.setAttribute('visibility','hidden');im.removeAttribute('href');return}im.removeAttribute('href');im.setAttribute('visibility','hidden')}
-function cpSetOAVisual(oa){cpInvalidateVerdantAspect();const w=$('#mapWrap'),brand=document.querySelector('.brand-block small'),map=$('#map');if(!w)return;const retroDisplay=oa==='RETRO';activeOA=['VANTAGE','VERDANT','MIRAGE','TEMPEST','ARCTIC'].includes(oa)?oa:'KESTREL';['vantage','verdant','mirage','tempest','arctic'].forEach(k=>w.classList.toggle('oa-'+k,activeOA===k.toUpperCase()));if(map)map.setAttribute('preserveAspectRatio',activeOA==='VERDANT'?'none':'xMidYMid meet');if(brand)brand.textContent=retroDisplay?'v0.11.6.159 // OA RETRO // BLANK CANVAS // RETRO CONTACT IMMINENT':'v0.11.6.159 // OA '+(activeOA==='ARCTIC'?'POLARIS':activeOA)+' // GEOMETRIC GRID';initBlue();if(activeOA!=='MIRAGE'){if($('#mirageSites'))$('#mirageSites').textContent='';if($('#mirageTraffic'))$('#mirageTraffic').textContent='';if($('#miragePopulation'))$('#miragePopulation').textContent='';}cpVerdantRaster();cpTempestRaster();cpTempestRoutePreview();cpRenderStrategicPriorityNAI();cpRenderVerdantRoutes();requestAnimationFrame(()=>{window.ciPhysicalPhoneMapFit?.();cpVerdantHexAspect();requestAnimationFrame(()=>{window.ciPhysicalPhoneMapFit?.();cpVerdantHexAspect()})});}
+function cpSetOAVisual(oa){cpInvalidateVerdantAspect();const w=$('#mapWrap'),brand=document.querySelector('.brand-block small'),map=$('#map');if(!w)return;const retroDisplay=oa==='RETRO';activeOA=['VANTAGE','VERDANT','MIRAGE','TEMPEST','ARCTIC'].includes(oa)?oa:'KESTREL';['vantage','verdant','mirage','tempest','arctic'].forEach(k=>w.classList.toggle('oa-'+k,activeOA===k.toUpperCase()));if(map)map.setAttribute('preserveAspectRatio',activeOA==='VERDANT'?'none':'xMidYMid meet');if(brand)brand.textContent=retroDisplay?'v0.11.6.160 // OA RETRO // BLANK CANVAS // RETRO CONTACT IMMINENT':'v0.11.6.160 // OA '+(activeOA==='ARCTIC'?'POLARIS':activeOA)+' // GEOMETRIC GRID';initBlue();if(activeOA!=='MIRAGE'){if($('#mirageSites'))$('#mirageSites').textContent='';if($('#mirageTraffic'))$('#mirageTraffic').textContent='';if($('#miragePopulation'))$('#miragePopulation').textContent='';}cpVerdantRaster();cpTempestRaster();cpTempestRoutePreview();cpRenderStrategicPriorityNAI();cpRenderVerdantRoutes();requestAnimationFrame(()=>{window.ciPhysicalPhoneMapFit?.();cpVerdantHexAspect();requestAnimationFrame(()=>{window.ciPhysicalPhoneMapFit?.();cpVerdantHexAspect()})});}
 
 
 function cpRefreshVerdant(){for(let n=1;n<=5;n++){const id='03-0'+n,b=$('#mission03'+String(n).padStart(2,'0')),st=$('#mission03'+String(n).padStart(2,'0')+'Status'),available=campaignMissionUnlocked(id),done=progressionComplete('ci-c03-0'+n+'-complete');if(b){b.disabled=!available;b.classList.toggle('available',available)}if(st)st.textContent=progressionStatusLabel('ci-c03-0'+n+'-complete',available,done)}}
@@ -14119,7 +14157,7 @@ function setISRCapability(k){
     refreshCommandProfile();
     sound('click');
 }
-function rotateCommandBackground(){const maps=["url('assets/maps/oa-kestrel-overscan.png')","url('assets/maps/oa-vantage-overscan.png')","url('assets/maps/oa-verdant-overscan.png')","url('assets/maps/oa-mirage-overscan.png')","url('assets/maps/oa-tempest-overscan.png')"];const raw=sessionStorage.getItem('ci-command-bg-index');let last=raw===null?-1:Number(raw),next;if(last<0||!Number.isFinite(last))next=Math.floor(Math.random()*maps.length);else if(maps.length>1){const choices=maps.map((_,i)=>i).filter(i=>i!==last);next=choices[Math.floor(Math.random()*choices.length)]}else next=0;sessionStorage.setItem('ci-command-bg-index',String(next));const home=document.getElementById('mainMenu');if(home)home.style.setProperty('--ci-command-bg',maps[next]);document.documentElement.style.setProperty('--ci-command-bg',maps[next])}
+function rotateCommandBackground(){const maps=["url('assets/maps/oa-kestrel-overscan.webp')","url('assets/maps/oa-vantage-overscan.webp')","url('assets/maps/oa-verdant-overscan.webp')","url('assets/maps/oa-mirage-overscan.webp')","url('assets/maps/oa-tempest-overscan.webp')"];const raw=sessionStorage.getItem('ci-command-bg-index');let last=raw===null?-1:Number(raw),next;if(last<0||!Number.isFinite(last))next=Math.floor(Math.random()*maps.length);else if(maps.length>1){const choices=maps.map((_,i)=>i).filter(i=>i!==last);next=choices[Math.floor(Math.random()*choices.length)]}else next=0;sessionStorage.setItem('ci-command-bg-index',String(next));const home=document.getElementById('mainMenu');if(home)home.style.setProperty('--ci-command-bg',maps[next]);document.documentElement.style.setProperty('--ci-command-bg',maps[next])}
 function ciCreateHangarArtwork(key,unlocked){
     const ns='http://www.w3.org/2000/svg';
 
@@ -15599,6 +15637,8 @@ function drawGlobalGlobe(now){drawGlobalSpace(now);const c=$('#globalGlobeCanvas
 }}{let ll=globeOrbitLatLon(GLOBAL_RETRO_ORBIT,globalGlobe.orbitT),q=globeProject(ll.lat,ll.lon,cx,cy,r),el=ov.querySelector('.globe-retro-station');if(el){el.style.left=(q.x*sx)+'px';el.style.top=(q.y*sy)+'px';el.classList.toggle('backside',q.z<=0);el.classList.toggle('selected',globalSelectedOA==='RETRO')}}}
 /* CI STRATEGIC SCHEDULER // VISIBLE MENU OWNERSHIP */
 let ciStrategicFrame=null;
+const CI_STRATEGIC_RENDER_INTERVAL=1000/60;
+let ciStrategicNextRender=null;
 let ciStrategicEpoch=0;
 let ciStrategicPageHidden=false;
 let ciStrategicObserver=null;
@@ -15620,6 +15660,7 @@ function ciStrategicEligible(){
 }
 
 function ciStrategicSuspend(){
+    ciStrategicNextRender=null;
     ciStrategicEpoch++;
     if(ciStrategicFrame!==null){
         cancelAnimationFrame(ciStrategicFrame);
@@ -15644,7 +15685,16 @@ function ciStrategicSchedule(){
 
         if(!ciStrategicEligible())return;
 
-        globalGlobeFrame(now);
+        if(ciStrategicNextRender===null ||
+            now+0.25>=ciStrategicNextRender){
+            if(ciStrategicNextRender===null ||
+                now-ciStrategicNextRender>CI_STRATEGIC_RENDER_INTERVAL){
+                ciStrategicNextRender=now+CI_STRATEGIC_RENDER_INTERVAL;
+            }else{
+                ciStrategicNextRender+=CI_STRATEGIC_RENDER_INTERVAL;
+            }
+            globalGlobeFrame(now);
+        }
         ciStrategicSchedule();
     });
 }
@@ -15703,8 +15753,8 @@ function globalGlobeFrame(now){
     const campaignMenu=document.getElementById('campaignMenu');
     if(campaignMenu&&!campaignMenu.classList.contains('hidden')&&now-campaignOALastFrame>=100){campaignOALastFrame=now;refreshCampaignOAClassification(now);}
     const visible=ciStrategicMenuVisible('globalMenu');if(visible&&(!GLOBAL_FRAME_MS||now-globalLastFrame>=GLOBAL_FRAME_MS)){globalLastFrame=now;drawGlobalGlobe(now)}} ciStrategicInstall();
-const GLOBAL_DESCENT_IMAGE={KESTREL:'assets/maps/oa-kestrel-overscan.png',VANTAGE:'assets/maps/oa-vantage-overscan.png',VERDANT:'assets/maps/oa-verdant-overscan.png',MIRAGE:'assets/maps/oa-mirage-overscan.png',TEMPEST:'assets/maps/oa-tempest-overscan.png',ARCTIC:'assets/maps/oa-arctic-basemap.png'};
-const GLOBAL_MAP_IMAGE={KESTREL:'assets/maps/oa-kestrel-basemap.png',VANTAGE:'assets/maps/oa-vantage-overscan.png',VERDANT:'assets/maps/oa-verdant-overscan.png',MIRAGE:'assets/maps/oa-mirage-overscan.png',TEMPEST:'assets/maps/oa-tempest-overscan.png',ARCTIC:'assets/maps/oa-arctic-basemap.png'};
+const GLOBAL_DESCENT_IMAGE={KESTREL:'assets/maps/oa-kestrel-overscan.webp',VANTAGE:'assets/maps/oa-vantage-overscan.webp',VERDANT:'assets/maps/oa-verdant-overscan.webp',MIRAGE:'assets/maps/oa-mirage-overscan.webp',TEMPEST:'assets/maps/oa-tempest-overscan.webp',ARCTIC:'assets/maps/oa-arctic-basemap.png'};
+const GLOBAL_MAP_IMAGE={KESTREL:'assets/maps/oa-kestrel-basemap.png',VANTAGE:'assets/maps/oa-vantage-overscan.webp',VERDANT:'assets/maps/oa-verdant-overscan.webp',MIRAGE:'assets/maps/oa-mirage-overscan.webp',TEMPEST:'assets/maps/oa-tempest-overscan.webp',ARCTIC:'assets/maps/oa-arctic-basemap.png'};
 const GLOBAL_PLANNING_IMAGE={...GLOBAL_MAP_IMAGE,TEMPEST:'assets/maps/oa-tempest-approved.png'};
 function resetGlobalOAEntryOverlays(){['#mainMenu','#globalMenu','#globalPlanning','#campaignMenu'].forEach(sel=>$(sel)?.classList.add('hidden'));}
 function enterSelectedGlobalOA(oa){resetGlobalOAEntryOverlays();if(oa==='VERDANT'){campaignMenuOA='VERDANT';cpCampaignMenu();selectCampaignOA('VERDANT');return}if(oa==='MIRAGE'||oa==='TEMPEST'){campaignMenuOA=oa;cpCampaignMenu();selectCampaignOA(oa);return}campaignMenuOA=oa;cpCampaignMenu();}

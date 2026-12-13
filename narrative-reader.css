@@ -412,7 +412,7 @@
             rgba(4,10,15,.68),
             rgba(4,10,15,.78)
         ),
-        url('assets/maps/oa-vantage-overscan.png');
+        url('assets/maps/oa-vantage-overscan.webp');
 }
 
 .ci-narrative-artwork.ci-narrative-contextual-ver {
@@ -421,7 +421,7 @@
             rgba(4,10,15,.68),
             rgba(4,10,15,.78)
         ),
-        url('assets/maps/oa-verdant-overscan.png');
+        url('assets/maps/oa-verdant-overscan.webp');
 }
 
 .ci-narrative-artwork.ci-narrative-contextual-mir {
@@ -430,7 +430,7 @@
             rgba(4,10,15,.68),
             rgba(4,10,15,.78)
         ),
-        url('assets/maps/oa-mirage-overscan.png');
+        url('assets/maps/oa-mirage-overscan.webp');
 }
 
 .ci-narrative-artwork.ci-narrative-contextual-tem {
@@ -439,7 +439,7 @@
             rgba(4,10,15,.68),
             rgba(4,10,15,.78)
         ),
-        url('assets/maps/oa-tempest-overscan.png');
+        url('assets/maps/oa-tempest-overscan.webp');
 }
 
 .ci-narrative-artwork.ci-narrative-contextual-pol {
