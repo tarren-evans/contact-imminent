@@ -10956,3 +10956,320 @@ button:not(:disabled):is(
     display:none!important;
 }
 /* END CI158 GOLD NEW // INTELLIGENCE ARCHIVE MAIN MENU */
+
+
+/* BEGIN CI161 TABLET UI REFINEMENT */
+
+/* Shared Global Operations activity alignment. */
+#globalMenu #globalCampaign,
+#globalMenu #globalArcade {
+    text-align: center !important;
+    justify-content: center !important;
+    align-items: center !important;
+}
+
+#globalMenu #globalCampaign .global-feature-label,
+#globalMenu #globalArcade .global-feature-label {
+    display: block !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    text-align: center !important;
+}
+
+/* Spacious landscape touch displays. */
+@media screen
+    and (orientation: landscape)
+    and (min-width: 1000px)
+    and (min-height: 650px)
+    and (pointer: coarse) {
+
+    /* Shared terrestrial and ECLIPSE Arcade briefing. */
+    body > #arcadeBriefing.gameoverlay.ci-popup-overlay
+        > .menupanel.ci-operational-popup.ci-popup-structured {
+        width: min(620px, 90vw) !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: 88vh !important;
+        flex: 0 1 auto !important;
+        padding: 18px !important;
+    }
+
+    body > #arcadeBriefing.gameoverlay.ci-popup-overlay
+        > .menupanel.ci-operational-popup.ci-popup-structured
+        > .ci-operational-body {
+        flex: 0 1 auto !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+        padding: 12px 3px !important;
+    }
+
+    #arcadeBriefing .menu-title {
+        font-size: 22px !important;
+        line-height: 1.25 !important;
+    }
+
+    #arcadeBriefing .brief-copy,
+    #arcadeBriefing .objectives,
+    #arcadeBriefing .objectives p {
+        font-size: 12px !important;
+        line-height: 1.45 !important;
+    }
+
+    #arcadeBriefing .arcade-intel-buttons button {
+        min-height: 40px !important;
+        height: auto !important;
+        font-size: 11px !important;
+    }
+
+    #arcadeBriefing .ci-operational-footer {
+        padding-top: 12px !important;
+    }
+
+    #arcadeBriefing .ci-operational-footer > button {
+        min-height: 44px !important;
+        font-size: 11px !important;
+        text-align: center !important;
+    }
+
+    /* Terrestrial header containment. */
+    body:not(.ci-eclipse-active) #app > header,
+    body.ci-wx-prototype:not(.ci-eclipse-active) #app > header {
+        height: 112px !important;
+        min-height: 112px !important;
+        max-height: none !important;
+        flex: 0 0 112px !important;
+        padding: 10px 16px 32px !important;
+        gap: 12px !important;
+        align-items: center !important;
+        position: relative !important;
+        box-sizing: border-box !important;
+    }
+
+    body:not(.ci-eclipse-active) #app > header > .brand-block,
+    body.ci-wx-prototype:not(.ci-eclipse-active)
+        #app > header > .brand-block {
+        position: static !important;
+        min-width: 0 !important;
+        align-self: center !important;
+        padding-bottom: 0 !important;
+    }
+
+    body:not(.ci-eclipse-active) #app > header .brand-block h1 {
+        font-size: clamp(16px, 1.65vw, 23px) !important;
+        line-height: 1.2 !important;
+        margin: 0 0 4px !important;
+    }
+
+    body:not(.ci-eclipse-active)
+        #app > header .brand-block > small {
+        font-size: 10px !important;
+        line-height: 1.3 !important;
+        white-space: normal !important;
+    }
+
+    body:not(.ci-eclipse-active) #app > header > .clock,
+    body.ci-wx-prototype:not(.ci-eclipse-active)
+        #app > header > .clock {
+        align-self: center !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        min-width: 0 !important;
+        height: auto !important;
+        overflow: visible !important;
+    }
+
+    body:not(.ci-eclipse-active) #app > header .clock small {
+        font-size: 11px !important;
+        line-height: 1.25 !important;
+    }
+
+    body:not(.ci-eclipse-active) #app > header .clock b {
+        font-size: 24px !important;
+        line-height: 1.2 !important;
+        margin: 2px 0 0 !important;
+    }
+
+    body.verdant-timeless-ui:not(.ci-eclipse-active)
+        #app > header .clock b {
+        font-size: 22px !important;
+        line-height: 1.2 !important;
+    }
+
+    body.verdant-timeless-ui:not(.ci-eclipse-active)
+        #app > header #verdantRoadCounterLabel {
+        font-size: 9px !important;
+        line-height: 1.2 !important;
+    }
+
+    body.ci-wx-prototype:not(.ci-eclipse-active)
+        #app > header > #ciWeatherHUD {
+        align-self: center !important;
+        margin: 0 !important;
+        min-width: 0 !important;
+    }
+
+    body:not(.ci-eclipse-active)
+        #app > header .brand-block #objectiveTracker,
+    body:not(.ci-eclipse-active)
+        #app > header .brand-block #objectiveTracker.ci-campaign-objectives,
+    body:not(.ci-eclipse-active)
+        #app > header .brand-block #objectiveTracker.ci-campaign-objectives.has-inline-extra {
+        position: absolute !important;
+        top: auto !important;
+        left: 16px !important;
+        right: 16px !important;
+        bottom: 6px !important;
+        width: auto !important;
+        max-width: none !important;
+        height: 24px !important;
+        min-height: 24px !important;
+        max-height: 24px !important;
+        display: flex !important;
+        align-items: center !important;
+        flex-wrap: nowrap !important;
+        gap: 10px !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        white-space: nowrap !important;
+    }
+
+    body:not(.ci-eclipse-active)
+        #app > header .brand-block #objectiveTracker .objective-title,
+    body:not(.ci-eclipse-active)
+        #app > header .brand-block #objectiveTracker .objective-chip,
+    body:not(.ci-eclipse-active)
+        #app > header .brand-block #objectiveTracker .objective-chip em,
+    body:not(.ci-eclipse-active)
+        #app > header .brand-block #objectiveTracker .objective-chip b {
+        font-size: 10px !important;
+        line-height: 1.3 !important;
+    }
+
+    body:not(.ci-eclipse-active)
+        #app > header .brand-block #objectiveTracker[hidden],
+    body:not(.ci-eclipse-active)
+        #app > header .brand-block #objectiveTracker.hidden,
+    body:not(.ci-eclipse-active)
+        #app > header .brand-block #objectiveTracker [hidden] {
+        display: none !important;
+    }
+}
+
+/* END CI161 TABLET UI REFINEMENT */
+
+
+
+/* CI161 TABLET GAMEPLAY CONTAINMENT T10A */
+@media (orientation: landscape) and (min-width: 1000px) and (min-height: 650px) and (pointer: coarse) {
+
+    #app {
+        box-sizing: border-box !important;
+        width: 100vw !important;
+        height: 100dvh !important;
+        min-height: 0 !important;
+        max-height: 100dvh !important;
+        display: flex !important;
+        flex-direction: column !important;
+    }
+
+    #app > header {
+        flex-shrink: 0 !important;
+    }
+
+    #app > .layout {
+        flex: 1 1 0px !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        min-width: 0 !important;
+        display: grid !important;
+        grid-template-rows: minmax(0, 1fr) !important;
+        grid-template-columns: minmax(0, 3fr) minmax(280px, 1fr) !important;
+        align-items: stretch !important;
+        box-sizing: border-box !important;
+    }
+
+    #app > .layout > #mapWrap {
+        position: relative !important;
+        width: 100% !important;
+        height: 100% !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        max-height: 100% !important;
+        aspect-ratio: auto !important;
+        align-self: stretch !important;
+        box-sizing: border-box !important;
+    }
+
+    #app > .layout > #mapWrap > #map {
+        position: absolute !important;
+        inset: 8px !important;
+        width: calc(100% - 16px) !important;
+        height: calc(100% - 16px) !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        max-width: calc(100% - 16px) !important;
+        max-height: calc(100% - 16px) !important;
+        box-sizing: border-box !important;
+        aspect-ratio: auto !important;
+        object-fit: contain !important;
+    }
+
+    #app > .layout > aside {
+        height: 100% !important;
+        min-height: 0 !important;
+        max-height: 100% !important;
+        min-width: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-self: stretch !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        box-sizing: border-box !important;
+    }
+
+    #app > .layout > aside > section,
+    #app > .layout > aside > details {
+        flex-shrink: 0 !important;
+    }
+
+    #app > .layout > aside > #commandControls {
+        position: sticky !important;
+        bottom: 0 !important;
+        flex: 0 0 auto !important;
+        margin-top: auto !important;
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+        gap: 6px !important;
+        padding: 6px 10px !important;
+        z-index: 40 !important;
+    }
+
+    #app > .layout > aside > #commandControls > button {
+        min-height: 36px !important;
+        height: 36px !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        touch-action: manipulation !important;
+    }
+
+    body.ci-wx-prototype #app > header > #ciWeatherHUD {
+        height: auto !important;
+        min-height: 46px !important;
+        max-height: none !important;
+        box-sizing: border-box !important;
+    }
+
+    body.ci-wx-prototype #app > header > #ciWeatherHUD .ci-wx-bottom {
+        min-height: 10px !important;
+        line-height: 10px !important;
+    }
+}
+/* END CI161 TABLET GAMEPLAY CONTAINMENT T10A */

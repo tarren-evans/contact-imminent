@@ -1,5 +1,5 @@
-const VERSION='0.11.6.160';
-const CI_ECLIPSE_DEV_REVISION='160-optimization';
+const VERSION='0.11.6.161';
+const CI_ECLIPSE_DEV_REVISION='161-tablet-refinement';
 const CACHE=`contact-imminent-v${VERSION}-${CI_ECLIPSE_DEV_REVISION}`;
 const CORE=[
   `./maps/oa-vantage.js?v=${VERSION}`,
