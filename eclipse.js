@@ -708,6 +708,7 @@
                 return null;
             }
 
+            if(ewo.cyberActive())return null;
             return acquisition.cycleSelection(1);
         }
 
@@ -754,7 +755,7 @@
             if(!acquisition || !targeting)return null;
 
             const state = acquisition.step(
-                targeting.status().collection
+                ewo.cyberActive()?null:targeting.status().collection
             );
 
             if(state.lastCollected.length){
@@ -989,7 +990,9 @@ commandHud.appendChild(survivalHud);
                 0,Math.ceil(state.cooldown-1e-9)
             );
 
-            const label=state.phase==='READY'
+            const label=state.cyberRemaining>0
+                ? 'CYBER INTERFERENCE '+Math.ceil(state.cyberRemaining)+'s // EWO'
+                : state.phase==='READY'
                 ? (touchAvailable()
                     ? 'AUTO EWO READY'
                     : 'RB EWO READY')
@@ -1004,6 +1007,7 @@ commandHud.appendChild(survivalHud);
             lastEwoHudKey=key;
             ewoHud.textContent=label;
             ewoHud.dataset.phase=state.phase;
+            ewoHud.style.color=state.cyberRemaining>0?'#d58aff':'';
         }
 
         function advanceEwo(dt,list,geometry){
@@ -1029,6 +1033,8 @@ commandHud.appendChild(survivalHud);
                             activation.missileIds
                         );
 
+                        ewoPulse.style.borderColor='';
+                        ewoPulse.style.boxShadow='';
                         showEwoPulse(activation.geometry);
                     }
                 }
@@ -1102,6 +1108,45 @@ commandHud.appendChild(survivalHud);
             );
 
             for(const request of attacks.requests){
+                if(request.mode==='CYBER'){
+                    const source=list.find(
+                        c=>c.id===request.sourceId
+                    );
+
+                    if(!source ||
+                       !source.active ||
+                       !source.revealed ||
+                       !source.selectable ||
+                       source.entity!=='CYBER' ||
+                       !['HOSTILE','IRREGULAR'].includes(
+                           source.affiliation
+                       ) ||
+                       !Number.isFinite(source.x) ||
+                       !Number.isFinite(source.y) ||
+                       source.x<0 || source.x>1 ||
+                       source.y<0 || source.y>1 ||
+                       !Number.isFinite(source.pixelX) ||
+                       !Number.isFinite(source.pixelY) ||
+                       Math.hypot(
+                           source.pixelX-geometry.pixelX,
+                           source.pixelY-geometry.pixelY
+                       )>Math.min(width,height)*.65){
+                        continue;
+                    }
+
+                    if(ewo.receiveCyber(request.sourceId)){
+                        acquisition?.step(null);
+                        missilePending=false;missileTargetId=null;
+                        notifyCombatAudio('CYBER','ENEMY');
+                        showEwoPulse(geometry);
+                        ewoPulse.style.borderColor='#c65cff';
+                        ewoPulse.style.boxShadow='0 0 18px #c65cff';
+                        ewoPulse.style.opacity='1';
+                        ewoPulse.style.transform='translate(-50%,-50%) scale(1)';
+                        drawEwoHud(ewo.status());
+                    }
+                    continue;
+                }
                 const launched=enemyProjectiles.launch(request);
                 if(launched?.accepted===true){
                     notifyCombatAudio(request.mode,'ENEMY');
@@ -1304,6 +1349,7 @@ commandHud.appendChild(survivalHud);
             // DEV22: reuse the existing missile queue.
             touchQueueMissile();
 
+            if(ewo.cyberActive()){missilePending=false;missileTargetId=null;}
             if(missilePending){
                 missilePending = false;
 
@@ -1369,7 +1415,7 @@ commandHud.appendChild(survivalHud);
             SATELLITE:
                 'M19 15 H29 V33 H19 Z M5 19 H16 V29 H5 Z M32 19 H43 V29 H32 Z M16 22 H19 V26 H16 Z M29 22 H32 V26 H29 Z',
             CYBER:
-                'M24 8 L40 24 L24 40 L8 24 Z M24 16 L16 24 L24 32 L32 24 Z'
+                'M19 7 H29 L32 13 L40 17 V31 L32 35 L29 41 H19 L16 35 L8 31 V17 L16 13 Z M26 12 L15 26 H23 L21 36 L34 21 H26 Z'
         });
 
         let lastCollection = null;
@@ -1390,6 +1436,18 @@ commandHud.appendChild(survivalHud);
             }
 
             node.dataset.identity = identity;
+            node.dataset.entity = contact.revealed
+                ? contact.entity.toLowerCase()
+                : 'unknown';
+
+            node.classList.toggle(
+                'is-cyber-threat',
+                contact.revealed &&
+                contact.entity==='CYBER' &&
+                ['HOSTILE','IRREGULAR'].includes(
+                    contact.affiliation
+                )
+            );
 
             node.dataset.affiliation = contact.revealed
                 ? contact.affiliation.toLowerCase()
@@ -2181,8 +2239,9 @@ commandHud.appendChild(survivalHud);
             for(const contact of list){
                 if(contact.revealed===true &&
                    ['HOSTILE','IRREGULAR'].includes(contact.affiliation) &&
-                   ['FIGHTER','INTERCEPTOR','DRONE'].includes(contact.entity) &&
+                   ['FIGHTER','INTERCEPTOR','DRONE','CYBER'].includes(contact.entity) &&
                    nearby(contact)){
+                    if(contact.entity==='CYBER'&&ewo.cyberActive())return true;
                     enemies++;
 
                     if(enemies>=touchConfig.enemyThreshold){
@@ -2549,6 +2608,13 @@ commandHud.appendChild(survivalHud);
                                 lastImpactResult.terminal===true)){
                                 notifyCombatAudio('EXPLOSION','ENEMY');
                             }
+                            if(lastImpactResult?.accepted===true &&
+                               lastImpactResult.terminal===true &&
+                               lastImpactResult.correct===true){
+                                try{
+                                    options.onEnemyDestroyed?.(lastImpactResult.affiliation);
+                                }catch(_){}
+                            }
                             // BEGIN DEV18 // DESTRUCTION PRESENTATION
                             if(lastImpactResult &&
                                lastImpactResult.accepted &&
@@ -2677,6 +2743,7 @@ commandHud.appendChild(survivalHud);
 
         /* CI158 ORBITAL ENGAGEMENT INTEGRITY */
         function engagementIntegrityFailed(){
+            if(missionContext.mode==='ARCADE')return false;
             const counters=durability.status().counters;
             return (counters.friendlyDestroyed || 0)>0 ||
                    (counters.neutralDestroyed || 0)>0;
@@ -2840,7 +2907,7 @@ commandHud.appendChild(survivalHud);
                         <strong>${result.incorrect}</strong>
                         <span>TARGETS DESTROYED</span>
                         <strong>${result.destroyed}</strong>
-                        ${result.outcome==="INTELLIGENCE_FAILURE"?`
+                        ${(result.outcome==="INTELLIGENCE_FAILURE"||result.friendlyDestroyed>0||result.neutralDestroyed>0)?`
                         <span>FRIENDLY CONTACTS DESTROYED</span>
                         <strong>${result.friendlyDestroyed}</strong>
                         <span>NEUTRAL CONTACTS DESTROYED</span>

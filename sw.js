@@ -1,5 +1,5 @@
-const VERSION='0.11.6.161';
-const CI_ECLIPSE_DEV_REVISION='161-tablet-refinement';
+const VERSION='0.11.6.162';
+const CI_ECLIPSE_DEV_REVISION='162-cyber-escalation-final';
 const CACHE=`contact-imminent-v${VERSION}-${CI_ECLIPSE_DEV_REVISION}`;
 const CORE=[
   `./maps/oa-vantage.js?v=${VERSION}`,
@@ -79,6 +79,14 @@ const CI_OFFLINE_AUDIO=[
   "./assets/audio/environment/weather-thunder-01.ogg",
   "./assets/audio/environment/weather-thunder-02.ogg",
   "./assets/audio/radio/radio-assets.json",
+  "./assets/audio/radio/voice/kil-01.ogg",
+  "./assets/audio/radio/voice/kil-02.ogg",
+  "./assets/audio/radio/voice/kil-03.ogg",
+  "./assets/audio/radio/voice/kil-04.ogg",
+  "./assets/audio/radio/voice/kil-05.ogg",
+  "./assets/audio/radio/voice/kil-06.ogg",
+  "./assets/audio/radio/voice/kil-07.ogg",
+  "./assets/audio/radio/voice/kil-08.ogg",
   "./assets/audio/radio/voice/arr-01.ogg",
   "./assets/audio/radio/voice/arr-02.ogg",
   "./assets/audio/radio/voice/arr-03.ogg",
@@ -127,6 +135,7 @@ const CI_OFFLINE_AUDIO=[
   "./assets/audio/radio/voice/hgr-08.ogg",
   "./assets/audio/radio/voice/hgr-09.ogg",
   "./assets/audio/radio/voice/hgr-10.ogg",
+  "./assets/audio/radio/voice/hgr-11.ogg",
   "./assets/audio/radio/voice/irr-01.ogg",
   "./assets/audio/radio/voice/irr-02.ogg",
   "./assets/audio/radio/voice/irr-03.ogg",
@@ -253,6 +262,7 @@ const CI_OFFLINE_NARRATIVE=[
   './assets/narrative/comics/com-ecl-out-p02.webp',
   './assets/narrative/comics/com-ecl-out-p03.webp',
   './assets/narrative/comics/com-ecl-out-p04.webp',
+  './assets/narrative/comics/wraith-trail.webp',
   './assets/narrative/comics/com-kes-in.webp',
   './assets/narrative/comics/com-kes-out.webp',
   './assets/narrative/comics/com-mir-in.webp',

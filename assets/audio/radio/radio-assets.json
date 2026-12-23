@@ -4,7 +4,7 @@
     "Container":  "ogg",
     "SampleRate":  24000,
     "Channels":  1,
-    "VoiceCount":  116,
+    "VoiceCount":  125,
     "EffectCount":  3,
     "DefaultProfile":  "TACTICAL",
     "Profiles":  {
@@ -42,6 +42,46 @@
                              }
                  },
     "Voices":  {
+                   "KIL-01":  {
+                                  "Path": "voice/kil-01.ogg",
+                                  "Phrase": "Splash one.",
+                                  "Duration_s": 1.015
+                              },
+                   "KIL-02":  {
+                                  "Path": "voice/kil-02.ogg",
+                                  "Phrase": "Target destroyed.",
+                                  "Duration_s": 1.02
+                              },
+                   "KIL-03":  {
+                                  "Path": "voice/kil-03.ogg",
+                                  "Phrase": "Hostile eliminated.",
+                                  "Duration_s": 1.21
+                              },
+                   "KIL-04":  {
+                                  "Path": "voice/kil-04.ogg",
+                                  "Phrase": "Confirmed kill.",
+                                  "Duration_s": 0.91
+                              },
+                   "KIL-05":  {
+                                  "Path": "voice/kil-05.ogg",
+                                  "Phrase": "Enemy down.",
+                                  "Duration_s": 0.89
+                              },
+                   "KIL-06":  {
+                                  "Path": "voice/kil-06.ogg",
+                                  "Phrase": "Good hit. Target destroyed.",
+                                  "Duration_s": 1.561333
+                              },
+                   "KIL-07":  {
+                                  "Path": "voice/kil-07.ogg",
+                                  "Phrase": "That's two.",
+                                  "Duration_s": 0.86
+                              },
+                   "KIL-08":  {
+                                  "Path": "voice/kil-08.ogg",
+                                  "Phrase": "Another one down.",
+                                  "Duration_s": 1.02
+                              },
                    "MOV-01":  {
                                   "Path":  "voice/mov-01.ogg",
                                   "Phrase":  "Roger, repositioning.",
@@ -561,6 +601,11 @@
                                   "Path":  "voice/hgr-09.ogg",
                                   "Phrase":  "All campaign objectives complete. Wraith authorization granted.",
                                   "Duration_s":  3.124125
+                              },
+                   "HGR-11":  {
+                                  "Path":  "voice/hgr-11.ogg",
+                                  "Phrase":  "ISR Zero Six, Oracle, authorized.",
+                                  "Duration_s":  3.173333
                               },
                    "HGR-10":  {
                                   "Path":  "voice/hgr-10.ogg",

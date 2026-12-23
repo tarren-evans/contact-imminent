@@ -143,3 +143,13 @@
         box-shadow: none;
     }
 }
+
+/* CI162 // CYBER THREAT IDENTIFICATION */
+
+.ci-eclipse-scene
+.ci-eclipse-orbital-contact.is-cyber-threat
+.ci-eclipse-contact-entity {
+    fill: #cf7aff;
+    stroke: #f0d4ff;
+    stroke-width: 1.2;
+}

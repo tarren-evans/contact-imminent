@@ -19,7 +19,7 @@
     });
 
     const ENEMIES=new Set(['HOSTILE','IRREGULAR']);
-    const ARMED=new Set(['FIGHTER','INTERCEPTOR','DRONE']);
+    const ARMED=new Set(['FIGHTER','INTERCEPTOR','DRONE','CYBER']);
 
     function finite(v){
         return Number.isFinite(v);
@@ -112,6 +112,17 @@
         let pulseUntil=0;
         let suspended=false;
         let armed=false;
+        let cyberUntil=0;
+        let cyberSource=null;
+
+        function receiveCyber(id){
+            if(suspended||!validId(id)||isSuppressed(id)||cyberUntil>clock+1e-9)return false;
+            cyberUntil=clock+5;
+            pulseUntil=clock+CONFIG.pulseDuration;
+            cyberSource=id;
+            return true;
+        }
+        function cyberActive(){return cyberUntil>clock+1e-9;}
 
         const suppressed=new Map();
         const degraded=new Map();
@@ -133,6 +144,7 @@
 
             return Object.freeze({
                 clock,
+                cyberRemaining:remaining(cyberUntil),
                 cooldown,
                 activeRemaining:active,
                 pulseRemaining:remaining(pulseUntil),
@@ -250,6 +262,7 @@
                 );
             }
 
+            if(selectedContacts.includes(cyberSource)){cyberUntil=0;cyberSource=null;}
             counters.activations++;
             counters.degradationSelections+=
                 selectedDegraded.length;
@@ -360,6 +373,7 @@
             suspended=false;
             armed=false;
 
+            cyberUntil=0;cyberSource=null;
             suppressed.clear();
             degraded.clear();
 
@@ -371,6 +385,8 @@
         }
 
         return Object.freeze({
+            receiveCyber,
+            cyberActive,
             activate,
             setInput,
             isSuppressed,

@@ -4,7 +4,7 @@
   "description": "",
   "main": "game.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test tests/campaign-lifecycle.test.cjs tests/collection-completion.test.cjs tests/eclipse-persistence.test.cjs",
     "stage:android": "node scripts/stage-android.cjs",
     "android:sync": "npm run stage:android && npx cap sync android"
   },

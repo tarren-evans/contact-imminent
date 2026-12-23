@@ -29,6 +29,7 @@
             missileCooldown:9,
             missileRange:1.10
         }),
+        CYBER:Object.freeze({gunCooldown:12,gunRange:.85,missileCooldown:0,missileRange:0}),
         DRONE:Object.freeze({
             gunCooldown:3.8,
             gunRange:.45,
@@ -96,6 +97,7 @@
             requested:0,
             guns:0,
             missiles:0,
+            cyber:0,
             removed:0
         };
 
@@ -232,7 +234,7 @@
                     due=state.missileAt;
                 }else if(distance<=profile.gunRange &&
                          clock+1e-9>=state.gunAt){
-                    mode='GUNS';
+                    mode=c.entity==='CYBER'?'CYBER':'GUNS';
                     due=state.gunAt;
                 }
 
@@ -274,7 +276,10 @@
 
                 counters.requested++;
 
-                if(mode==='GUNS'){
+                if(mode==='CYBER'){
+                    counters.cyber++;
+                    state.gunAt=clock+12;
+                }else if(mode==='GUNS'){
                     counters.guns++;
 
                     state.gunAt=clock+

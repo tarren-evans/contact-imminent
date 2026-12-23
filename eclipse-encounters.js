@@ -235,6 +235,23 @@
             };
         }
 
+        function encounterEntity(affiliation){
+            if(mode==='DEVELOPMENT'){
+                return choose(ENTITIES);
+            }
+
+            if(affiliation==='HOSTILE' ||
+               affiliation==='IRREGULAR'){
+                if(random()<.40)return 'CYBER';
+
+                return choose(
+                    ENTITIES.filter(e=>e!=='CYBER')
+                );
+            }
+
+            return choose(ENTITIES);
+        }
+
         function affiliation(phase){
             let value = random();
 
@@ -344,11 +361,13 @@
                     edge,lane,spread
                 );
 
-                const contact = contacts.spawn({
+                const alignment=affiliation(phase);
+
+                const contact=contacts.spawn({
                     ...point,
                     speed,
-                    affiliation:affiliation(phase),
-                    entity:choose(ENTITIES),
+                    affiliation:alignment,
+                    entity:encounterEntity(alignment),
                     formation
                 });
 
