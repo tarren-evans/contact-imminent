@@ -41,7 +41,7 @@
             rgba(5,7,18,.12),
             rgba(5,7,18,.45)
         ),
-        url("assets/maps/global-deep-space.png")
+        url("assets/maps/global-deep-space.webp")
         center center / cover no-repeat;
 }
 

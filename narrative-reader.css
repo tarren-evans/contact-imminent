@@ -403,7 +403,7 @@
             rgba(4,10,15,.68),
             rgba(4,10,15,.78)
         ),
-        url('assets/maps/oa-kestrel-basemap.png');
+        url('assets/maps/oa-kestrel-basemap.webp');
 }
 
 .ci-narrative-artwork.ci-narrative-contextual-van {
@@ -448,7 +448,7 @@
             rgba(4,10,15,.68),
             rgba(4,10,15,.78)
         ),
-        url('assets/maps/oa-arctic-basemap.png');
+        url('assets/maps/oa-arctic-basemap.webp');
 }
 
 /* ECLIPSE: static orbital environment only. */

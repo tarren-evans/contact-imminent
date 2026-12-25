@@ -1,5 +1,5 @@
-const VERSION='0.11.6.162';
-const CI_ECLIPSE_DEV_REVISION='162-cyber-escalation-final';
+const VERSION='0.11.6.163';
+const CI_ECLIPSE_DEV_REVISION='163-commercial-release';
 const CACHE=`contact-imminent-v${VERSION}-${CI_ECLIPSE_DEV_REVISION}`;
 const CORE=[
   `./maps/oa-vantage.js?v=${VERSION}`,
@@ -24,7 +24,7 @@ const CORE=[
   './assets/brand/inactive-studios-icon-segmented.svg',
   './assets/brand/inactive-studios-icon-minimal.svg',
   './assets/brand/contact-imminent-created-by-inactive-studios.png',
-  './assets/maps/global-deep-space.png',
+  './assets/maps/global-deep-space.webp',
   './assets/maps/global-notional-earth-surface.jpg',
 
   // Tactical OA visual worlds
@@ -36,8 +36,8 @@ const CORE=[
   './assets/maps/oa-arctic-overscan.webp',
 
   // Global/descent OA basemaps
-  './assets/maps/oa-kestrel-basemap.png',
-  './assets/maps/oa-arctic-basemap.png','assets/routes/verdant/B-001.png','assets/routes/verdant/B-002.png','assets/routes/verdant/B-003.png','assets/routes/verdant/B-004.png','assets/routes/verdant/B-005.png','assets/routes/verdant/B-006.png','assets/routes/verdant/B-007.png','assets/routes/verdant/B-008.png','assets/routes/verdant/B-009.png','assets/routes/verdant/B-010.png','assets/routes/verdant/B-011.png','assets/routes/verdant/B-012.png','assets/routes/verdant/P-001.png','assets/routes/verdant/P-002.png','assets/routes/verdant/P-003.png','assets/routes/verdant/P-004.png','assets/routes/verdant/P-005.png','assets/routes/verdant/P-006.png','assets/routes/verdant/P-007.png','assets/routes/verdant/P-008.png','assets/audio/studio-key-1.ogg','assets/audio/studio-key-2.ogg','assets/audio/studio-key-3.ogg','assets/audio/studio-key-4.ogg','assets/audio/studio-key-5.ogg','assets/audio/studio-enter.ogg',];
+  './assets/maps/oa-kestrel-basemap.webp',
+  './assets/maps/oa-arctic-basemap.webp','assets/routes/verdant/B-001.png','assets/routes/verdant/B-002.png','assets/routes/verdant/B-003.png','assets/routes/verdant/B-004.png','assets/routes/verdant/B-005.png','assets/routes/verdant/B-006.png','assets/routes/verdant/B-007.png','assets/routes/verdant/B-008.png','assets/routes/verdant/B-009.png','assets/routes/verdant/B-010.png','assets/routes/verdant/B-011.png','assets/routes/verdant/B-012.png','assets/routes/verdant/P-001.png','assets/routes/verdant/P-002.png','assets/routes/verdant/P-003.png','assets/routes/verdant/P-004.png','assets/routes/verdant/P-005.png','assets/routes/verdant/P-006.png','assets/routes/verdant/P-007.png','assets/routes/verdant/P-008.png','assets/audio/studio-key-1.ogg','assets/audio/studio-key-2.ogg','assets/audio/studio-key-3.ogg','assets/audio/studio-key-4.ogg','assets/audio/studio-key-5.ogg','assets/audio/studio-enter.ogg',];
 
 
 /* CI PWA CACHE DEV2 // COMPLETE AUDIO INVENTORY */
@@ -57,8 +57,6 @@ const CI_OFFLINE_AUDIO=[
   "./assets/audio/intercept-impact.wav",
   "./assets/audio/kinetic-combined-03.ogg",
   "./assets/audio/kinetic-combined-04.ogg",
-  "./assets/audio/mission-background.m4a",
-  "./assets/audio/mission-background.ogg",
   "./assets/audio/mission-background-loop.ogg",
   "./assets/audio/mission-fail.wav",
   "./assets/audio/mission-success.wav",
@@ -251,8 +249,8 @@ const CI_OFFLINE_NARRATIVE=[
   `./narrative-runtime.js?v=${VERSION}`,
   './assets/maps/global-deep-space.webp',
   './assets/maps/global-notional-earth-surface.jpg',
-  './assets/maps/oa-arctic-basemap.png',
-  './assets/maps/oa-kestrel-basemap.png',
+  './assets/maps/oa-arctic-basemap.webp',
+  './assets/maps/oa-kestrel-basemap.webp',
   './assets/maps/oa-mirage-overscan.webp',
   './assets/maps/oa-tempest-overscan.webp',
   './assets/maps/oa-vantage-overscan.webp',
@@ -282,6 +280,57 @@ const CI_OFFLINE_NARRATIVE=[
   './assets/narrative/portraits/voss.webp',
 ];
 /* END CI159 NARRATIVE OFFLINE INVENTORY */
+
+/* CI162 COMMERCIAL A1 // RETAINED OFFLINE ASSETS */
+CORE.push(
+  "./assets/maps/global-earth-atlas/earth-000.webp",
+  "./assets/maps/global-earth-atlas/earth-015.webp",
+  "./assets/maps/global-earth-atlas/earth-030.webp",
+  "./assets/maps/global-earth-atlas/earth-045.webp",
+  "./assets/maps/global-earth-atlas/earth-060.webp",
+  "./assets/maps/global-earth-atlas/earth-075.webp",
+  "./assets/maps/global-earth-atlas/earth-090.webp",
+  "./assets/maps/global-earth-atlas/earth-105.webp",
+  "./assets/maps/global-earth-atlas/earth-120.webp",
+  "./assets/maps/global-earth-atlas/earth-135.webp",
+  "./assets/maps/global-earth-atlas/earth-150.webp",
+  "./assets/maps/global-earth-atlas/earth-165.webp",
+  "./assets/maps/global-earth-atlas/earth-180.webp",
+  "./assets/maps/global-earth-atlas/earth-195.webp",
+  "./assets/maps/global-earth-atlas/earth-210.webp",
+  "./assets/maps/global-earth-atlas/earth-225.webp",
+  "./assets/maps/global-earth-atlas/earth-240.webp",
+  "./assets/maps/global-earth-atlas/earth-255.webp",
+  "./assets/maps/global-earth-atlas/earth-270.webp",
+  "./assets/maps/global-earth-atlas/earth-285.webp",
+  "./assets/maps/global-earth-atlas/earth-300.webp",
+  "./assets/maps/global-earth-atlas/earth-315.webp",
+  "./assets/maps/global-earth-atlas/earth-330.webp",
+  "./assets/maps/global-earth-atlas/earth-345.webp",
+  "./assets/maps/oa-tempest-approved.png",
+  "./assets/routes/verdant/verdant-road-network.png",
+  "./terrain/coast/coast_beach.webp",
+  "./terrain/coast/coast_harbor.webp",
+  "./terrain/coast/coast_rocky.webp",
+  "./terrain/desert/desert_dunes.webp",
+  "./terrain/desert/desert_flat.webp",
+  "./terrain/desert/desert_wadi.webp",
+  "./terrain/forest/forest_clearing.webp",
+  "./terrain/forest/forest_dense.webp",
+  "./terrain/forest/forest_mixed.webp",
+  "./terrain/mountain/mountain_peak.webp",
+  "./terrain/mountain/mountain_ridgeline.webp",
+  "./terrain/mountain/mountain_slope.webp",
+  "./terrain/plains/plains_dirtroad.webp",
+  "./terrain/plains/plains_farmland.webp",
+  "./terrain/plains/plains_grassland.webp",
+  "./terrain/urban/urban_downtown.webp",
+  "./terrain/urban/urban_industrial.webp",
+  "./terrain/urban/urban_suburban.webp",
+  "./terrain/water/water_island.webp",
+  "./terrain/water/water_ocean.webp",
+  "./terrain/water/water_shallows.webp",
+);
 
 self.addEventListener('install',e=>{
     e.waitUntil((async()=>{

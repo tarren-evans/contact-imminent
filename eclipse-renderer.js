@@ -15,7 +15,7 @@
 
     const ASSETS = Object.freeze({
         earth: 'assets/maps/global-notional-earth-surface.jpg',
-        space: 'assets/maps/global-deep-space.png'
+        space: 'assets/maps/global-deep-space.webp'
     });
 
     const VERTEX = `
