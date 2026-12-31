@@ -11540,3 +11540,187 @@ button:not(:disabled):is(
     }
 }
 /* END CI162 HUD RECOVERY R1 */
+
+/* COMMAND ORIENTATION DEV2-R1 // layout only. Native HUD styles and SVG symbols are inherited or aliased. */
+body > #tutorialBriefing.ci-popup-overlay > .tutorial-briefing-panel.ci-popup-structured,
+html[data-ci-popup-platform="mobile"] body > #tutorialBriefing.ci-popup-overlay > .tutorial-briefing-panel.ci-popup-structured {
+ width:min(98vw,1300px)!important;height:min(97vh,850px)!important;height:min(97dvh,850px)!important;
+ max-height:100%!important;padding:clamp(6px,1vw,14px)!important;gap:3px!important;
+}
+#tutorialBriefing #ciOri{display:flex;flex-direction:column;gap:5px;width:100%;min-height:100%;text-align:left;color:var(--text);font:clamp(10px,1.2vw,13px)/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#tutorialBriefing #ciOri *,#tutorialBriefing #ciOri *::before,#tutorialBriefing #ciOri *::after{box-sizing:border-box}
+#tutorialBriefing #ciOri [hidden]{display:none!important}
+#tutorialBriefing .ori-top{display:flex;justify-content:space-between;gap:6px;color:var(--muted);font-size:.85em;letter-spacing:.08em}
+#tutorialBriefing .ori-workbench{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:0;flex:1;min-height:230px;border:1px solid var(--border);background:var(--panel)}
+#tutorialBriefing #oriMap{position:relative;display:grid;place-items:center;min-height:0;min-width:0;padding:8px;overflow:hidden;background:linear-gradient(rgba(4,10,13,.08),rgba(4,10,13,.08)),url('assets/maps/oa-kestrel-overscan.webp') center/cover no-repeat}
+#tutorialBriefing #oriArena{position:relative;width:100%;aspect-ratio:900/650;max-height:100%;overflow:hidden;border:1px solid rgba(226,235,238,.92);background:transparent}
+#tutorialBriefing #oriSvgMount,#tutorialBriefing #oriHitLayer{position:absolute;inset:0}
+#tutorialBriefing #oriSvg{display:block;width:100%;height:100%;overflow:hidden;color:var(--text);pointer-events:none}
+#tutorialBriefing #oriHitLayer{pointer-events:none;z-index:5}
+#tutorialBriefing #ciOri .ori-hit{position:absolute!important;left:calc(var(--x) - clamp(15px,3.5%,23px))!important;top:calc(var(--y) - clamp(15px,4.5%,23px))!important;transform:none!important;width:clamp(30px,7%,46px)!important;height:clamp(30px,9%,46px)!important;min-height:0!important;min-width:0!important;max-width:none!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;border-radius:50%!important;box-shadow:none!important;cursor:crosshair;pointer-events:auto;touch-action:manipulation}
+#tutorialBriefing #ciOri .ori-hit:focus-visible,#tutorialBriefing #ciOri .ori-hit.ci-controller-focused{outline:2px solid #ffe08a!important;outline-offset:2px;background:transparent!important}
+#tutorialBriefing #ciOri .ori-svg-highlight{filter:drop-shadow(0 0 8px rgba(255,218,105,.95));animation:trainingTrackPulse 1.35s ease-in-out infinite}
+#tutorialBriefing #oriHudMount{pointer-events:none;position:absolute;inset:0;z-index:6}
+#tutorialBriefing #oriHudMount .hud{left:5px!important;top:5px!important;max-width:66%;padding:4px 6px!important;font-size:clamp(7px,.9vw,11px)!important}
+#tutorialBriefing #oriHudMount #oriNative-isrModeBadge{left:auto!important;right:5px!important;top:5px!important;padding:4px 6px!important;font-size:clamp(7px,.85vw,10px)!important}
+#tutorialBriefing #oriReportMount{position:absolute;right:5px;top:38px;z-index:7;width:min(280px,55%);max-height:calc(100% - 43px);overflow-y:auto;overscroll-behavior:contain;pointer-events:none}
+#tutorialBriefing #oriReportMount #oriNative-intelDrop{position:relative!important;inset:auto!important;transform:none!important;width:100%!important;max-width:100%!important;padding:6px!important;pointer-events:auto}
+#tutorialBriefing #oriReportMount .intel-drop-btn{min-height:30px!important;padding:4px!important;margin:3px 0!important}
+#tutorialBriefing #oriRail{position:relative!important;display:flex!important;flex-direction:column!important;min-width:0!important;height:auto!important;max-height:none!important;overflow-y:auto!important;border-left:1px solid var(--border);padding:4px 7px!important}
+#tutorialBriefing #oriRail section{padding:5px 0!important;flex:0 0 auto!important;min-width:0}
+#tutorialBriefing #oriRail #oriNative-detail{display:flex!important}
+#tutorialBriefing #oriRail #oriNative-detail>p{margin:2px 0!important}
+#tutorialBriefing #oriRail #oriNative-detail>p[hidden]{display:none!important}
+#tutorialBriefing #oriRail #oriNative-dec[hidden],#tutorialBriefing #oriRail #oriNative-prog[hidden]{display:none!important}
+#tutorialBriefing #oriRail #oriNative-passiveIsrPanel{display:grid!important;grid-template-columns:1fr 1fr!important;gap:4px!important;padding:5px 0!important}
+#tutorialBriefing #oriRail #oriNative-passiveIsrPanel>h2,#tutorialBriefing #oriRail .passive-isr-kv,#tutorialBriefing #oriRail .passive-hint{grid-column:1/-1!important}
+
+#tutorialBriefing #oriRail .command-deck{position:relative!important;bottom:auto!important;box-shadow:none!important}
+#tutorialBriefing #oriRail .command-deck button,#tutorialBriefing #oriRail #oriNative-passiveIsrPanel button{min-width:0!important;white-space:normal!important;line-height:1.05!important}
+#tutorialBriefing #ciOri #oriGuide{position:relative!important;inset:auto!important;transform:none!important;width:100%!important;max-width:none!important;max-height:none!important;min-height:0!important;padding:5px 8px!important;margin:0!important;box-sizing:border-box!important;display:grid!important;grid-template-columns:minmax(0,1.1fr) minmax(0,1.9fr);gap:3px 10px!important;overflow:visible!important;background:rgba(7,13,17,.94)!important;border-color:rgba(216,168,62,.72)!important}
+#tutorialBriefing #oriGuide .tutorial-kicker{color:var(--gold);font-size:.9em;letter-spacing:.1em;margin:0}
+#tutorialBriefing #oriGuide .ori-instruction{font-size:.9em;color:var(--text)}
+#tutorialBriefing #oriGuide b{margin:0!important;font-size:1em!important;color:var(--text);line-height:1.25!important}
+#tutorialBriefing #oriGuide b.ori-complete{color:var(--green)!important}
+#tutorialBriefing #oriGuide p{margin:0!important;font-size:.85em!important;color:var(--muted);line-height:1.25!important}
+#tutorialBriefing .ori-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#tutorialBriefing #ciOri .ori-nav button{margin:0!important;width:100%!important;min-width:0!important;min-height:29px!important;height:auto!important;padding:5px!important}
+#tutorialBriefing #ciOri button:focus-visible{outline:2px solid #ffe08a;outline-offset:1px}
+@media(max-height:550px) and (orientation:landscape){
+ #tutorialBriefing #ciOri{gap:3px;font-size:10px}
+ #tutorialBriefing .ori-workbench{min-height:195px}
+ #tutorialBriefing #oriGuide{padding:4px 6px!important;gap:2px 6px!important}
+ #tutorialBriefing #oriRail{padding:3px 4px!important}
+ #tutorialBriefing #oriMap{padding:4px}
+ #tutorialBriefing #ciOri .ori-nav button{min-height:24px!important;padding:3px!important}
+}
+@media(orientation:portrait){
+ #tutorialBriefing .ori-workbench{grid-template-columns:minmax(0,1fr);flex:0 0 auto;min-height:0}
+ #tutorialBriefing #oriRail{border-left:0;border-top:1px solid var(--border)}
+ #tutorialBriefing #oriMap{min-height:220px}
+ #tutorialBriefing #ciOri #oriGuide{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){#tutorialBriefing #ciOri .ori-svg-highlight{animation:none!important}}
+
+#tutorialBriefing #oriReportMount:has(#oriNative-intelDrop:not([hidden])){pointer-events:auto}
+#tutorialBriefing #oriHudMount #oriNative-intelFusionBadge{position:absolute!important;left:5px!important;right:auto!important;top:auto!important;bottom:5px!important;transform:none!important;max-width:70%!important;font-size:clamp(7px,.9vw,10px)!important;padding:4px 6px!important}
+
+/* DEV2-R3 // fixed-height command surface: no nested scrolling. */
+#tutorialBriefing .ci-operational-body {
+ flex:1 1 0!important;min-height:0!important;height:0!important;max-height:none!important;
+ display:flex!important;flex-direction:column!important;overflow:hidden!important;padding:4px 3px!important;
+}
+#tutorialBriefing #ciOri {
+ flex:1 1 0!important;height:100%!important;min-height:0!important;max-height:100%!important;
+ display:grid!important;grid-template-rows:auto minmax(0,1fr) auto auto!important;overflow:hidden!important;
+}
+#tutorialBriefing #ciOri .ori-workbench {
+ min-height:0!important;height:100%!important;max-height:100%!important;
+ grid-template-rows:minmax(0,1fr)!important;overflow:hidden!important;
+}
+#tutorialBriefing #ciOri #oriMap,#tutorialBriefing #ciOri #oriRail {min-height:0!important;max-height:100%!important;overflow:hidden!important}
+#tutorialBriefing #ciOri #oriRail {height:100%!important}
+#tutorialBriefing #ciOri #oriArena {min-height:0!important;align-self:center;justify-self:center}
+#tutorialBriefing #ciOri #oriHudMount .tactical-hud-stack {
+ position:absolute!important;left:5px!important;top:5px!important;right:auto!important;bottom:auto!important;
+ display:block!important;width:max-content!important;max-width:68%!important;min-width:0!important;gap:0!important;
+}
+#tutorialBriefing #ciOri #oriHudMount .tactical-hud-stack>.hud {
+ position:relative!important;inset:auto!important;display:block!important;width:auto!important;max-width:100%!important;
+ min-width:0!important;padding:4px 6px!important;white-space:normal!important;word-break:normal!important;
+ overflow-wrap:normal!important;background:rgba(7,15,19,.74)!important;line-height:1.2!important;
+}
+#tutorialBriefing #ciOri #oriNative-stateLine,#tutorialBriefing #ciOri #oriNative-rangeLine {
+ display:block!important;width:auto!important;min-width:0!important;max-width:100%!important;
+ white-space:normal!important;word-break:normal!important;overflow-wrap:normal!important;
+ line-height:1.2!important;font-size:inherit!important;
+}
+#tutorialBriefing #ciOri #oriGuide {min-width:0!important;overflow:hidden!important}
+#tutorialBriefing #ciOri #oriGuide>* {min-width:0!important;overflow-wrap:break-word}
+#tutorialBriefing #ciOri .ori-nav {min-height:0!important;overflow:visible!important;padding:2px}
+#tutorialBriefing #ciOri #oriReportMount {overflow:hidden!important}
+#tutorialBriefing #ciOri #oriRail>#oriReportMount {
+ position:absolute!important;inset:4px!important;width:auto!important;max-width:none!important;max-height:none!important;
+ display:block!important;z-index:20!important;overflow:hidden!important;
+}
+#tutorialBriefing #ciOri #oriRail>#oriReportMount:not(:has(#oriNative-intelDrop:not([hidden]))) {display:none!important}
+#tutorialBriefing #ciOri #oriRail>#oriReportMount #oriNative-intelDrop {
+ position:relative!important;inset:auto!important;width:100%!important;height:auto!important;max-height:100%!important;
+ padding:5px!important;overflow:hidden!important;
+}
+#tutorialBriefing #ciOri #oriRail>#oriReportMount .intel-drop-btn {
+ min-height:24px!important;height:auto!important;padding:3px 4px!important;margin:2px 0!important;
+}
+#tutorialBriefing #ciOri #oriRail>#oriReportMount .intel-drop-btn span {font-size:clamp(7px,1.1vw,9px)!important;line-height:1.12!important}
+#tutorialBriefing #ciOri #oriRail>#oriReportMount .intel-drop-kicker,#tutorialBriefing #ciOri #oriRail>#oriReportMount .intel-drop-copy {margin:2px 0!important;line-height:1.1!important}
+#tutorialBriefing #ciOri button.ori-target:not(:disabled):not(.ori-hit),
+#tutorialBriefing #tutorialBegin.ori-target:not(:disabled) {
+ border-color:#ffe08a!important;color:#fff3c5!important;background:rgba(106,77,21,.58)!important;
+ box-shadow:0 0 0 1px rgba(255,218,105,.85),0 0 12px rgba(255,218,105,.4)!important;
+ animation:trainingTargetPulse 1.35s ease-in-out infinite!important;
+}
+#tutorialBriefing #ciOri .ori-hit.ori-target:not(:disabled) {
+ border:1px solid #ffe08a!important;box-shadow:0 0 8px rgba(255,218,105,.7)!important;
+ animation:trainingTargetPulse 1.35s ease-in-out infinite!important;
+}
+#tutorialBriefing #ciOri #oriArena.ori-map-task {outline:1px solid rgba(255,218,105,.85);outline-offset:-2px;cursor:crosshair}
+@media(max-height:650px){
+ #tutorialBriefing .menu-title.small{font-size:clamp(16px,4vh,25px)!important;margin:1px 0!important}
+ #tutorialBriefing #ciOri #oriGuide{gap:2px 6px!important;padding:4px 6px!important}
+ #tutorialBriefing #ciOri #oriRail section{padding:3px 0!important}
+ #tutorialBriefing #ciOri #oriRail .command-deck-title{margin:1px 0!important}
+ #tutorialBriefing #ciOri #oriRail #oriNative-passiveIsrPanel{gap:3px!important}
+ #tutorialBriefing #ciOri #oriRail .command-deck{padding-top:3px!important;margin-top:3px!important}
+ #tutorialBriefing #ciOri #oriRail .op-status-item{padding:3px 4px!important}
+ #tutorialBriefing #ciOri #oriRail .track-idle-note{margin:1px 0!important;padding:3px!important}
+}
+@media(orientation:portrait){
+ #tutorialBriefing #ciOri .ori-workbench {grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) minmax(0,210px)!important}
+ #tutorialBriefing #ciOri #oriRail {border-top:1px solid var(--border)!important;border-left:0!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #tutorialBriefing #ciOri button.ori-target:not(:disabled),#tutorialBriefing #tutorialBegin.ori-target:not(:disabled){animation:none!important}
+}
+#tutorialBriefing #ciOri .ori-hit:disabled{pointer-events:none!important}
+@media(orientation:portrait){#tutorialBriefing #ciOri .ori-workbench{grid-template-rows:minmax(0,1fr) minmax(0,min(240px,42%))!important}}
+/* Compact native rail for the 4:3 handheld and portrait handsets. */
+@media(max-height:650px),(orientation:portrait){
+ #tutorialBriefing #ciOri #oriRail .command-deck button,
+ #tutorialBriefing #ciOri #oriRail #oriNative-passiveIsrPanel button {
+  height:clamp(20px,5.4vh,30px)!important;min-height:clamp(20px,5.4vh,30px)!important;
+  padding:2px 3px!important;font-size:clamp(7px,1.55vh,10px)!important;
+ }
+ #tutorialBriefing #ciOri #oriRail .action-stage {
+  height:clamp(20px,5.4vh,30px)!important;min-height:clamp(20px,5.4vh,30px)!important;
+ }
+ #tutorialBriefing #ciOri #oriRail .action-stage>#oriNative-dec,
+ #tutorialBriefing #ciOri #oriRail .action-stage>#oriNative-prog {
+  height:100%!important;min-height:0!important;
+ }
+ #tutorialBriefing #ciOri #oriRail .op-status-grid {margin-bottom:2px!important;gap:4px!important}
+ #tutorialBriefing #ciOri #oriRail h2 {margin:0 0 3px!important;font-size:clamp(8px,1.5vh,12px)!important;line-height:1.1!important}
+ #tutorialBriefing #ciOri #oriRail .op-status-item span {font-size:clamp(7px,1.35vh,9px)!important;line-height:1!important}
+ #tutorialBriefing #ciOri #oriRail .op-status-item b {font-size:clamp(9px,1.75vh,12px)!important;line-height:1.1!important}
+ #tutorialBriefing #ciOri #oriRail .track-idle-note {min-height:0!important}
+ #tutorialBriefing #ciOri #oriRail #oriNative-passiveIsrPanel .passive-isr-kv {font-size:clamp(7px,1.4vh,9px)!important;margin:0!important}
+}
+@media(orientation:portrait){
+ #tutorialBriefing #ciOri #oriRail section {padding:3px 0!important}
+ #tutorialBriefing #ciOri #oriRail #oriNative-passiveIsrPanel {gap:3px!important;margin-top:2px!important}
+ #tutorialBriefing #ciOri #oriRail .command-deck {margin-top:2px!important;padding-top:2px!important}
+}
+
+/* .164 // Compact orientation rail: reserve a small bottom margin and fit
+   the native report card naturally when the preview is space constrained. */
+#tutorialBriefing #ciOri #oriRail>#oriReportMount #oriNative-intelDrop,
+#tutorialBriefing #ciOri #oriReportMount #oriNative-intelDrop {
+ max-height:none!important;height:auto!important;width:auto!important;min-width:0!important;
+}
+@media(max-height:550px),(orientation:portrait){
+ #tutorialBriefing #ciOri #oriRail {padding-top:2px!important;padding-bottom:2px!important}
+ #tutorialBriefing #ciOri #oriRail section {padding:2px 0!important}
+ #tutorialBriefing #ciOri #oriRail .command-deck {margin-top:2px!important;padding-top:2px!important}
+ #tutorialBriefing #ciOri #oriRail #oriNative-passiveIsrPanel {gap:2px!important;padding:2px 0!important}
+ #tutorialBriefing #ciOri #oriRail .op-status-item {padding:2px 3px!important}
+ #tutorialBriefing #ciOri #oriRail .track-idle-note {margin:1px 0!important;padding:2px!important}
+}
