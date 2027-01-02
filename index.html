@@ -997,7 +997,78 @@
   </div>
   <button type="button" id="ciCreditsClose" autofocus>RETURN TO MAIN MENU</button>
 </dialog>
-<script src="game.js?v=0.11.6.164"></script><script>if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=0.11.6.164').then(reg=>{reg.update().catch(()=>{})}).catch(()=>{});</script><dialog id="ciControllerCaptureDialog"
+<script src="game.js?v=0.11.6.164"></script><script>(() => {
+    if (window.Capacitor?.isNativePlatform?.() || !('serviceWorker' in navigator)) return;
+
+    async function watchReleases() {
+        const sw = navigator.serviceWorker;
+        const registration = await sw.register('./sw.js?v=0.11.6.164', {updateViaCache: 'none'});
+        let checking = false;
+        let lastCheck = -Infinity;
+        let notice;
+
+        function renderNotice() {
+            const waiting = registration.waiting;
+            if (!sw.controller || !waiting || waiting.state !== 'installed') {
+                notice?.remove();
+                notice = null;
+                return;
+            }
+            const host = document.fullscreenElement || document.body;
+            if (!notice) {
+                notice = document.createElement('div');
+                notice.id = 'pwa-update-notice';
+                notice.setAttribute('role', 'status');
+                notice.setAttribute('aria-live', 'polite');
+                notice.style.cssText = `
+                    position:fixed; z-index:2147483647; pointer-events:none;
+                    bottom:calc(10px + env(safe-area-inset-bottom, 0px));
+                    left:50%; transform:translateX(-50%); box-sizing:border-box;
+                    width:max-content; max-width:calc(100% - 24px); padding:7px 13px;
+                    text-align:center; font:500 12px/1.4 system-ui,sans-serif;
+                    color:#f4f8ff; background:#101a20f5;
+                    border:1px solid #ffca63; border-left:4px solid #ffca63; box-shadow:0 3px 12px #0009;
+                `;
+                const title = document.createElement('strong');
+                title.style.cssText = 'display:block;color:#ffca63;font:bold 12px/1.5 monospace;letter-spacing:1px';
+                title.textContent = 'COMMAND // UPDATE READY';
+                notice.append(title, 'Close all Contact Imminent windows and reopen to update.');
+            }
+            if (notice.parentNode !== host) host.append(notice);
+        }
+
+        function observe(worker) {
+            worker?.addEventListener('statechange', renderNotice);
+            renderNotice();
+        }
+        registration.addEventListener('updatefound', () => observe(registration.installing));
+        observe(registration.installing);
+        sw.addEventListener('controllerchange', renderNotice);
+        document.addEventListener('fullscreenchange', renderNotice);
+
+        async function check() {
+            renderNotice();
+            if (checking || document.hidden || !navigator.onLine ||
+                performance.now() - lastCheck < 30000) return;
+            checking = true;
+            lastCheck = performance.now();
+            try {
+                await registration.update();
+            } catch {
+                // Keep the installed release playable until the next check.
+            } finally {
+                checking = false;
+                renderNotice();
+            }
+        }
+        document.addEventListener('visibilitychange', check);
+        window.addEventListener('online', check);
+        window.addEventListener('pageshow', check);
+        window.setInterval(check, 300000);
+        check();
+    }
+    watchReleases().catch(() => {});
+})();</script><dialog id="ciControllerCaptureDialog"
         class="ci-capture-dialog"
         aria-labelledby="ciCaptureAction">
 
